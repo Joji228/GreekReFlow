@@ -29,7 +29,7 @@ Note on Windows SmartScreen: Because this binary is self-published without a com
 
 -> Prerequisites:
 * Windows 10 / 11 (x64)
-* .NET 8.0 SDK
+* .NET 10.0 SDK
 
 -> Compile Standalone Binary:
 On a Powershell Terminal, enter the following commands :
