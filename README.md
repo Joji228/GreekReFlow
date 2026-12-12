@@ -34,7 +34,7 @@ Note on Windows SmartScreen: Because this binary is self-published without a com
 -> Compile Standalone Binary:
 On a Powershell Terminal, enter the following commands :
 
-git clone https://github.com/YOUR_USERNAME/GreekFlow.git
+git clone https://github.com/Tsasa2002/GreekFlow.git
 cd GreekFlow
 dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
 
