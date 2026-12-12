@@ -18,7 +18,7 @@ namespace GreekFlow
 {
     static class Program
     {
-        public const string COPYRIGHT_NOTICE = "GreekFlow v1.0 - Copyright © 2026 Efstathios Tsasakos.\nAll Rights Reserved.";
+        public const string COPYRIGHT_NOTICE = "GreekFlow v1.0.1 - Copyright © 2026 Efstathios Tsasakos.\nLicensed Under GPLv3.";
 
         private const int WH_KEYBOARD_LL = 13;
         private const int WM_KEYDOWN = 0x0100;
