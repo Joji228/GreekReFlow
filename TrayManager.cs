@@ -26,13 +26,8 @@ namespace GreekFlow
 
         public TrayManager(bool initialState, string copyrightText)
         {
-            // 1. Φόρτωση του app.ico από τα Embedded Resources (σε 64x64 για κρυστάλλινα παράθυρα)
             iconOn = LoadEmbeddedIcon();
-
-            // 2. Δημιουργία ασπρόμαυρης & ημιδιαφανούς έκδοσης για το OFF
             iconOff = CreateDisabledIcon(iconOn);
-
-            // 3. Αρχικοποίηση του NotifyIcon
             notifyIcon = new NotifyIcon
             {
                 Icon = initialState ? iconOn : iconOff,
