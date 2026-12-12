@@ -1,12 +1,14 @@
 <p align="center">
-  <img width="256" height="256" alt="Untitled-1" src="https://github.com/user-attachments/assets/5f9697dd-87aa-4cdc-806e-ae09481698a9" />
+  <img width="125" height="125" alt="Untitled-1" src="https://github.com/user-attachments/assets/5f9697dd-87aa-4cdc-806e-ae09481698a9" />
 </p>
+
 # GreekFlow
 GreekFlow is a zero-latency, 100% offline, real-time Greeklish-to-Greek input translation daemon for Windows.
 Built on low-level Win32 keyboard hooks and in-memory lexical lookup tables, it intercepts Latin keystrokes at word boundaries (Space, Enter, punctuation) and replaces them with properly accented Greek characters—consuming 0% CPU at idle and requiring zero cloud roundtrips.
 <p align="center">
   <img width="400" height="225" alt="2026-12-12 14-45-11 - Trim" src="https://github.com/user-attachments/assets/75861c5e-f561-4c32-be23-2250881ec558" />
 </p>
+
 # Design Philosophy
 * Zero Latency: Input processing happens entirely in RAM. There are no network requests, no external API calls, and no perceptible delay between keystroke and output.
 * Privacy by Architecture: Your keystrokes stay on your machine. GreekFlow has no telemetry, no analytics, and no network stack.
