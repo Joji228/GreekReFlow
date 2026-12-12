@@ -13,7 +13,7 @@
     <Description>Local real-time Greeklish to Greek typing assistant</Description>
     <Authors>Efstathios Tsasakos</Authors>
     <Company>Efstathios Tsasakos</Company>
-    <Copyright>Copyright (c) 2026 Efstathios Tsasakos. Licensed Under GPLv5.</Copyright>
+    <Copyright>Copyright (c) 2026 Efstathios Tsasakos. Licensed Under GPLv3.</Copyright>
     <Version>1.0.1.0</Version>
     <FileVersion>1.0.1.0</FileVersion>
   </PropertyGroup>
