@@ -1,0 +1,29 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+
+    <AssemblyName>GreekFlow</AssemblyName>
+    <Product>GreekFlow - Real-Time Greeklish Autocorrect</Product>
+    <Description>Local real-time Greeklish to Greek typing assistant</Description>
+    <Authors>Efstathios Tsasakos</Authors>
+    <Company>Efstathios Tsasakos</Company>
+    <Copyright>Copyright (c) 2026 Efstathios Tsasakos. All Rights Reserved.</Copyright>
+    <Version>1.0.0.0</Version>
+    <FileVersion>1.0.0.0</FileVersion>
+  </PropertyGroup>
+    
+  <ItemGroup>
+    <EmbeddedResource Include="app.ico" />
+    <EmbeddedResource Include="el.txt" />
+    <EmbeddedResource Include="en.txt" />
+    <EmbeddedResource Include="names.txt" />
+  </ItemGroup>
+
+
+</Project>
