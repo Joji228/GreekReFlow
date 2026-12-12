@@ -38,7 +38,7 @@ git clone https://github.com/Tsasa2002/GreekFlow.git
 cd GreekFlow
 dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
 
-* The compiled single-file executable will be output to bin\Release\net8.0-windows\win-x64\publish\GreekFlow.exe.
+* The compiled single-file executable will be output to bin\Release\net10.0-windows\win-x64\publish\GreekFlow.exe.
 
 # Author & License
 
