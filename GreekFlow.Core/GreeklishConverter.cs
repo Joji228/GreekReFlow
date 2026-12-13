@@ -50,11 +50,9 @@ namespace GreekFlow.Core
         /// <summary>Minimum frequency count given to the hand-picked core words.</summary>
         private const int CoreWordMinimumCount = 1000;
 
-        // Phonetic key → word. Most keys have one word; the rest go to _greekHomophones.
-        private readonly Dictionary<string, string> _greek = new Dictionary<string, string>();
-        private readonly Dictionary<string, List<string>> _greekHomophones = new Dictionary<string, List<string>>();
-        private readonly Dictionary<string, string> _names = new Dictionary<string, string>();
-        private readonly Dictionary<string, List<string>> _nameHomophones = new Dictionary<string, List<string>>();
+        // Phonetic key → words that sound like that.
+        private PhoneticIndex _greek = null!;
+        private PhoneticIndex _names = null!;
         private readonly Dictionary<string, int> _frequency = new Dictionary<string, int>();
         // Greek word → position in the frequency list (0 = most common).
         private readonly Dictionary<string, int> _greekRank = new Dictionary<string, int>();
@@ -63,7 +61,7 @@ namespace GreekFlow.Core
 
         public double EditPenalty { get; init; } = DefaultEditPenalty;
 
-        public int GreekWordCount => _greek.Count;
+        public int GreekWordCount => _greek.KeyCount;
         public int EnglishWordCount => _englishRank.Count;
 
         private GreeklishConverter() { }
@@ -107,25 +105,30 @@ namespace GreekFlow.Core
                     converter._greekRank[parts[0]] = converter._greekRank.Count;
             }
 
+            // Among words that sound the same, earlier ones win ties, so the core words go first.
+            List<string> greek = new List<string>(850_000);
             foreach (string coreWord in WordLists.CoreGreekWords)
             {
-                AddWord(converter._greek, converter._greekHomophones, coreWord);
+                greek.Add(coreWord);
                 converter._frequency[coreWord] = Math.Max(converter._frequency.GetValueOrDefault(coreWord), CoreWordMinimumCount);
             }
 
             while ((line = greekWords.ReadLine()) != null)
             {
-                string word = line.Split('/')[0].Trim();
+                int slash = line.IndexOf('/');
+                string word = (slash >= 0 ? line.Substring(0, slash) : line).Trim();
                 if (word.Length < 2 || !char.IsLetter(word[0]) || char.IsUpper(word[0])) continue;
-                AddWord(converter._greek, converter._greekHomophones, word);
+                greek.Add(word);
             }
+            converter._greek = PhoneticIndex.Build(greek);
 
+            List<string> nameList = new List<string>();
             while ((line = names.ReadLine()) != null)
             {
                 string name = line.Trim().TrimStart('\uFEFF');
-                if (name.Length == 0) continue;
-                AddWord(converter._names, converter._nameHomophones, name);
+                if (name.Length > 0) nameList.Add(name);
             }
+            converter._names = PhoneticIndex.Build(nameList);
 
             return converter;
         }
@@ -157,12 +160,12 @@ namespace GreekFlow.Core
 
             if (char.IsUpper(typed[0]))
             {
-                Match? name = BestMatch(candidates, _names, _nameHomophones);
+                Match? name = BestMatch(candidates, _names);
                 if (name != null)
                     return new Conversion(GreekText.ApplyCasing(typed, name.Value.Word), ConversionSource.Name);
             }
 
-            Match? greek = BestMatch(candidates, _greek, _greekHomophones);
+            Match? greek = BestMatch(candidates, _greek);
 
             if (IsEnglish(typed, greek))
                 return null;
@@ -199,7 +202,7 @@ namespace GreekFlow.Core
         /// <summary>For tests: the best dictionary match and the English rank of a typed word.</summary>
         internal (Match? Greek, int? EnglishRank) Inspect(string typed)
         {
-            Match? greek = BestMatch(CandidateGenerator.Generate(typed.ToLowerInvariant()), _greek, _greekHomophones);
+            Match? greek = BestMatch(CandidateGenerator.Generate(typed.ToLowerInvariant()), _greek);
             return (greek, _englishRank.TryGetValue(typed, out int rank) ? rank : null);
         }
 
@@ -210,7 +213,7 @@ namespace GreekFlow.Core
         /// ln(1 + frequency) − EditPenalty × (letters differing from the typed spelling + reading cost).
         /// Ties go to the word found first.
         /// </summary>
-        private Match? BestMatch(List<Candidate> candidates, Dictionary<string, string> words, Dictionary<string, List<string>> homophones)
+        private Match? BestMatch(List<Candidate> candidates, PhoneticIndex words)
         {
             // For each phonetic key, the candidate spellings that produce it.
             Dictionary<string, List<Candidate>> byKey = new Dictionary<string, List<Candidate>>();
@@ -231,7 +234,7 @@ namespace GreekFlow.Core
             double bestScore = double.NegativeInfinity;
             foreach (string key in keyOrder)
             {
-                foreach (string word in WordsFor(key, words, homophones))
+                foreach (string word in words.WordsFor(key))
                 {
                     string spelling = GreekText.ToSpelling(word);
                     double distance = double.PositiveInfinity;
@@ -248,23 +251,6 @@ namespace GreekFlow.Core
                 }
             }
             return best;
-        }
-
-        private static IEnumerable<string> WordsFor(string key, Dictionary<string, string> words, Dictionary<string, List<string>> homophones)
-        {
-            yield return words[key];
-            if (homophones.TryGetValue(key, out List<string>? more))
-                foreach (string word in more) yield return word;
-        }
-
-        private static void AddWord(Dictionary<string, string> words, Dictionary<string, List<string>> homophones, string word)
-        {
-            string key = GreekText.ToPhoneticKey(word);
-            if (words.TryAdd(key, word)) return;
-            if (words[key] == word) return;
-            if (!homophones.TryGetValue(key, out List<string>? list))
-                homophones[key] = list = new List<string>();
-            if (!list.Contains(word)) list.Add(word);
         }
 
         private static TextReader OpenResource(Assembly assembly, string name)

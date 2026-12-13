@@ -19,23 +19,53 @@ namespace GreekFlow.Core
         /// </summary>
         public static string ToPhoneticKey(string greekWord)
         {
-            string s = RemoveDiacritics(greekWord).ToLowerInvariant();
-            s = s.Replace("ει", "ι").Replace("οι", "ι").Replace("υι", "ι")
-                 .Replace("αι", "ε")
-                 .Replace("αυ", "αφ").Replace("ευ", "εφ")
-                 .Replace("γγ", "γκ")
-                 .Replace("ς", "σ");
-            StringBuilder phonetic = new StringBuilder(s.Length);
-            foreach (char c in s)
+            string plain = ToLowerWithoutAccents(greekWord);
+            Span<char> buffer = plain.Length <= 128 ? stackalloc char[plain.Length] : new char[plain.Length];
+            plain.AsSpan().CopyTo(buffer);
+            int length = buffer.Length;
+
+            // Applied one after another, each scanning left to right like string.Replace.
+            length = ReplacePair(buffer, length, 'ε', 'ι', "ι");
+            length = ReplacePair(buffer, length, 'ο', 'ι', "ι");
+            length = ReplacePair(buffer, length, 'υ', 'ι', "ι");
+            length = ReplacePair(buffer, length, 'α', 'ι', "ε");
+            length = ReplacePair(buffer, length, 'α', 'υ', "αφ");
+            length = ReplacePair(buffer, length, 'ε', 'υ', "εφ");
+            length = ReplacePair(buffer, length, 'γ', 'γ', "γκ");
+
+            for (int i = 0; i < length; i++)
             {
-                phonetic.Append(c switch
+                buffer[i] = buffer[i] switch
                 {
+                    'ς' => 'σ',
                     'η' or 'υ' => 'ι',
                     'ω' => 'ο',
-                    _ => c
-                });
+                    char c => c
+                };
             }
-            return phonetic.ToString();
+            return new string(buffer.Slice(0, length));
+        }
+
+        /// <summary>
+        /// Replaces every non-overlapping "<paramref name="first"/><paramref name="second"/>", scanning left
+        /// to right, with a replacement of one or two letters. Returns the new length.
+        /// </summary>
+        private static int ReplacePair(Span<char> text, int length, char first, char second, string replacement)
+        {
+            int read = 0, write = 0;
+            while (read < length)
+            {
+                if (read + 1 < length && text[read] == first && text[read + 1] == second)
+                {
+                    foreach (char c in replacement) text[write++] = c;
+                    read += 2;
+                }
+                else
+                {
+                    text[write++] = text[read++];
+                }
+            }
+            return write;
         }
 
         /// <summary>
@@ -44,7 +74,51 @@ namespace GreekFlow.Core
         /// </summary>
         public static string ToSpelling(string greekWord)
         {
-            return RemoveDiacritics(greekWord).ToLowerInvariant().Replace('ς', 'σ');
+            return ToLowerWithoutAccents(greekWord).Replace('ς', 'σ');
+        }
+
+        /// <summary>
+        /// Same as RemoveDiacritics(text).ToLowerInvariant(), but for Greek and ASCII text it uses a
+        /// lookup table instead of Unicode normalization, which made loading the dictionary slow.
+        /// </summary>
+        public static string ToLowerWithoutAccents(string text)
+        {
+            char[]? buffer = null;
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                char plain;
+                if (c < 0x80)
+                    plain = char.ToLowerInvariant(c);
+                else if (c >= GreekTableStart && c < GreekTableStart + GreekTable.Length && GreekTable[c - GreekTableStart] != '\0')
+                    plain = GreekTable[c - GreekTableStart];
+                else
+                    return RemoveDiacritics(text).ToLowerInvariant(); // combining marks, other scripts…
+
+                if (plain != c && buffer == null)
+                {
+                    buffer = text.ToCharArray();
+                }
+                if (buffer != null) buffer[i] = plain;
+            }
+            return buffer == null ? text : new string(buffer);
+        }
+
+        private const char GreekTableStart = '\u0386';
+
+        // For U+0386..U+03CE: the lower-case letter without accents, or \0 if not a plain Greek letter.
+        private static readonly char[] GreekTable = BuildGreekTable();
+
+        private static char[] BuildGreekTable()
+        {
+            char[] table = new char[0x03CF - GreekTableStart];
+            for (char c = GreekTableStart; c < 0x03CF; c++)
+            {
+                if (!char.IsLetter(c)) continue;
+                string plain = RemoveDiacritics(c.ToString()).ToLowerInvariant();
+                if (plain.Length == 1) table[c - GreekTableStart] = plain[0];
+            }
+            return table;
         }
 
         public static string RemoveDiacritics(string text)
