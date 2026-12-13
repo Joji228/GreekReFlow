@@ -15,7 +15,7 @@
 
 ## Get it
 
-Download **GreekFlow.exe** from [Releases](../../releases) and run it. No installer, no account, nothing to set up.
+Download **GreekFlow-win-x64.zip** from [Releases](../../releases/latest), unzip, and run **GreekFlow.exe**. No installer, no account, nothing to set up.
 
 <sub>Windows may warn about an unknown publisher because the exe isn't code-signed. Click <b>More info → Run anyway</b>.</sub>
 
