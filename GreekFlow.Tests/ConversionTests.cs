@@ -106,6 +106,23 @@ public class ConversionTests : IClassFixture<ConverterFixture>
         Assert.Equal(expected, _fixture.Convert(typed));
     }
 
+    /// <summary>"i" after a vowel read as η, and overlapping letter pairs.</summary>
+    [Theory]
+    [InlineData("voithia", "βοήθεια")]
+    [InlineData("voithise", "βοήθησε")]
+    [InlineData("proi", "πρωί")]
+    [InlineData("zoi", "ζωή")]
+    [InlineData("noima", "νόημα")]
+    [InlineData("anoitos", "ανόητος")]
+    [InlineData("paraskevi", "παρασκευή")]
+    [InlineData("elegksw", "ελέγξω")]
+    [InlineData("anthropos", "άνθρωπος")]
+    [InlineData("lampsi", "λάμψη")]
+    public void ReadsTrickyLetterSequences(string typed, string expected)
+    {
+        Assert.Equal(expected, _fixture.Convert(typed));
+    }
+
     [Theory]
     [InlineData("th", "τη")]
     [InlineData("thn", "την")]

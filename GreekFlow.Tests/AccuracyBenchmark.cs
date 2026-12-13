@@ -28,8 +28,8 @@ public class AccuracyBenchmark : IClassFixture<ConverterFixture>
     }
 
     [Theory]
-    [InlineData(GreeklishWriter.Style.Phonetic, 0.87)]      // 89.9% at the time of writing (76.6% before frequency ranking)
-    [InlineData(GreeklishWriter.Style.Orthographic, 0.93)]  // 95.6% at the time of writing (77.8% before frequency ranking)
+    [InlineData(GreeklishWriter.Style.Phonetic, 0.89)]      // 90.9% at the time of writing (76.6% before frequency ranking)
+    [InlineData(GreeklishWriter.Style.Orthographic, 0.94)]  // 95.6% at the time of writing (77.8% before frequency ranking)
     public void MostCommonWordsRoundTrip(GreeklishWriter.Style style, double minimumAccuracy)
     {
         int total = 0, correct = 0;

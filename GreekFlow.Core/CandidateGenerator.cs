@@ -71,7 +71,7 @@ namespace GreekFlow.Core
                 Option[] options;
                 int consumed;
                 if (index + 1 < input.Length && Digraphs.TryGetValue(input.Substring(index, 2), out Option[]? digraph)
-                    && !StartsDigraphTh(input, index + 1))
+                    && !StartsStrongDigraph(input, index + 1))
                 {
                     options = digraph;
                     consumed = 2;
@@ -94,6 +94,13 @@ namespace GreekFlow.Core
                         bool afterAlphaOrEpsilon = partial.Text.EndsWith('α') || partial.Text.EndsWith('ε');
                         next.Add(new Candidate(partial.Text + "υ", partial.Cost + (afterAlphaOrEpsilon ? 0 : 1)));
                     }
+
+                    // "i" after a vowel can be a separate η rather than half of οι/αι/ει/υι:
+                    // "voithia" → βοήθεια, "proi" → πρωί, "zoi" → ζωή, "paraskevi" → παρασκευή.
+                    if (input[index] == 'i' && consumed == 1 && partial.Text.Length > 0 && IsGreekVowel(partial.Text[^1]))
+                    {
+                        next.Add(new Candidate(partial.Text + "η", partial.Cost + VowelThenEtaCost));
+                    }
                 }
 
                 beam = next.Count > BeamWidth ? Cheapest(next, BeamWidth) : next;
@@ -107,11 +114,20 @@ namespace GreekFlow.Core
             return Cheapest(results, results.Count);
         }
 
-        /// <summary>"nth" is ν + θ ("anthropos" → άνθρωπος), not ντ + η: let "th" win over "nt".</summary>
-        private static bool StartsDigraphTh(string input, int index)
+        /// <summary>
+        /// Where two letter pairs overlap, th, ks and ps win: "nth" is ν + θ ("anthropos" → άνθρωπος),
+        /// "gks" is γ + ξ ("elegksw" → ελέγξω), "mps" is μ + ψ ("lampsi" → λάμψη).
+        /// </summary>
+        private static bool StartsStrongDigraph(string input, int index)
         {
-            return index + 1 < input.Length && input[index] == 't' && input[index + 1] == 'h';
+            if (index + 1 >= input.Length) return false;
+            char a = input[index], b = input[index + 1];
+            return (a == 't' && b == 'h') || (a == 'k' && b == 's') || (a == 'p' && b == 's');
         }
+
+        private const double VowelThenEtaCost = 0.5;
+
+        private static bool IsGreekVowel(char c) => c is 'α' or 'ε' or 'η' or 'ι' or 'ο' or 'υ' or 'ω';
 
         private static Option[] OptionsFor(char c)
         {
