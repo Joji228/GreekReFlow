@@ -55,6 +55,11 @@ function Stop-GreekFlow($p) {
 
 function Memory($p) {
     $p.Refresh()
+    if ($p.HasExited) {
+        $crash = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-10) } -ErrorAction SilentlyContinue |
+            Where-Object { $_.ProviderName -in '.NET Runtime', 'Application Error' } | Select-Object -First 2 | ForEach-Object { $_.Message }
+        return "EXITED with code $($p.ExitCode): $crash"
+    }
     "{0:N1} MB private, {1:N1} MB working set, CPU {2:N0} ms" -f ($p.PrivateMemorySize64 / 1MB), ($p.WorkingSet64 / 1MB), $p.TotalProcessorTime.TotalMilliseconds
 }
 
@@ -89,8 +94,8 @@ $cases = @(
     @('Greek typed on English', $EN, 'kalhm;era ti k;aneiwq ', 'καλημέρα τι κάνεις; ', '0408'),
     @('English typed on Greek', $GR, 'hello world ', 'hello world ', '0409'),
     @('English on English stays', $EN, 'the meeting is at five, ok? ', 'the meeting is at five, ok? ', '0409'),
-    @('Greek on Greek stays', $GR, 'ua se dv a;urio ', 'θα σε δω αύριο ', '0408'),
-    @('Greek with English words', $EN, 'St;eile mou to report m;exri a;urio. ', 'Στείλε μου το report μέχρι αύριο. ', '0408'),
+    @('Greek on Greek stays', $GR, 'ua se dv a;yrio ', 'θα σε δω αύριο ', '0408'),
+    @('Greek with English words', $EN, 'St;eile mou to report m;exri a;yrio. ', 'Στείλε μου το report μέχρι αύριο. ', '0408'),
     @('Greek with English words, Greek first', $GR, 'To email to ;esteila ston N;iko. ', 'Το email το έστειλα στον Νίκο. ', '0408'),
     @('Capitals', $EN, 'KALHMERA ', 'ΚΑΛΗΜΕΡΑ ', '0408'),
     @('Colon on the Greek keyboard', $GR, 'Email: hi ', 'Email: hi ', '0409'),
@@ -117,9 +122,9 @@ Say ("Keyboard fix mode after typing {0} keys: {1}; {2:N3} ms CPU per key" -f $s
 # Fast typing: 8 ms between keys.
 [E2E]::KeyDelay = 8
 Check $pad 'Fast: Greek typed on English' $EN 'kalhm;era ti k;aneiwq ua se p;arv thl;efvno ' 'καλημέρα τι κάνεις; θα σε πάρω τηλέφωνο ' '0408'
-Check $pad 'Fast: mixed' $EN 'St;eile mou to report m;exri a;urio. ' 'Στείλε μου το report μέχρι αύριο. ' '0408'
+Check $pad 'Fast: mixed' $EN 'St;eile mou to report m;exri a;yrio. ' 'Στείλε μου το report μέχρι αύριο. ' '0408'
 [E2E]::KeyDelay = 40
-Check $pad 'Mixed again, for the screenshot' $EN 'St;eile mou to report m;exri a;urio. Thanks! ' 'Στείλε μου το report μέχρι αύριο. Thanks! ' '0409'
+Check $pad 'Mixed again, for the screenshot' $EN 'St;eile mou to report m;exri a;yrio. Thanks! ' 'Στείλε μου το report μέχρι αύριο. Thanks! ' '0409'
 Shot 'notepad-keyboard-fix'
 Stop-GreekFlow $gf
 
@@ -152,4 +157,6 @@ Say "First run: mode chosen with the keyboard = $mode; $(Memory $gf)"
 Stop-GreekFlow $gf
 $pad.Process.Kill()
 
+$errors = Join-Path $env:APPDATA 'GreekFlow\errors.txt'
+if (Test-Path $errors) { Say "errors.txt:"; Get-Content $errors | ForEach-Object { Say "  $_" } } else { Say "No errors logged" }
 Say "Passed $script:passed, failed $script:failed"

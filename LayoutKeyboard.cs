@@ -31,7 +31,7 @@ namespace GreekFlow
         private static readonly Dictionary<Keys, char> CodeOfKey = BuildCodes();
 
         /// <summary>The language of a keyboard layout: Greek, English, or null for any other.</summary>
-        public static KeyboardLanguage? LanguageOf(IntPtr hkl) => ((int)hkl & 0x3FF) switch
+        public static KeyboardLanguage? LanguageOf(IntPtr hkl) => (int)((long)hkl & 0x3FF) switch
         {
             LANG_GREEK => KeyboardLanguage.Greek,
             LANG_ENGLISH => KeyboardLanguage.English,
@@ -150,9 +150,11 @@ namespace GreekFlow
         [DllImport("user32.dll")]
         private static extern uint MapVirtualKeyEx(uint uCode, uint uMapType, IntPtr dwhkl);
 
-        [DllImport("user32.dll")]
+        // Unicode: Windows writes cchBuff two-byte characters. Without it the buffer would be passed as
+        // one-byte characters, half the size, and Windows would write past its end.
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         private static extern int ToUnicodeEx(uint wVirtKey, uint wScanCode, byte[] lpKeyState,
-            [Out, MarshalAs(UnmanagedType.LPArray)] char[] pwszBuff, int cchBuff, uint wFlags, IntPtr dwhkl);
+            [Out] char[] pwszBuff, int cchBuff, uint wFlags, IntPtr dwhkl);
 
         [DllImport("user32.dll")]
         private static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);

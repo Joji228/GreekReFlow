@@ -274,8 +274,10 @@ namespace GreekFlow
         public void UpdateStatus(bool isEnabled)
         {
             notifyIcon.Icon = isEnabled ? iconOn : iconOff;
-            string mode = Settings.Mode == Mode.KeyboardFix ? "fixing the keyboard language" : "Greeklish";
-            notifyIcon.Text = isEnabled ? $"GreekFlow is on: {mode}\nShift+Space to pause" : $"GreekFlow is off ({mode})\nShift+Space to turn on";
+            // NotifyIcon throws past 127 characters; keep it short.
+            string mode = Settings.Mode == Mode.KeyboardFix ? "keyboard fix" : "Greeklish";
+            string text = isEnabled ? $"GreekFlow is on: {mode}\nShift+Space to pause" : $"GreekFlow is off ({mode})\nShift+Space to turn on";
+            notifyIcon.Text = text.Length <= 127 ? text : text[..127];
             _toggleMenuItem.Text = isEnabled ? "Turn off" : "Turn on";
         }
 

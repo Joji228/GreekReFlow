@@ -95,6 +95,9 @@ namespace GreekFlow
                 return;
             }
 
+            Application.ThreadException += (_, e) => ErrorLog.Write(e.Exception);
+            AppDomain.CurrentDomain.UnhandledException += (_, e) => { if (e.ExceptionObject is Exception ex) ErrorLog.Write(ex, wait: true); };
+
             Application.SetHighDpiMode(HighDpiMode.SystemAware);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
@@ -383,6 +386,22 @@ namespace GreekFlow
         }
 
         private static IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
+        {
+            try
+            {
+                return HandleKey(nCode, wParam, lParam);
+            }
+            catch (Exception ex)
+            {
+                // An error here would close GreekFlow (and Windows would drop the hook): let the key through
+                // unchanged, start over, and note the error for a bug report.
+                try { ResetEngines(); } catch { /* the state is reset on the next word anyway */ }
+                ErrorLog.Write(ex);
+                return CallNextHookEx(_hookID, nCode, wParam, lParam);
+            }
+        }
+
+        private static IntPtr HandleKey(int nCode, IntPtr wParam, IntPtr lParam)
         {
             if (nCode < 0) return CallNextHookEx(_hookID, nCode, wParam, lParam);
             bool keyDown = wParam == (IntPtr)WM_KEYDOWN || wParam == (IntPtr)WM_SYSKEYDOWN;
@@ -836,7 +855,7 @@ namespace GreekFlow
             IntPtr foregroundWindow = GetForegroundWindow();
             uint threadId = GetWindowThreadProcessId(foregroundWindow, out _);
             IntPtr hkl = GetKeyboardLayout(threadId);
-            int langId = (int)hkl & 0xFFFF;
+            int langId = (int)((long)hkl & 0xFFFF);
 
             // Any English layout (US, UK, US-International…): the low 10 bits are the primary language.
             const int LANG_ENGLISH = 0x09;
