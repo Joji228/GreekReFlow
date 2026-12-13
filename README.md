@@ -14,6 +14,7 @@ Built on low-level Win32 keyboard hooks and in-memory lexical lookup tables, it 
 * Privacy by Architecture: Your keystrokes stay on your machine. GreekFlow has no telemetry, no analytics, and no network stack.
 * Context-Aware Preservation: Common English terminology (e.g., commit, email, meeting, server) and proper nouns are automatically identified and preserved, eliminating the constant Alt + Shift context-switching tax.
 * Easy to Undo, Learns From It: If a word comes out wrong, press Backspace right after it to get back exactly what you typed. GreekFlow remembers that word and leaves it alone from then on. The list lives in %AppData%\GreekFlow\kept-words.txt; open it from the tray menu (Words Kept as Typed…) to remove entries.
+* Off Where You Don't Want It: List programs (terminals, code editors, password managers, games) in %AppData%\GreekFlow\excluded-apps.txt, or open it from the tray menu (Apps Where GreekFlow Is Off…), and GreekFlow leaves typing in them alone.
 * Get Out of the Way: No bloated Electron wrappers or intrusive windows. GreekFlow lives quietly in the Windows System Tray and stays out of your workflow until needed.
 
 

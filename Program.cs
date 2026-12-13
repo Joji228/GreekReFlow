@@ -48,6 +48,11 @@ namespace GreekFlow
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GreekFlow", "kept-words.txt");
         private static readonly object KeptWordsFileLock = new object();
 
+        private static readonly string ExcludedAppsPath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GreekFlow", "excluded-apps.txt");
+        private static readonly ExcludedApps _excludedApps = new ExcludedApps(ExcludedAppsPath);
+        private static bool _foregroundAppExcluded;
+
         public const string GETTING_STARTED_TEXT =
             "GreekFlow is now running in your system tray (bottom-right).\n\n" +
             "QUICK START:\n" +
@@ -79,7 +84,7 @@ namespace GreekFlow
             LoadConverter();
 
             _overlay = new StatusOverlay();
-            _trayManager = new TrayManager(_isEnabled, COPYRIGHT_NOTICE, GETTING_STARTED_TEXT, KeptWordsPath);
+            _trayManager = new TrayManager(_isEnabled, COPYRIGHT_NOTICE, GETTING_STARTED_TEXT, KeptWordsPath, ExcludedAppsPath);
             _trayManager.OnToggleRequested += ToggleAppState;
 
             _hookID = SetHook(_proc);
@@ -132,7 +137,7 @@ namespace GreekFlow
         {
             try
             {
-                foreach (string word in KeptWordsFile.Read(KeptWordsPath))
+                foreach (string word in UserListFile.Read(KeptWordsPath))
                     _converter?.KeepAsTyped(word);
             }
             catch { /* Αν δεν διαβάζεται το αρχείο, συνεχίζουμε χωρίς αυτό */ }
@@ -145,7 +150,7 @@ namespace GreekFlow
             // Write in the background: the keyboard hook must return quickly.
             Task.Run(() =>
             {
-                try { lock (KeptWordsFileLock) KeptWordsFile.Append(KeptWordsPath, word); }
+                try { lock (KeptWordsFileLock) UserListFile.Append(KeptWordsPath, word, UserListFile.KeptWordsHeader); }
                 catch { /* Αγνοούμε αν ο φάκελος είναι read-only */ }
             });
         }
@@ -191,7 +196,11 @@ namespace GreekFlow
                 {
                     _lastForegroundWindow = foreground;
                     _processor.Reset();
+                    _foregroundAppExcluded = IsExcludedApp(foreground);
                 }
+
+                if (_foregroundAppExcluded)
+                    return CallNextHookEx(_hookID, nCode, wParam, lParam);
 
                 KeyPress press = ToKeyPress(key, shiftPressed, shortcutModifier);
                 KeyAction action = _processor.Process(press);
@@ -208,6 +217,29 @@ namespace GreekFlow
             }
 
             return CallNextHookEx(_hookID, nCode, wParam, lParam);
+        }
+
+        private static readonly Dictionary<uint, string> _processNames = new Dictionary<uint, string>();
+
+        /// <summary>Whether the window belongs to an app listed in excluded-apps.txt. Checked once per window switch.</summary>
+        private static bool IsExcludedApp(IntPtr window)
+        {
+            try
+            {
+                GetWindowThreadProcessId(window, out uint processId);
+                if (!_processNames.TryGetValue(processId, out string? name))
+                {
+                    using Process process = Process.GetProcessById((int)processId);
+                    name = process.ProcessName;
+                    if (_processNames.Count > 500) _processNames.Clear();
+                    _processNames[processId] = name;
+                }
+                return _excludedApps.Contains(name);
+            }
+            catch
+            {
+                return false; // the process may have exited
+            }
         }
 
         /// <summary>Clicking can move the caret, so the word typed so far no longer ends at the caret.</summary>

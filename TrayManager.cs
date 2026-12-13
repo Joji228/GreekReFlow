@@ -25,7 +25,7 @@ namespace GreekFlow
 
         public event Action? OnToggleRequested; // Ειδοποίηση του προγράμματος όταν ο χρήστης πατάει On/Off
 
-        public TrayManager(bool initialState, string copyrightText, string gettingStartedText, string keptWordsPath)
+        public TrayManager(bool initialState, string copyrightText, string gettingStartedText, string keptWordsPath, string excludedAppsPath)
         {
             iconOn = LoadEmbeddedIcon();
             iconOff = CreateDisabledIcon(iconOn);
@@ -65,18 +65,11 @@ namespace GreekFlow
                 ShowCustomDialog("Getting Started", gettingStartedText, iconOn);
             });
 
-            ToolStripMenuItem keptWordsMenuItem = new ToolStripMenuItem("Words Kept as Typed…", null, (s, e) =>
-            {
-                try
-                {
-                    GreekFlow.Core.KeptWordsFile.EnsureExists(keptWordsPath);
-                    Process.Start(new ProcessStartInfo(keptWordsPath) { UseShellExecute = true });
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"Could not open {keptWordsPath}\n{ex.Message}", "GreekFlow");
-                }
-            });
+            ToolStripMenuItem keptWordsMenuItem = new ToolStripMenuItem("Words Kept as Typed…", null,
+                (s, e) => OpenUserList(keptWordsPath, GreekFlow.Core.UserListFile.KeptWordsHeader));
+
+            ToolStripMenuItem excludedAppsMenuItem = new ToolStripMenuItem("Apps Where GreekFlow Is Off…", null,
+                (s, e) => OpenUserList(excludedAppsPath, GreekFlow.Core.UserListFile.ExcludedAppsHeader));
 
             ToolStripMenuItem exitMenuItem = new ToolStripMenuItem("Exit", null, (s, e) =>
             {
@@ -87,6 +80,7 @@ namespace GreekFlow
             contextMenu.Items.Add(new ToolStripSeparator());
             contextMenu.Items.Add(_startupMenuItem);
             contextMenu.Items.Add(keptWordsMenuItem);
+            contextMenu.Items.Add(excludedAppsMenuItem);
             contextMenu.Items.Add(gettingStartedMenuItem);
             contextMenu.Items.Add(aboutMenuItem);
             contextMenu.Items.Add(new ToolStripSeparator());
@@ -96,6 +90,20 @@ namespace GreekFlow
             notifyIcon.DoubleClick += (s, e) => OnToggleRequested?.Invoke();
 
             UpdateStatus(initialState);
+        }
+
+        /// <summary>Opens one of the user's list files in the default text editor, creating it first if needed.</summary>
+        private static void OpenUserList(string path, string header)
+        {
+            try
+            {
+                GreekFlow.Core.UserListFile.EnsureExists(path, header);
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Could not open {path}\n{ex.Message}", "GreekFlow");
+            }
         }
 
         public void UpdateStatus(bool isEnabled)

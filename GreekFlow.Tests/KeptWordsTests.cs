@@ -42,13 +42,29 @@ public class KeptWordsTests : IDisposable
     [Fact]
     public void FileRoundTripsWordsAndIgnoresComments()
     {
-        Assert.Empty(KeptWordsFile.Read(FilePath)); // missing file
+        Assert.Empty(UserListFile.Read(FilePath)); // missing file
 
-        KeptWordsFile.Append(FilePath, "kali");
-        KeptWordsFile.Append(FilePath, " logo ");
+        UserListFile.Append(FilePath, "kali", UserListFile.KeptWordsHeader);
+        UserListFile.Append(FilePath, " logo ", UserListFile.KeptWordsHeader);
         File.AppendAllText(FilePath, "\n# a note\n\n");
 
-        Assert.Equal(new[] { "kali", "logo" }, KeptWordsFile.Read(FilePath));
+        Assert.Equal(new[] { "kali", "logo" }, UserListFile.Read(FilePath));
         Assert.StartsWith("#", File.ReadAllText(FilePath));
+    }
+
+    [Fact]
+    public void ExcludedAppsMatchWithOrWithoutExeAndReloadWhenEdited()
+    {
+        ExcludedApps apps = new ExcludedApps(FilePath);
+        Assert.False(apps.Contains("Code")); // no file yet
+
+        UserListFile.EnsureExists(FilePath, UserListFile.ExcludedAppsHeader);
+        Assert.False(apps.Contains("WindowsTerminal")); // header examples are comments
+
+        File.AppendAllText(FilePath, "code.exe\nKeePassXC\n");
+        File.SetLastWriteTimeUtc(FilePath, DateTime.UtcNow.AddSeconds(5));
+        Assert.True(apps.Contains("Code"));
+        Assert.True(apps.Contains("keepassxc.exe"));
+        Assert.False(apps.Contains("notepad"));
     }
 }
