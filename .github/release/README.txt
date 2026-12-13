@@ -15,7 +15,7 @@ START
   code-signed. Click "More info", then "Run anyway". You only do this once.
 
 USE
-  Shift + Space        on / off
+  Shift + Space        on / off (another shortcut can be set in settings)
   Backspace twice      optional (Settings): undo a fix and keep the word
   Shift, Shift         keyboard fix: swap the last word to the other language
   Click the α          all settings in one window

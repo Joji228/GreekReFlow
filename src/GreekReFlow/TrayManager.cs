@@ -78,10 +78,7 @@ namespace GreekFlow
             };
 
             // The main action, in bold.
-            _toggleMenuItem = new ToolStripMenuItem("Turn off", null, (s, e) => OnToggleRequested?.Invoke())
-            {
-                ShortcutKeyDisplayString = "Shift+Space",
-            };
+            _toggleMenuItem = new ToolStripMenuItem("Turn off", null, (s, e) => OnToggleRequested?.Invoke());
             _toggleMenuItem.Font = new Font(contextMenu.Font, FontStyle.Bold);
 
             _appMenuItem = new ToolStripMenuItem("", null, (s, e) => ToggleLastApp());
@@ -293,9 +290,11 @@ namespace GreekFlow
             notifyIcon.Icon = isEnabled ? iconOn : iconOff;
             // NotifyIcon throws past 127 characters; keep it short.
             string mode = Settings.Mode == Mode.KeyboardFix ? "keyboard fix" : "Greeklish";
-            string text = isEnabled ? $"GreekReFlow is on: {mode}\nShift+Space to pause" : $"GreekReFlow is off ({mode})\nShift+Space to turn on";
+            string hotkey = Hotkey.ToText(Hotkey.Current);
+            string text = isEnabled ? $"GreekReFlow is on: {mode}\n{hotkey} to pause" : $"GreekReFlow is off ({mode})\n{hotkey} to turn on";
             notifyIcon.Text = text.Length <= 127 ? text : text[..127];
             _toggleMenuItem.Text = isEnabled ? "Turn off" : "Turn on";
+            _toggleMenuItem.ShortcutKeyDisplayString = hotkey;
             IsOn = isEnabled;
             _settingsWindow?.RefreshValues();
         }

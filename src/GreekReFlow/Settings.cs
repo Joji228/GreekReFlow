@@ -45,6 +45,32 @@ namespace GreekFlow
             set => Write("UndoWithBackspace", value);
         }
 
+        /// <summary>The on/off shortcut (see <see cref="Hotkey"/>); Shift+Space unless the user picked another.</summary>
+        public static System.Windows.Forms.Keys ToggleHotkey
+        {
+            get
+            {
+                try
+                {
+                    using RegistryKey? key = Registry.CurrentUser.OpenSubKey(KeyPath, false);
+                    return key?.GetValue("ToggleHotkey") is int value ? (System.Windows.Forms.Keys)value : Hotkey.Default;
+                }
+                catch
+                {
+                    return Hotkey.Default;
+                }
+            }
+            set
+            {
+                try
+                {
+                    using RegistryKey key = Registry.CurrentUser.CreateSubKey(KeyPath);
+                    key.SetValue("ToggleHotkey", (int)value, RegistryValueKind.DWord);
+                }
+                catch { /* no registry access: the choice can't be saved */ }
+            }
+        }
+
         /// <summary>A short chime when GreekFlow turns on or off.</summary>
         public static bool Sounds
         {

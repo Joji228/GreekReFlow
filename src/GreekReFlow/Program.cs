@@ -457,6 +457,25 @@ namespace GreekFlow
                 if (keyDown) _doubleShift.KeyDown(isShift, Environment.TickCount64);
                 else if (_doubleShift.KeyUp(isShift, Environment.TickCount64)) SwapLastWord();
             }
+            // The settings window is waiting for a new shortcut: every key goes to it untouched.
+            if (Hotkey.IsRecording)
+            {
+                ResetEngines();
+                return CallNextHookEx(_hookID, nCode, wParam, lParam);
+            }
+
+            // The on/off shortcut; checked before Alt+key is passed on below, as it may use Alt.
+            if (keyDown && key == (Hotkey.Current & Keys.KeyCode)
+                && Hotkey.Matches(key, IsKeyDown(Keys.ShiftKey), IsKeyDown(Keys.ControlKey), IsKeyDown(Keys.Menu), IsKeyDown(Keys.LWin) || IsKeyDown(Keys.RWin)))
+            {
+                // Alt let go with nothing in between would open the menu bar of the app in front: send a key
+                // that does nothing in between, as other hotkey tools do.
+                if ((Hotkey.Current & Keys.Alt) != 0)
+                    SendInput(2, new[] { CreateKeyInput(0xE8, false), CreateKeyInput(0xE8, true) }, Marshal.SizeOf(typeof(INPUT)));
+                ToggleAppState();
+                return (IntPtr)1;
+            }
+
             if (!keyDown || wParam != (IntPtr)WM_KEYDOWN)
             {
                 // Alt+key (WM_SYSKEYDOWN) is a shortcut: start over.
@@ -467,12 +486,6 @@ namespace GreekFlow
             // GetKeyState is not reliable inside a low-level hook; GetAsyncKeyState is.
             bool shiftPressed = IsKeyDown(Keys.ShiftKey);
             bool shortcutModifier = IsKeyDown(Keys.ControlKey) || IsKeyDown(Keys.Menu) || IsKeyDown(Keys.LWin) || IsKeyDown(Keys.RWin);
-
-            if (shiftPressed && !shortcutModifier && key == Keys.Space)
-            {
-                ToggleAppState();
-                return (IntPtr)1;
-            }
 
             if (_layoutFixer != null) return FixKeyboardLanguage(nCode, wParam, lParam, info, key, shiftPressed, shortcutModifier);
 

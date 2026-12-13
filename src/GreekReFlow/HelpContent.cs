@@ -18,7 +18,7 @@ namespace GreekFlow
             SelectedOption: 0,
             Shortcuts: new[]
             {
-                ("Shift + Space", "Turn on or off"),
+                (Hotkey.ToText(Hotkey.Current, spaced: true), "Turn on or off"),
             },
             Footnote: "Can't see the α in the tray? Windows may hide it under ^ by the clock: drag it onto the taskbar to keep it in view.\n\n" +
                       "Your typing never leaves your PC. Everything here can be changed later: click the α in the tray.",
@@ -44,9 +44,9 @@ namespace GreekFlow
                     "Type in Greek or English as usual. If the keyboard was on the other language, the word is retyped right when you press Space, Enter or punctuation, and the keyboard is switched for you.",
                 },
                 Shortcuts: WithUndo(
-                    ("Shift + Space", "Turn on or off"),
+                    (Hotkey.ToText(Hotkey.Current, spaced: true), "Turn on or off"),
                     ("Shift, Shift", "Swap the last word to the other language")),
-                Footnote: "Passwords: what you type into an empty box and end with Enter or Tab is left alone, and so are words with numbers and e-mail or web addresses. To be sure, press Shift + Space first.\n" +
+                Footnote: "Passwords: what you type into an empty box and end with Enter or Tab is left alone, and so are words with numbers and e-mail or web addresses. To be sure, press " + Hotkey.ToText(Hotkey.Current, spaced: true) + " first.\n" +
                           "Your typing never leaves your PC. Settings: click the α in the tray.")
             : new DialogContent(
                 Title: "How to use GreekReFlow",
@@ -56,7 +56,7 @@ namespace GreekFlow
                     "Keep your keyboard on English and type. Each word turns Greek when you press Space, Enter or punctuation.",
                 },
                 Shortcuts: WithUndo(
-                    ("Shift + Space", "Turn on or off"),
+                    (Hotkey.ToText(Hotkey.Current, spaced: true), "Turn on or off"),
                     ("Alt + Shift", "Greek keyboard (GreekReFlow pauses)")),
                 Footnote: "English words and names are left alone. Your typing never leaves your PC.\n" +
                           "Settings: click the α in the tray.");

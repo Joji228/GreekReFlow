@@ -41,7 +41,7 @@ Accents, capitals, the Greek question mark and the 220 and 319 Greek keyboards a
 
 | Shortcut | What it does |
 | --- | --- |
-| <kbd>Shift</kbd> + <kbd>Space</kbd> | On / off |
+| <kbd>Shift</kbd> + <kbd>Space</kbd> | On / off (you can pick another shortcut in the settings window) |
 | <kbd>Backspace</kbd> × 2 | Optional, turn it on under **Settings**: undo a fix and leave that word alone from then on. |
 | <kbd>Shift</kbd>, <kbd>Shift</kbd> | Swap the last word to the other language (keyboard fix) |
 | Click the **α** in the tray | All settings in one window |

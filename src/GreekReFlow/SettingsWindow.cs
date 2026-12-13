@@ -30,7 +30,8 @@ namespace GreekFlow
         private readonly CheckBox _on, _switchKeyboard, _questionMark, _undo, _startup, _sounds, _autoUpdate;
         private readonly RadioButton _keyboardFix, _greeklish;
         private readonly Control _switchKeyboardDetail, _questionMarkDetail, _columns;
-        private readonly Label _modeHeading;
+        private readonly Label _modeHeading, _hotkeyCap, _hotkeyNote;
+        private readonly LinkLabel _changeHotkey, _resetHotkey;
         private readonly Button _update;
         private bool _loading; // filling in the values, not the user clicking
 
@@ -94,9 +95,38 @@ namespace GreekFlow
 
             TableLayoutPanel status = Column();
             status.Margin = Scale(new Padding(0, 10, 0, 0));
-            _on = Check(status, "GreekReFlow is on", "Shift+Space turns it on or off from anywhere.", out _, first: true);
+            _on = Check(status, "GreekReFlow is on", null, out _, first: true);
             _on.Font = _strong;
             _on.CheckedChanged += (s, e) => { if (!_loading) _tray.RequestToggle(); };
+
+            // "Turn on or off with [Shift+Space]  Change  Reset", then a line for "press the new shortcut".
+            int indent = LogicalToDeviceUnits(Toggle.TextOffset);
+            FlowLayoutPanel hotkeyRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(indent, LogicalToDeviceUnits(2), 0, 0) };
+            Label turnOnWith = Label("Turn on or off from anywhere with", _small, Theme.MutedText);
+            turnOnWith.Anchor = AnchorStyles.Left;
+            turnOnWith.Margin = Scale(new Padding(0, 0, 6, 0));
+            _hotkeyCap = new Label
+            {
+                Font = _heading,
+                AutoSize = true,
+                BackColor = Theme.KeyCap,
+                ForeColor = Theme.Text,
+                Padding = Scale(new Padding(7, 3, 7, 3)),
+                Margin = Scale(new Padding(0, 0, 12, 0)),
+                Anchor = AnchorStyles.Left,
+                UseMnemonic = false,
+            };
+            _changeHotkey = SmallLink("Change", StartRecording);
+            _resetHotkey = SmallLink("Reset to Shift+Space", () => SetHotkey(Hotkey.Default));
+            hotkeyRow.Controls.AddRange(new Control[] { turnOnWith, _hotkeyCap, _changeHotkey, _resetHotkey });
+            status.Controls.Add(hotkeyRow);
+            _hotkeyNote = Label("", _small, Theme.Accent);
+            _hotkeyNote.MaximumSize = new Size(_column * 2 - indent, 0);
+            _hotkeyNote.Margin = new Padding(indent, LogicalToDeviceUnits(4), 0, 0);
+            _hotkeyNote.Visible = false;
+            status.Controls.Add(_hotkeyNote);
+            Deactivate += (s, e) => StopRecording();
+            FormClosed += (s, e) => Hotkey.IsRecording = false;
             page.Controls.Add(status);
             page.Controls.Add(Line());
 
@@ -160,7 +190,7 @@ namespace GreekFlow
             RefreshValues();
         }
 
-        /// <summary>Shows the current settings (after a change here, from the tray menu or from Shift+Space).</summary>
+        /// <summary>Shows the current settings (after a change here, from the tray menu or from the on/off shortcut).</summary>
         public void RefreshValues()
         {
             if (IsDisposed) return;
@@ -183,11 +213,82 @@ namespace GreekFlow
                 Version? update = _tray.AvailableUpdate;
                 _update.Visible = update != null;
                 if (update != null) _update.Text = $"Update to {update}";
+                if (!Hotkey.IsRecording) ShowHotkey();
             }
             finally
             {
                 _loading = false;
             }
+        }
+
+        private void ShowHotkey()
+        {
+            _hotkeyCap.Text = Hotkey.ToText(Hotkey.Current);
+            _hotkeyNote.Visible = false;
+            _changeHotkey.Visible = true;
+            _resetHotkey.Visible = Hotkey.Current != Hotkey.Default;
+        }
+
+        /// <summary>"Change": the next shortcut pressed in this window becomes the on/off shortcut.</summary>
+        private void StartRecording()
+        {
+            Hotkey.IsRecording = true; // the keyboard hook lets keys through to this window meanwhile
+            _hotkeyCap.Text = "Press the new shortcut…";
+            _hotkeyNote.Text = "Hold Ctrl, Alt or Shift and press a key. Esc to cancel.";
+            _hotkeyNote.Visible = true;
+            _changeHotkey.Visible = _resetHotkey.Visible = false;
+            ActiveControl = null; // so Space or Enter doesn't also click whatever had the focus
+        }
+
+        private void StopRecording()
+        {
+            if (!Hotkey.IsRecording) return;
+            Hotkey.IsRecording = false;
+            ShowHotkey();
+        }
+
+        private void SetHotkey(Keys hotkey)
+        {
+            Hotkey.IsRecording = false;
+            Hotkey.Set(hotkey);
+            _tray.UpdateStatus(_tray.IsOn); // the tray tooltip and menu show the shortcut
+            ShowHotkey();
+        }
+
+        /// <summary>While recording, every key press in the window is a candidate shortcut.</summary>
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (!Hotkey.IsRecording) return base.ProcessCmdKey(ref msg, keyData);
+            Keys key = keyData & Keys.KeyCode;
+            if (key is Keys.ShiftKey or Keys.ControlKey or Keys.Menu or Keys.LWin or Keys.RWin) return true; // wait for the key itself
+            if (keyData == Keys.Escape)
+            {
+                StopRecording();
+                return true;
+            }
+            string? problem = Hotkey.Problem(keyData);
+            if (problem != null) _hotkeyNote.Text = $"{Hotkey.ToText(keyData)}: {problem} Esc to cancel.";
+            else SetHotkey(keyData);
+            return true;
+        }
+
+        private LinkLabel SmallLink(string text, Action onClick)
+        {
+            LinkLabel link = new LinkLabel
+            {
+                Text = text,
+                Font = _small,
+                AutoSize = true,
+                LinkColor = Theme.Accent,
+                ActiveLinkColor = Theme.Accent,
+                VisitedLinkColor = Theme.Accent,
+                LinkBehavior = LinkBehavior.HoverUnderline,
+                Anchor = AnchorStyles.Left,
+                Margin = Scale(new Padding(0, 0, 12, 0)),
+                UseMnemonic = false,
+            };
+            link.LinkClicked += (s, e) => onClick();
+            return link;
         }
 
         /// <summary>Loading the other mode's word lists takes a moment: grey the settings out and say so meanwhile.</summary>

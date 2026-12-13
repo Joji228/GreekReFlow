@@ -9,6 +9,7 @@ Windows 10 or 11, 64-bit. Nothing else to install.
 
 ### What's new in 1.2.2
 - **All settings in one window.** Click the α in the tray and every setting is there, in groups: on/off, what it does, typing, general, and your word lists. Changes apply at once.
+- **Pick your own on/off shortcut.** Shift+Space is still the default; click **Change** in the settings window and press another, such as Ctrl+Alt+G or F8.
 - **Right-click the α** for the quick menu, the same as before. It also has **All settings…** under Settings.
 
 ### What's new in 1.2.1
