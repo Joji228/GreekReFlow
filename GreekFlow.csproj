@@ -16,13 +16,17 @@
     <Copyright>Copyright (c) 2026 Efstathios Tsasakos. Licensed Under GPLv3.</Copyright>
     <Version>1.0.1.0</Version>
     <FileVersion>1.0.1.0</FileVersion>
+
+    <!-- The engine and its tests are separate projects in subfolders; keep their sources out of this one. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);GreekFlow.Core/**;GreekFlow.Tests/**</DefaultItemExcludes>
   </PropertyGroup>
     
   <ItemGroup>
     <EmbeddedResource Include="app.ico" />
-    <EmbeddedResource Include="el.txt" />
-    <EmbeddedResource Include="en.txt" />
-    <EmbeddedResource Include="names.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="GreekFlow.Core/GreekFlow.Core.csproj" />
   </ItemGroup>
 
 

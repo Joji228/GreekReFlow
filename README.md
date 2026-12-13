@@ -40,6 +40,28 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 
 * The compiled single-file executable will be output to bin\Release\net10.0-windows\win-x64\publish\GreekFlow.exe.
 
+# Project Layout & Tests
+
+* GreekFlow.csproj (repository root): the Windows tray app and keyboard hook.
+* GreekFlow.Core: the Greeklish-to-Greek conversion engine and its embedded dictionaries. It has no Windows dependencies.
+* GreekFlow.Tests: xUnit tests, including an accuracy benchmark that writes the 3,000 most common Greek words in Greeklish and checks they convert back.
+
+The tests run on Windows, macOS or Linux:
+
+dotnet test GreekFlow.Tests
+
+To see the benchmark numbers and the words it gets wrong:
+
+dotnet test GreekFlow.Tests --logger "console;verbosity=detailed"
+
+# How Words Are Chosen
+
+Many Greeklish spellings fit several Greek words (tyxh could be τύχη or τείχη). GreekFlow scores every dictionary word that sounds like what you typed by how common it is, minus a penalty for each letter that differs from your spelling. So tyxh gives τύχη (you typed y and h, and it is the common word), and loipon gives λοιπόν rather than λιπών.
+
+# Dictionary Data
+
+* GreekFlow.Core/Data/el_freq.txt and en.txt are word-frequency lists from [hermitdave/FrequencyWords](https://github.com/hermitdave/FrequencyWords) (OpenSubtitles 2018), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). el_freq.txt keeps only the words also found in el.txt; tools/make_el_freq.py rebuilds it.
+
 # Author & License
 
 Designed, Engineered and Developed by Efstathios Tsasakos.

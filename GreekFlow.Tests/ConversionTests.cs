@@ -1,0 +1,158 @@
+using GreekFlow.Core;
+
+namespace GreekFlow.Tests;
+
+public class ConversionTests : IClassFixture<ConverterFixture>
+{
+    private readonly ConverterFixture _fixture;
+
+    public ConversionTests(ConverterFixture fixture) => _fixture = fixture;
+
+    /// <summary>
+    /// Words where several Greek words sound the same. Before frequency ranking, the
+    /// alphabetically first one won (the "previously" column).
+    /// </summary>
+    [Theory]
+    [InlineData("loipon", "λοιπόν")]   // previously λιπών
+    [InlineData("tyxh", "τύχη")]       // previously τείχη
+    [InlineData("tuxh", "τύχη")]       // previously τείχη
+    [InlineData("tyxi", "τύχη")]       // previously τείχη
+    [InlineData("opws", "όπως")]       // previously οπός
+    [InlineData("opos", "όπως")]       // previously οπός
+    [InlineData("fige", "φύγε")]       // previously φηγέ
+    [InlineData("fyge", "φύγε")]
+    [InlineData("poly", "πολύ")]
+    [InlineData("polh", "πόλη")]       // typed η: the city, not πολύ
+    [InlineData("isws", "ίσως")]
+    [InlineData("isos", "ίσως")]       // ίσος is much rarer
+    [InlineData("sxoleio", "σχολείο")]
+    public void PicksTheLikeliestHomophone(string typed, string expected)
+    {
+        Assert.Equal(expected, _fixture.Convert(typed));
+    }
+
+    /// <summary>The same word typed in the common Greeklish styles.</summary>
+    [Theory]
+    [InlineData("kalimera", "καλημέρα")]
+    [InlineData("kalhmera", "καλημέρα")]
+    [InlineData("kalispera", "καλησπέρα")]
+    [InlineData("efxaristw", "ευχαριστώ")]
+    [InlineData("eyxaristw", "ευχαριστώ")]
+    [InlineData("euxaristo", "ευχαριστώ")]
+    [InlineData("evxaristo", "ευχαριστώ")]
+    [InlineData("parakalw", "παρακαλώ")]
+    [InlineData("ellhnika", "ελληνικά")]
+    [InlineData("ellinika", "ελληνικά")]
+    [InlineData("pragmatika", "πραγματικά")]
+    [InlineData("mhpws", "μήπως")]
+    [InlineData("mipos", "μήπως")]
+    [InlineData("thelw", "θέλω")]
+    [InlineData("8elw", "θέλω")]
+    [InlineData("kserw", "ξέρω")]
+    [InlineData("3erw", "ξέρω")]
+    [InlineData("ftiaxnw", "φτιάχνω")]
+    [InlineData("psaxnw", "ψάχνω")]
+    [InlineData("spiti", "σπίτι")]
+    [InlineData("dhladh", "δηλαδή")]
+    [InlineData("diladi", "δηλαδή")]
+    [InlineData("avrio", "αύριο")]
+    [InlineData("aurio", "αύριο")]
+    [InlineData("simera", "σήμερα")]
+    [InlineData("shmera", "σήμερα")]
+    [InlineData("oxi", "όχι")]
+    [InlineData("ohi", "όχι")]
+    [InlineData("exw", "έχω")]
+    [InlineData("ehw", "έχω")]
+    [InlineData("agapi", "αγάπη")]
+    [InlineData("agaph", "αγάπη")]
+    [InlineData("paidia", "παιδιά")]
+    [InlineData("pedia", "παιδιά")]
+    [InlineData("douleia", "δουλειά")]
+    [InlineData("doulia", "δουλειά")]
+    [InlineData("mporeis", "μπορείς")]
+    [InlineData("boreis", "μπορείς")]
+    [InlineData("entaksei", "εντάξει")]
+    [InlineData("entaxei", "εντάξει")]
+    [InlineData("tipota", "τίποτα")]
+    [InlineData("akoma", "ακόμα")]
+    [InlineData("oraia", "ωραία")]
+    [InlineData("wraia", "ωραία")]
+    [InlineData("nomizw", "νομίζω")]
+    [InlineData("nomizo", "νομίζω")]
+    [InlineData("pisteuw", "πιστεύω")]
+    [InlineData("pistevo", "πιστεύω")]
+    [InlineData("eimai", "είμαι")]
+    [InlineData("ime", "είμαι")]
+    [InlineData("einai", "είναι")]
+    [InlineData("ine", "είναι")]
+    [InlineData("xronia", "χρόνια")]
+    [InlineData("hronia", "χρόνια")]
+    [InlineData("prepei", "πρέπει")]
+    [InlineData("prepi", "πρέπει")]
+    [InlineData("kapoios", "κάποιος")]
+    [InlineData("kapios", "κάποιος")]
+    [InlineData("thlefwno", "τηλέφωνο")]
+    [InlineData("tilefono", "τηλέφωνο")]
+    [InlineData("mhnyma", "μήνυμα")]
+    [InlineData("minima", "μήνυμα")]
+    [InlineData("ksana", "ξανά")]
+    [InlineData("xana", "ξανά")]
+    [InlineData("aytokinhto", "αυτοκίνητο")]
+    [InlineData("aftokinito", "αυτοκίνητο")]
+    [InlineData("panepisthmio", "πανεπιστήμιο")]
+    [InlineData("panepistimio", "πανεπιστήμιο")]
+    public void ConvertsCommonSpellingStyles(string typed, string expected)
+    {
+        Assert.Equal(expected, _fixture.Convert(typed));
+    }
+
+    [Theory]
+    [InlineData("th", "τη")]
+    [InlineData("thn", "την")]
+    [InlineData("ths", "της")]
+    public void ShortArticlesUseFixedRules(string typed, string expected)
+    {
+        Conversion? conversion = _fixture.Converter.Convert(typed);
+        Assert.Equal(expected, conversion?.Text);
+        Assert.Equal(ConversionSource.Rule, conversion?.Source);
+    }
+
+    [Theory]
+    [InlineData("Kalimera", "Καλημέρα")]
+    [InlineData("KALIMERA", "ΚΑΛΗΜΕΡΑ")]
+    [InlineData("Loipon", "Λοιπόν")]
+    public void KeepsTheTypedCasing(string typed, string expected)
+    {
+        Assert.Equal(expected, _fixture.Convert(typed));
+    }
+
+    [Theory]
+    [InlineData("Giorgos", "Γιώργος")]
+    [InlineData("Maria", "Μαρία")]
+    [InlineData("Nikos", "Νίκος")]
+    public void CapitalizedWordsMatchNames(string typed, string expected)
+    {
+        Conversion? conversion = _fixture.Converter.Convert(typed);
+        Assert.Equal(expected, conversion?.Text);
+        Assert.Equal(ConversionSource.Name, conversion?.Source);
+    }
+
+    [Theory]
+    [InlineData("meeting")]
+    [InlineData("email")]
+    [InlineData("server")]
+    [InlineData("commit")]
+    [InlineData("2024")]
+    public void LeavesEnglishAndNumbersAlone(string typed)
+    {
+        Assert.Null(_fixture.Converter.Convert(typed));
+    }
+
+    [Fact]
+    public void UnknownWordsAreTransliterated()
+    {
+        Conversion? conversion = _fixture.Converter.Convert("kseflouzoume");
+        Assert.Equal(ConversionSource.Transliteration, conversion?.Source);
+        Assert.Equal("ξεφλουζουμε", conversion?.Text);
+    }
+}
