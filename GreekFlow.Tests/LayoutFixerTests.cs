@@ -208,6 +208,19 @@ public class LayoutFixerTests : IClassFixture<LayoutFixture>
         Assert.Equal("Καλά. Email: hello ", typing.Text);
     }
 
+    /// <summary>The examples in the README's animation: what the screen shows typed on the wrong keyboard, and the fix.</summary>
+    [Theory]
+    [InlineData("Kalhm;era saw ", "Καλημέρα σας ", true)]
+    [InlineData("The report is ready ", "The report is ready ", false)]   // shows as Τηε ρεπορτ ισ ρεαδυ
+    [InlineData("Saw st;elnv thn prosfor;a ", "Σας στέλνω την προσφορά ", true)]
+    [InlineData("Ta l;eme sto meeting ", "Τα λέμε στο meeting ", true)]
+    public void TheReadmeExamples(string keys, string expected, bool keyboardOnEnglish)
+    {
+        LayoutSimulator typing = _fixture.Simulator(keyboardOnEnglish ? English : Greek);
+        typing.Type(keys, meant: English);
+        Assert.Equal(expected, typing.Text);
+    }
+
     [Fact]
     public void AddressesAreLeftAsTyped()
     {

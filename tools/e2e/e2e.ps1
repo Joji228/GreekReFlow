@@ -141,7 +141,11 @@ $cases = @(
     @('Password with symbols', $EN, "k@limera2!`n", "k@limera2!`r`n", '0409'),
     @('Password, a word then a symbol', $EN, "kalhm;era!`n", "kalhm;era!`r`n", '0409'),
     @('A word then a symbol, then text', $EN, 'kalhm;era! ti k;aneiwq ', 'καλημέρα! τι κάνεις; ', '0408'),
-    @('Keys right after a colon', $EN, 'Kal;a. Email: hello ', 'Καλά. Email: hello ', '0409')
+    @('Keys right after a colon', $EN, 'Kal;a. Email: hello ', 'Καλά. Email: hello ', '0409'),
+    @('README: Kalhm;era saw', $EN, 'Kalhm;era saw ', 'Καλημέρα σας ', '0408'),
+    @('README: The report is ready', $GR, 'The report is ready ', 'The report is ready ', '0409'),
+    @('README: Saw st;elnv thn prosfor;a', $EN, 'Saw st;elnv thn prosfor;a ', 'Σας στέλνω την προσφορά ', '0408'),
+    @('README: Ta l;eme sto meeting', $EN, 'Ta l;eme sto meeting ', 'Τα λέμε στο meeting ', '0409')
 )
 
 # A long, ordinary paragraph for measuring CPU while typing.
@@ -205,20 +209,25 @@ Check $pad 'A kept word from 1.1 stays as typed' $EN 'kal;a ' 'kal;a ' '0409'
 Stop-GreekFlow $gf
 Remove-Item -Recurse -Force $oldKey, $oldFolder
 
-# --- First run: the welcome window, then pick the second mode with the keyboard ---
-Set-GreekFlow 'Greeklish' $true
-Remove-ItemProperty 'HKCU:\Software\GreekReFlow' Mode
-$gf = Start-Process $exe -PassThru
-Start-Sleep -Seconds 3
-Shot 'welcome'
-[E2E]::Tap(0x28, $false)   # Down: the second option
-Start-Sleep -Milliseconds 300
-Shot 'welcome-second-option'
-[E2E]::Tap(0x0D, $false)   # Enter: Got it
-Start-Sleep -Seconds 3
-$mode = (Get-ItemProperty 'HKCU:\Software\GreekReFlow').Mode
-Say "First run: mode chosen with the keyboard = $mode; $(Memory $gf)"
-Stop-GreekFlow $gf
+# --- First run: the welcome window. The keyboard fix is first and already chosen: Enter keeps it ---
+function FirstRun($name, $keys, $expected) {
+    Set-GreekFlow 'Greeklish' $true
+    Remove-ItemProperty 'HKCU:\Software\GreekReFlow' Mode
+    $gf = Start-Process $exe -PassThru
+    Start-Sleep -Seconds 3
+    Shot "$name"
+    foreach ($k in $keys) { [E2E]::Tap($k, $false); Start-Sleep -Milliseconds 300 }
+    if ($keys.Count -gt 0) { Shot "$name-chosen" }
+    [E2E]::Tap(0x0D, $false)   # Enter: Got it
+    Start-Sleep -Seconds 3
+    $mode = (Get-ItemProperty 'HKCU:\Software\GreekReFlow').Mode
+    $ok = $mode -eq $expected
+    if ($ok) { $script:passed++ } else { $script:failed++ }
+    Say ("{0} First run, {1}: mode {2} (expected {3}); {4}" -f ($(if ($ok) { 'PASS' } else { 'FAIL' })), $name, $mode, $expected, (Memory $gf))
+    Stop-GreekFlow $gf
+}
+FirstRun 'welcome' @() 'KeyboardFix'
+FirstRun 'welcome-greeklish' @(0x28) 'Greeklish'   # Down: the second option
 $pad.Process.Kill()
 
 $errors = Join-Path $env:APPDATA 'GreekReFlow\errors.txt'

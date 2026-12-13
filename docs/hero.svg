@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 240" width="820" height="240" role="img" aria-label="Greeklish turns into Greek as you type: Kalimera sas becomes Καλημέρα σας">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 240" width="820" height="240" role="img" aria-label="Typed with the keyboard on the wrong language and fixed as you type: Kalhm;era saw becomes Καλημέρα σας, Τηε ρεπορτ ισ ρεαδυ becomes The report is ready">
   <defs>
     <linearGradient id="card" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0E1A3A"/>
@@ -13,6 +13,7 @@
     text { text-anchor: middle; font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Inter, Roboto, "Noto Sans", sans-serif; }
     .typed { font-family: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace; font-size: 26px; fill: #8EA3C8; }
     .greek { font-size: 46px; font-weight: 600; fill: #FFFFFF; animation: 15.0s linear infinite both late; opacity: 0; }
+    .label { font-size: 13px; font-weight: 600; letter-spacing: 2px; fill: #3D8BFF; }
     .ex { animation: 15.0s linear infinite both show; opacity: 0; }
     @keyframes show { 0% { opacity: 0 } 1.20% { opacity: 1 } 18.00% { opacity: 1 } 20.00%, 100% { opacity: 0 } }
     @keyframes late { 0%, 6.00% { opacity: 0; transform: translateY(8px) } 8.00% { opacity: 1; transform: none } 100% { opacity: 1 } }
@@ -21,25 +22,30 @@
   <rect width="820" height="240" rx="20" fill="url(#card)"/>
   <rect width="820" height="240" rx="20" fill="url(#glow)"/>
   <rect x=".5" y=".5" width="819" height="239" rx="19.5" fill="none" stroke="#FFFFFF" stroke-opacity=".08"/>
-  <text x="410" y="124" font-size="18" fill="#3D8BFF" opacity=".9">↓</text>
+  <text x="410" y="126" font-size="18" fill="#3D8BFF" opacity=".9">↓</text>
   <g class="ex" style="animation-delay:0.0s">
-    <text class="typed" x="410" y="90">Kalimera sas</text>
-    <text class="greek" x="410" y="172" style="animation-delay:0.0s">Καλημέρα σας</text>
+    <text class="label" x="410" y="50">KEYBOARD LEFT ON ENGLISH</text>
+    <text class="typed" x="410" y="94">Kalhm;era saw</text>
+    <text class="greek" x="410" y="180" style="animation-delay:0.0s">Καλημέρα σας</text>
   </g>
   <g class="ex" style="animation-delay:3.0s">
-    <text class="typed" x="410" y="90">sas stelnw thn prosfora</text>
-    <text class="greek" x="410" y="172" style="animation-delay:3.0s">σας στέλνω την προσφορά</text>
+    <text class="label" x="410" y="50">KEYBOARD LEFT ON GREEK</text>
+    <text class="typed" x="410" y="94">Τηε ρεπορτ ισ ρεαδυ</text>
+    <text class="greek" x="410" y="180" style="animation-delay:3.0s">The report is ready</text>
   </g>
   <g class="ex" style="animation-delay:6.0s">
-    <text class="typed" x="410" y="90">ta leme sto meeting</text>
-    <text class="greek" x="410" y="172" style="animation-delay:6.0s">τα λέμε στο meeting</text>
+    <text class="label" x="410" y="50">KEYBOARD LEFT ON ENGLISH</text>
+    <text class="typed" x="410" y="94">Saw st;elnv thn prosfor;a</text>
+    <text class="greek" x="410" y="180" style="animation-delay:6.0s">Σας στέλνω την προσφορά</text>
   </g>
   <g class="ex" style="animation-delay:9.0s">
-    <text class="typed" x="410" y="90">Tha sas enimeroso avrio</text>
-    <text class="greek" x="410" y="172" style="animation-delay:9.0s">Θα σας ενημερώσω αύριο</text>
+    <text class="label" x="410" y="50">KEYBOARD LEFT ON ENGLISH</text>
+    <text class="typed" x="410" y="94">Ta l;eme sto meeting</text>
+    <text class="greek" x="410" y="180" style="animation-delay:9.0s">Τα λέμε στο meeting</text>
   </g>
   <g class="ex" style="animation-delay:12.0s">
-    <text class="typed" x="410" y="90">Me ektimisi</text>
-    <text class="greek" x="410" y="172" style="animation-delay:12.0s">Με εκτίμηση</text>
+    <text class="label" x="410" y="50">OR TYPE GREEKLISH</text>
+    <text class="typed" x="410" y="94">Me ektimisi</text>
+    <text class="greek" x="410" y="180" style="animation-delay:12.0s">Με εκτίμηση</text>
   </g>
 </svg>

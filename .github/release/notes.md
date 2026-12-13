@@ -9,7 +9,7 @@ Windows 10 or 11, 64-bit. Nothing else to install.
 
 ### What's new in 1.2
 - **New name: GreekReFlow.** Your settings and word lists come along by themselves.
-- **Fix the keyboard language.** A second mode, chosen in the first window or under Settings: type Greek on the Greek keyboard, and when Windows was on the wrong language the word is retyped right (`kalhm;era` → καλημέρα, `ηελλο` → hello) and the keyboard switches for you. Accents, capitals and the Greek question mark are typed as on screen.
+- **Fix the keyboard language.** The new main mode, first in the welcome window (Greeklish is still there, one click away): type Greek on the Greek keyboard, and when Windows was on the wrong language the word is retyped right (`kalhm;era` → καλημέρα, `ηελλο` → hello) and the keyboard switches for you. Accents, capitals and the Greek question mark are typed as on screen.
 - **Shift, Shift** swaps the last word to the other language; **Backspace twice** undoes a fix.
 - **Careful with passwords.** What you type into an empty box and end with Enter or Tab is left alone.
 - **Light.** The keyboard fix mode needs about a quarter of the memory of the Greeklish mode.

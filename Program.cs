@@ -123,7 +123,7 @@ namespace GreekFlow
             {
                 // Asked before loading, so only the engine the user picks is ever loaded.
                 DialogAnswers answers = InfoDialog.Show(HelpContent.Welcome(), _trayManager.AppIcon);
-                Settings.Mode = answers.Option == 1 ? Mode.KeyboardFix : Mode.Greeklish;
+                Settings.Mode = answers.Option >= 0 && answers.Option < HelpContent.ModeOrder.Length ? HelpContent.ModeOrder[answers.Option] : Mode.KeyboardFix;
                 if (answers.Choices[0]) _trayManager.SetStartup(true);
                 Settings.Sounds = answers.Choices[1];
                 Settings.GreekQuestionMark = answers.Choices[2];

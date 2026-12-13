@@ -103,8 +103,8 @@ namespace GreekFlow
             ToolStripMenuItem settingsMenuItem = new ToolStripMenuItem("Settings");
             settingsMenuItem.DropDownItems.AddRange(new ToolStripItem[]
             {
-                greeklishMenuItem,
                 keyboardFixMenuItem,
+                greeklishMenuItem,
                 modeSeparator,
                 _startupMenuItem,
                 soundsMenuItem,

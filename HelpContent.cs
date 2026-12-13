@@ -25,11 +25,14 @@ namespace GreekFlow
                       "Your typing never leaves your PC. Everything here can be changed later: click the α in the tray, then Settings.",
             Choices: WelcomeChoices);
 
-        /// <summary>The two ways GreekFlow can work, in the order of <see cref="Mode"/>.</summary>
+        /// <summary>The two ways GreekReFlow can work, as offered in the welcome window: the keyboard fix first.</summary>
+        public static readonly Mode[] ModeOrder = { Mode.KeyboardFix, Mode.Greeklish };
+
+        /// <summary>The words for each of <see cref="ModeOrder"/>.</summary>
         public static readonly (string Text, string Detail)[] ModeOptions =
         {
-            ("Greeklish on the English keyboard", "Type kalimera, get καλημέρα."),
             ("Greek keyboard, but I forget to switch it", "Typed with the wrong language on? kalhm;era becomes καλημέρα, ηελλο becomes hello, and the keyboard switches for you."),
+            ("Greeklish on the English keyboard", "Type kalimera, get καλημέρα."),
         };
 
         /// <summary>Help → How to use, for the mode in use.</summary>

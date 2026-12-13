@@ -6,10 +6,10 @@ START
   A blue α appears in the tray (bottom-right, maybe under the ^ arrow).
   The first window asks how you type Greek:
 
-    Greeklish on the English keyboard   kalimera becomes καλημέρα
     Greek keyboard, but I forget to     kalhm;era becomes καλημέρα,
     switch it                           ηελλο becomes hello, and the
                                         keyboard switches for you
+    Greeklish on the English keyboard   kalimera becomes καλημέρα
 
   Windows may say "Windows protected your PC" because the exe isn't
   code-signed. Click "More info", then "Run anyway". You only do this once.

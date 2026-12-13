@@ -5,12 +5,12 @@
 <h1 align="center">GreekReFlow</h1>
 
 <p align="center">
-  <b>Greek typing, fixed as you go.</b><br>
+  <b>Typed with the keyboard on the wrong language? Fixed as you go.</b><br>
   <sub>Offline · Instant · No install · Open source</sub>
 </p>
 
 <p align="center">
-  <img src="docs/hero.svg" width="720" alt="Kalimera sas turns into Καλημέρα σας as you type">
+  <img src="docs/hero.svg" width="720" alt="Kalhm;era saw, typed with the keyboard left on English, turns into Καλημέρα σας as you type">
 </p>
 
 ## Get it
@@ -19,24 +19,19 @@ Download **GreekReFlow-win-x64.zip** from [Releases](../../releases/latest), unz
 
 <sub>Windows may warn about an unknown publisher because the exe isn't code-signed. Click <b>More info → Run anyway</b>.</sub>
 
-## Two ways to use it
+## What it does
 
-Pick one in the first window. You can switch any time from the tray: click the **α**, then **Settings**.
+You type Greek on the Greek keyboard, but Windows was still on English, or the other way round. GreekReFlow notices the moment you finish the word, retypes it in the right language and switches the keyboard for you, in both directions.
 
-**Greeklish → Greek.** Keep the keyboard on English and type Greeklish. Each word turns Greek the moment you finish it.
-
-| You type | You get |
-| --- | --- |
-| `Kalimera sas` | Καλημέρα σας |
-| `ta leme sto meeting` | τα λέμε στο meeting |
-| `Tha sas enimeroso avrio` | Θα σας ενημερώσω αύριο |
-
-**Fix the keyboard language.** Type Greek on the Greek keyboard as usual. If Windows was still on the other language, the word is retyped right and the keyboard switches for you, in both directions.
-
-| Keyboard on | You type | You get |
+| Keyboard left on | You type | You get |
 | --- | --- | --- |
-| English | `kalhm;era` | καλημέρα |
-| Greek | `ηελλο` | hello |
+| English | `Kalhm;era saw` | Καλημέρα σας |
+| Greek | `Τηε ρεπορτ ισ ρεαδυ` | The report is ready |
+| English | `Ta l;eme sto meeting` | Τα λέμε στο meeting |
+
+Accents, capitals, the Greek question mark and the 220 and 319 Greek keyboards are all typed as you meant them. English words inside Greek, like `meeting`, stay English.
+
+**Or type Greeklish.** Prefer to keep the keyboard on English and write Greeklish? Choose it in the first window, or later from the tray (click the **α**, then **Settings**). Each word turns Greek the moment you finish it: `Me ektimisi` → Με εκτίμηση.
 
 ## Shortcuts
 
@@ -44,14 +39,14 @@ Pick one in the first window. You can switch any time from the tray: click the *
 | --- | --- |
 | <kbd>Shift</kbd> + <kbd>Space</kbd> | On / off |
 | <kbd>Backspace</kbd> × 2 | Undo a word. GreekReFlow remembers and leaves it alone. |
-| <kbd>Shift</kbd>, <kbd>Shift</kbd> | Keyboard fix: swap the last word to the other language |
+| <kbd>Shift</kbd>, <kbd>Shift</kbd> | Swap the last word to the other language (keyboard fix) |
 | Click the **α** in the tray | Settings, help, updates |
 
 ## Why it feels right
 
-- **Real accents.** `tyxh` → τύχη, `loipon` → λοιπόν. It picks the word Greeks actually write.
+- **Accurate.** On 2,221 real Greek sentences typed with the keyboard left on English, 99.98% of words come back right, and 99.97% of English typed on the right keyboard is left alone.
 - **English stays English.** `email`, `meeting`, `Google`, `report` pass straight through, even in the middle of Greek.
-- **Names too.** `Maria` → Μαρία, `Giorgos` → Γιώργος.
+- **Greeklish with real accents.** `tyxh` → τύχη, `loipon` → λοιπόν, `Maria` → Μαρία.
 - **Careful with passwords.** What you type into an empty box and end with Enter or Tab is left alone, and so are words with numbers and e-mail or web addresses.
 - **Private by design.** Your typing never leaves your PC and nothing is logged. The only thing it goes online for is a daily look for a new version, which you can turn off.
 - **Updates itself.** When a new version is out, click the α and choose **Update**.
