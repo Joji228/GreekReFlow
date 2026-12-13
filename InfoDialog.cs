@@ -15,16 +15,16 @@ namespace GreekFlow
         string[] Paragraphs,
         (string Keys, string Action)[]? Shortcuts = null,
         string? Footnote = null,
-        string? CheckBoxText = null);
+        (string Text, bool Checked)[]? Choices = null);
 
     /// <summary>
     /// The Getting Started and About windows: logo and title, a few short paragraphs, an optional
-    /// table of shortcuts and an optional check box. Laid out by auto-sizing panels, so it fits any DPI.
+    /// table of shortcuts and optional check boxes. Laid out by auto-sizing panels, so it fits any DPI.
     /// </summary>
     internal static class InfoDialog
     {
-        /// <returns>Whether the check box (if any) was left ticked.</returns>
-        public static bool Show(DialogContent content, Icon icon, bool checkBoxDefault = true)
+        /// <returns>Whether each of <see cref="DialogContent.Choices"/> was left ticked.</returns>
+        public static bool[] Show(DialogContent content, Icon icon)
         {
             Theme.Refresh();
             Font body = new Font("Segoe UI", 10f);
@@ -110,16 +110,17 @@ namespace GreekFlow
             if (content.Footnote != null)
                 page.Controls.Add(Text(content.Footnote, small, Theme.MutedText, width));
 
-            // Bottom row: optional check box on the left, OK on the right.
-            TableLayoutPanel buttons = new TableLayoutPanel { AutoSize = true, ColumnCount = 2, Dock = DockStyle.Fill, Margin = new Padding(0, form.LogicalToDeviceUnits(18), 0, 0) };
-            buttons.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            buttons.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            CheckBox? checkBox = null;
-            if (content.CheckBoxText != null)
+            // Choices, one per line, then OK on the right.
+            List<CheckBox> checkBoxes = new List<CheckBox>();
+            foreach ((string text, bool isChecked) in content.Choices ?? Array.Empty<(string, bool)>())
             {
-                checkBox = new CheckBox { Text = content.CheckBoxText, Checked = checkBoxDefault, AutoSize = true, ForeColor = Theme.Text, Anchor = AnchorStyles.Left, Margin = Padding.Empty };
-                buttons.Controls.Add(checkBox, 0, 0);
+                CheckBox box = new CheckBox { Text = text, Checked = isChecked, AutoSize = true, ForeColor = Theme.Text, Margin = new Padding(0, form.LogicalToDeviceUnits(checkBoxes.Count == 0 ? 14 : 4), 0, 0) };
+                checkBoxes.Add(box);
+                page.Controls.Add(box);
             }
+
+            TableLayoutPanel buttons = new TableLayoutPanel { AutoSize = true, ColumnCount = 1, Dock = DockStyle.Fill, Margin = new Padding(0, form.LogicalToDeviceUnits(18), 0, 0) };
+            buttons.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             Button ok = new Button
             {
                 Text = "Got it",
@@ -134,7 +135,7 @@ namespace GreekFlow
                 Margin = Padding.Empty,
             };
             ok.FlatAppearance.BorderSize = 0;
-            buttons.Controls.Add(ok, 1, 0);
+            buttons.Controls.Add(ok, 0, 0);
             page.Controls.Add(buttons);
 
             form.Controls.Add(page);
@@ -143,7 +144,7 @@ namespace GreekFlow
             form.ShowDialog();
 
             foreach (Font font in new[] { body, small, title, keys }) font.Dispose();
-            return checkBox?.Checked ?? false;
+            return checkBoxes.Select(box => box.Checked).ToArray();
         }
 
         private static Padding Scale(Control control, Padding p) => new Padding(

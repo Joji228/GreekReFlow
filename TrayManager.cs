@@ -34,6 +34,9 @@ namespace GreekFlow
         /// <summary>The user turned GreekFlow off or back on for one app from the menu.</summary>
         public event Action? ExcludedAppsChanged;
 
+        /// <summary>A setting the running program uses changed (the Greek question mark).</summary>
+        public event Action? SettingsChanged;
+
         /// <param name="lastApp">The program name of the app the user last typed in, if known.</param>
         public TrayManager(bool initialState, string keptWordsPath, string excludedAppsPath, ExcludedApps excludedApps, Func<string?> lastApp)
         {
@@ -59,7 +62,7 @@ namespace GreekFlow
                 Padding = new Padding(0, 4, 0, 4),
             };
 
-            // Double-clicking the tray icon does the same: shown in bold, as Windows does for a default action.
+            // The main action, in bold.
             _toggleMenuItem = new ToolStripMenuItem("Turn off", null, (s, e) => OnToggleRequested?.Invoke())
             {
                 ShortcutKeyDisplayString = "Shift+Space",
@@ -68,16 +71,36 @@ namespace GreekFlow
 
             _appMenuItem = new ToolStripMenuItem("", null, (s, e) => ToggleLastApp());
 
-            _startupMenuItem = new ToolStripMenuItem("Start with Windows", null, (s, e) => SetStartup(!IsStartupEnabled()))
+            _startupMenuItem = new ToolStripMenuItem("Start with Windows", null, (s, e) => SetStartup(!IsStartupEnabled()));
+            ToolStripMenuItem soundsMenuItem = new ToolStripMenuItem("Sounds", null, (s, e) => Settings.Sounds = !Settings.Sounds);
+            ToolStripMenuItem questionMarkMenuItem = new ToolStripMenuItem("Greek question mark (;)", null, (s, e) =>
             {
-                Checked = IsStartupEnabled()
+                Settings.GreekQuestionMark = !Settings.GreekQuestionMark;
+                SettingsChanged?.Invoke();
+            });
+
+            ToolStripMenuItem settingsMenuItem = new ToolStripMenuItem("Settings");
+            settingsMenuItem.DropDownItems.AddRange(new ToolStripItem[]
+            {
+                _startupMenuItem,
+                soundsMenuItem,
+                questionMarkMenuItem,
+                new ToolStripSeparator(),
+                new ToolStripMenuItem("Words kept as typed…", null, (s, e) => OpenUserList(keptWordsPath, UserListFile.KeptWordsHeader)),
+                new ToolStripMenuItem("Apps where it's off…", null, (s, e) => OpenUserList(excludedAppsPath, UserListFile.ExcludedAppsHeader)),
+            });
+            ToolStripDropDownMenu settingsMenu = (ToolStripDropDownMenu)settingsMenuItem.DropDown;
+            settingsMenu.Renderer = contextMenu.Renderer;
+            settingsMenu.Font = contextMenu.Font;
+            settingsMenu.ShowImageMargin = false;
+            settingsMenu.ShowCheckMargin = true;
+            settingsMenu.Padding = contextMenu.Padding;
+            settingsMenu.Opening += (s, e) =>
+            {
+                _startupMenuItem.Checked = IsStartupEnabled();
+                soundsMenuItem.Checked = Settings.Sounds;
+                questionMarkMenuItem.Checked = Settings.GreekQuestionMark;
             };
-
-            ToolStripMenuItem keptWordsMenuItem = new ToolStripMenuItem("Words kept as typed…", null,
-                (s, e) => OpenUserList(keptWordsPath, UserListFile.KeptWordsHeader));
-
-            ToolStripMenuItem excludedAppsMenuItem = new ToolStripMenuItem("Apps where it's off…", null,
-                (s, e) => OpenUserList(excludedAppsPath, UserListFile.ExcludedAppsHeader));
 
             ToolStripMenuItem helpMenuItem = new ToolStripMenuItem("Help", null, (s, e) => InfoDialog.Show(HelpContent.Help(), appIcon));
             ToolStripMenuItem exitMenuItem = new ToolStripMenuItem("Exit", null, (s, e) => Application.Exit());
@@ -85,14 +108,11 @@ namespace GreekFlow
             contextMenu.Items.Add(_toggleMenuItem);
             contextMenu.Items.Add(_appMenuItem);
             contextMenu.Items.Add(new ToolStripSeparator());
-            contextMenu.Items.Add(_startupMenuItem);
-            contextMenu.Items.Add(keptWordsMenuItem);
-            contextMenu.Items.Add(excludedAppsMenuItem);
-            contextMenu.Items.Add(new ToolStripSeparator());
+            contextMenu.Items.Add(settingsMenuItem);
             contextMenu.Items.Add(helpMenuItem);
             contextMenu.Items.Add(exitMenuItem);
 
-            foreach (ToolStripItem item in contextMenu.Items)
+            foreach (ToolStripItem item in contextMenu.Items.Cast<ToolStripItem>().Concat(settingsMenu.Items.Cast<ToolStripItem>()))
                 if (item is ToolStripMenuItem) item.Padding = new Padding(4, 5, 4, 5);
 
             contextMenu.Opening += (s, e) =>
@@ -102,13 +122,23 @@ namespace GreekFlow
             };
 
             notifyIcon.ContextMenuStrip = contextMenu;
-            notifyIcon.DoubleClick += (s, e) => OnToggleRequested?.Invoke();
+            // A left click opens the same menu, as it does for most tray utilities.
+            notifyIcon.MouseUp += (s, e) =>
+            {
+                if (e.Button != MouseButtons.Left) return;
+                try { ShowContextMenu?.Invoke(notifyIcon, null); }
+                catch { /* the right-click menu still works */ }
+            };
 
             RefreshStartupPath();
             UpdateStatus(initialState);
         }
 
         public Icon AppIcon => appIcon;
+
+        // NotifyIcon only opens its menu on a right click; this is the method it uses to do so.
+        private static readonly System.Reflection.MethodInfo? ShowContextMenu =
+            typeof(NotifyIcon).GetMethod("ShowContextMenu", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
 
         /// <summary>"Keep off in Visual Studio Code": one click to stop GreekFlow in the app the user was just typing in.</summary>
         private void UpdateAppMenuItem()
@@ -154,7 +184,7 @@ namespace GreekFlow
                 }
             }
             catch { /* e.g. an app running as administrator */ }
-            return processName;
+            return processName.Length > 0 ? char.ToUpperInvariant(processName[0]) + processName[1..] : processName; // "notepad" → "Notepad"
         }
 
         /// <summary>Opens one of the user's list files in the default text editor, creating it first if needed.</summary>
@@ -224,33 +254,6 @@ namespace GreekFlow
         [DllImport("user32.dll", CharSet = CharSet.Auto)]
         private static extern bool DestroyIcon(IntPtr handle);
 
-        private const string SETTINGS_REGISTRY_KEY = @"SOFTWARE\GreekFlow";
-        private const string FIRST_RUN_VALUE = "GettingStartedShown";
-
-        /// <summary>True until the Getting Started dialog has been shown once.</summary>
-        public static bool IsFirstRun()
-        {
-            try
-            {
-                using RegistryKey? key = Registry.CurrentUser.OpenSubKey(SETTINGS_REGISTRY_KEY, false);
-                return key?.GetValue(FIRST_RUN_VALUE) == null;
-            }
-            catch
-            {
-                return true;
-            }
-        }
-
-        public static void MarkFirstRunDone()
-        {
-            try
-            {
-                using RegistryKey key = Registry.CurrentUser.CreateSubKey(SETTINGS_REGISTRY_KEY);
-                key.SetValue(FIRST_RUN_VALUE, 1, RegistryValueKind.DWord);
-            }
-            catch { /* Χωρίς πρόσβαση στο registry απλώς θα ξαναεμφανιστεί */ }
-        }
-
         private const string RUN_REGISTRY_KEY = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
         private const string APP_REGISTRY_NAME = "GreekFlow";
 
@@ -279,7 +282,6 @@ namespace GreekFlow
                 using RegistryKey key = Registry.CurrentUser.CreateSubKey(RUN_REGISTRY_KEY);
                 if (enabled) key.SetValue(APP_REGISTRY_NAME, StartupCommand);
                 else key.DeleteValue(APP_REGISTRY_NAME, false);
-                _startupMenuItem.Checked = enabled;
             }
             catch (Exception ex)
             {

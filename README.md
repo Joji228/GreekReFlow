@@ -27,15 +27,16 @@ Keep your keyboard on English and type. Each word turns Greek the moment you fin
 | --- | --- |
 | <kbd>Shift</kbd> + <kbd>Space</kbd> | On / off |
 | <kbd>Backspace</kbd> × 2 | Undo a word. GreekFlow remembers and leaves it alone. |
-| **α** in the tray | Start with Windows, skip an app, edit kept words |
+| Click the **α** in the tray | Settings: start with Windows, sounds, Greek `;`, apps to skip |
 
 ## Why it feels right
 
 - **Real accents.** `tyxh` → τύχη, `loipon` → λοιπόν. It picks the word Greeks actually write.
 - **English stays English.** `email`, `meeting`, `Google`, `lol` pass straight through.
 - **Names too.** `Maria` → Μαρία, `Giorgos` → Γιώργος.
+- **Punctuation-aware.** `(kala)` → (καλά), `s'agapw` → σ'αγαπώ.
 - **Private by design.** Runs entirely on your PC. Nothing is sent, nothing is logged.
-- **Light.** One small exe in the tray, idle when you aren't typing.
+- **Light.** One exe in the tray, idle when you aren't typing.
 
 ## Build
 

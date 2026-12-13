@@ -32,9 +32,18 @@ namespace GreekFlow
                 ("Backspace × 2", "Undo a word and keep it as typed"),
                 ("Alt + Shift", "Greek keyboard (GreekFlow pauses)"),
             },
-            Footnote: "English words and names are handled for you. Everything stays on your PC.\n" +
-                      "Options: right-click the α in the tray.\n\n" +
+            Footnote: (welcome ? "Can't see the α in the tray? Windows may hide it under ^ by the clock: drag it onto the taskbar to keep it in view.\n\n" : "") +
+                      "English words and names are handled for you. Everything stays on your PC.\n" +
+                      "Settings: click the α in the tray.\n\n" +
                       "© 2026 Efstathios Tsasakos and contributors · GPLv3",
-            CheckBoxText: welcome ? "Start with Windows" : null);
+            Choices: welcome ? WelcomeChoices : null);
+
+        /// <summary>Asked once, in the welcome window. Everything can be changed later under Settings.</summary>
+        public static readonly (string Text, bool Checked)[] WelcomeChoices =
+        {
+            ("Start with Windows", false),       // GreekFlow is a portable exe; it may be in Downloads or on a USB stick
+            ("Play a sound when switching on or off", true),
+            ("Use the Greek question mark ( ; )", false),
+        };
     }
 }

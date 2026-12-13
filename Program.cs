@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+using System.Runtime;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
@@ -71,6 +72,7 @@ namespace GreekFlow
             Application.SetCompatibleTextRenderingDefault(false);
 
             if (!LoadConverter()) return;
+            ReleaseLoadingMemory();
 
             bool startedByWindows = Environment.GetCommandLineArgs().Contains(TrayManager.StartupArgument);
 
@@ -82,24 +84,23 @@ namespace GreekFlow
             _hookID = SetHook(_proc);
             _mouseHookID = SetMouseHook(_mouseProc);
 
-            if (!startedByWindows) PlayToggleSound(_isEnabled);
+            if (!startedByWindows && !Settings.IsFirstRun) PlayToggleSound(_isEnabled);
             _overlay.ShowStatus(_isEnabled);
 
             ThreadPool.RegisterWaitForSingleObject(showSignal, (state, timedOut) =>
                 _overlay.BeginInvoke(() => _overlay.ShowMessage("GreekFlow", _isEnabled ? "is already running" : "is running, but off", _isEnabled ? Theme.Accent : Theme.Off)),
                 null, Timeout.Infinite, false);
 
-            if (TrayManager.IsFirstRun())
+            _trayManager.SettingsChanged += ApplySettings;
+            if (Settings.IsFirstRun)
             {
-                // Off unless chosen: GreekFlow is a portable exe and may be running from Downloads or a USB stick.
-                if (InfoDialog.Show(HelpContent.Help(welcome: true), _trayManager.AppIcon, checkBoxDefault: false))
-                    _trayManager.SetStartup(true);
-                TrayManager.MarkFirstRunDone();
+                bool[] choices = InfoDialog.Show(HelpContent.Help(welcome: true), _trayManager.AppIcon);
+                if (choices[0]) _trayManager.SetStartup(true);
+                Settings.Sounds = choices[1];
+                Settings.GreekQuestionMark = choices[2];
+                Settings.MarkFirstRunDone();
+                ApplySettings();
             }
-
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            GC.Collect(); //Optimization για να ρίξω τη χρήση RAM
 
             Application.Run();
 
@@ -107,6 +108,16 @@ namespace GreekFlow
             UnhookWindowsHookEx(_mouseHookID);
             _trayManager.Dispose();
         }
+        /// <summary>
+        /// Loading the dictionaries needs about 200 MB of scratch space that a normal collection frees but keeps
+        /// reserved. An aggressive, compacting collection hands it back to Windows: about 110 MB instead of 280 MB.
+        /// </summary>
+        private static void ReleaseLoadingMemory()
+        {
+            GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+        }
+
         /// <returns>False if GreekFlow can't work, after telling the user why.</returns>
         private static bool LoadConverter()
         {
@@ -116,6 +127,7 @@ namespace GreekFlow
                 _converter = GreeklishConverter.LoadEmbedded();
                 _processor = new KeystrokeProcessor(Convert);
                 _processor.WordKeptAsTyped += RememberKeptWord;
+                ApplySettings();
                 ReloadKeptWordsIfEdited();
                 problem = _converter.GreekWordCount == 0 || _converter.EnglishWordCount == 0 ? "The dictionaries inside GreekFlow.exe are empty." : null;
             }
@@ -128,6 +140,11 @@ namespace GreekFlow
             MessageBox.Show($"GreekFlow couldn't load its dictionaries, so it can't run.\n\n{problem}\n\nTry downloading GreekFlow.exe again.",
                 "GreekFlow", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return false;
+        }
+
+        private static void ApplySettings()
+        {
+            if (_processor != null) _processor.GreekQuestionMark = Settings.GreekQuestionMark;
         }
 
         /// <summary>Loads kept-words.txt at start, and again whenever the user has edited it.</summary>
@@ -221,7 +238,7 @@ namespace GreekFlow
 
                 if (action.Swallow)
                 {
-                    if (SendReplacement(action.Backspaces, action.Text, action.PressEnter))
+                    if (SendReplacement(action.Backspaces, action.Text, action.PressEnter, action.ReplayKey ? (ushort)info.vkCode : (ushort)0))
                         return (IntPtr)1;
 
                     // Nothing could be sent (e.g. into an app running as administrator):
@@ -301,6 +318,14 @@ namespace GreekFlow
             if (punctuation != null)
                 return new KeyPress(KeyType.Punctuation, punctuation.Value, shortcutModifier);
 
+            // Other keys that end a word: ) ( " ' - = [ ] \ ` Tab and the number pad's + - * /.
+            // They are replayed after the conversion; only the apostrophe matters to the converter (σ', μ').
+            if (key is Keys.Tab or Keys.OemQuotes or Keys.OemMinus or Keys.Oemplus or Keys.OemOpenBrackets
+                    or Keys.OemCloseBrackets or Keys.OemPipe or Keys.OemBackslash or Keys.Oemtilde
+                    or Keys.Add or Keys.Subtract or Keys.Multiply or Keys.Divide
+                || (key >= Keys.D0 && key <= Keys.D9 && shiftPressed))
+                return new KeyPress(KeyType.WordEnd, key == Keys.OemQuotes && !shiftPressed ? '\'' : '\0', shortcutModifier);
+
             return key switch
             {
                 Keys.Back => new KeyPress(KeyType.Backspace, '\0', shortcutModifier),
@@ -319,7 +344,8 @@ namespace GreekFlow
         }
 
         /// <summary>Erases the typed word and types the replacement. Returns false if Windows accepted none of it.</summary>
-        private static bool SendReplacement(int charsToErase, string replacement, bool appendEnter)
+        /// <param name="replayKey">A virtual key to press after the text (0 for none), e.g. the ) that ended the word.</param>
+        private static bool SendReplacement(int charsToErase, string replacement, bool appendEnter, ushort replayKey)
         {
             List<INPUT> inputs = new List<INPUT>();
 
@@ -348,6 +374,13 @@ namespace GreekFlow
             {
                 inputs.Add(CreateKeyInput(0x0D, false));
                 inputs.Add(CreateKeyInput(0x0D, true));
+            }
+
+            if (replayKey != 0)
+            {
+                // Sent as the same key, with Shift still held, so the keyboard layout picks the character.
+                inputs.Add(CreateKeyInput(replayKey, false));
+                inputs.Add(CreateKeyInput(replayKey, true));
             }
 
             if (inputs.Count == 0) return true;
@@ -396,6 +429,7 @@ namespace GreekFlow
         /// <summary>A short two-note chime: rising for on, falling for off. Each is built once.</summary>
         private static void PlayToggleSound(bool turnedOn)
         {
+            if (!Settings.Sounds) return;
             Task.Run(() =>
             {
                 try
