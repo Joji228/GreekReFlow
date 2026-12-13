@@ -47,6 +47,9 @@ namespace GreekFlow.Core
         /// <summary>...and ranks this many times higher in the Greek frequency list than in the English one.</summary>
         private const int EnglishOverrideRankRatio = 20;
 
+        /// <summary>English words this common can't become a name the typed spelling only nearly matches.</summary>
+        private const int CommonEnglishRank = 10000;
+
         /// <summary>Minimum frequency count given to the hand-picked core words.</summary>
         private const int CoreWordMinimumCount = 1000;
 
@@ -108,6 +111,10 @@ namespace GreekFlow.Core
                 }
                 englishLine++;
             }
+
+            // Tech and chat words count as the most common English words, so they always stay as typed.
+            foreach (string word in WordLists.ExtraEnglish)
+                converter._englishRank[word] = 0;
 
             while ((line = greekFrequencies.ReadLine()) != null)
             {
@@ -173,7 +180,10 @@ namespace GreekFlow.Core
             if (char.IsUpper(typed[0]))
             {
                 Match? name = BestMatch(candidates, _names);
-                if (name != null)
+                // A common English word ("Baby") must spell the name exactly ("Maria" → Μαρία) to become one;
+                // rare ones ("Giorgos" is in the subtitle list too) don't stop a near match.
+                if (name != null && (name.Value.Distance == 0
+                    || !_englishRank.TryGetValue(typed, out int englishRank) || englishRank >= CommonEnglishRank))
                     return new Conversion(GreekText.ApplyCasing(typed, name.Value.Word), ConversionSource.Name);
             }
 
@@ -205,7 +215,7 @@ namespace GreekFlow.Core
 
         private bool IsMuchMoreCommonInGreek(string typed, int englishRank, Match greek)
         {
-            if (typed.Any(char.IsUpper)) return false; // "Brady", "Jana": names stay as typed
+            if (typed.Length > 1 && typed.All(char.IsUpper)) return false; // "NEA": acronyms stay as typed
             if (greek.Distance > 0) return false;      // only exact spellings: "pure" is not πήρε
             if (!_greekRank.TryGetValue(greek.Word, out int greekRank)) return false;
             return greekRank < EnglishOverrideMaxGreekRank && (long)greekRank * EnglishOverrideRankRatio < englishRank;

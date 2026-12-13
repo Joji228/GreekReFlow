@@ -175,6 +175,8 @@ public class ConversionTests : IClassFixture<ConverterFixture>
     [InlineData("nea", "νέα")]
     [InlineData("kyrie", "κύριε")]
     [InlineData("ute", "ούτε")]
+    [InlineData("Pali", "Πάλι")]   // start of a sentence
+    [InlineData("Kata", "Κατά")]
     public void RareEnglishWordsThatAreCommonGreekAreConverted(string typed, string expected)
     {
         Assert.Equal(expected, _fixture.Convert(typed));
@@ -187,8 +189,25 @@ public class ConversionTests : IClassFixture<ConverterFixture>
     [InlineData("repo")]
     [InlineData("bash")]
     [InlineData("thesis")]
-    [InlineData("Pare")]   // capitalized: could be a name
+    [InlineData("PARE")]   // all capitals: could be an acronym
+    [InlineData("Baby")]   // sounds like the name Μπάμπης, but is English
     public void CommonEnglishWordsStayEnglish(string typed)
+    {
+        Assert.Null(_fixture.Converter.Convert(typed));
+    }
+
+    [Theory]
+    [InlineData("xd")]
+    [InlineData("pls")]
+    [InlineData("www")]
+    [InlineData("github")]
+    [InlineData("html")]
+    [InlineData("pdf")]
+    [InlineData("mp3")]
+    [InlineData("gmail")]
+    [InlineData("viber")]
+    [InlineData("tiktok")]
+    public void TechAndChatWordsStayAsTyped(string typed)
     {
         Assert.Null(_fixture.Converter.Convert(typed));
     }

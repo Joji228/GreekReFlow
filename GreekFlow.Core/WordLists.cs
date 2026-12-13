@@ -153,6 +153,32 @@ namespace GreekFlow.Core
                 "άνθρωπος", "άνθρωποι", "ανθρώπους", "ανθρώπων", "άντρας", "γυναίκα", "παιδί", "παιδιά", "φίλος", "φίλοι", "φίλους"
         };
 
+        /// <summary>
+        /// Internet, tech and chat words missing from the subtitle-based English list. Without
+        /// this they were transliterated letter by letter ("xd" → χδ, "github" → γιθυβ, "pdf" → πδφ).
+        /// Words that are also common Greeklish (e.g. "os" for ως, "exe" for έχε, "ios" for ιός)
+        /// are deliberately left out.
+        /// </summary>
+        public static readonly string[] ExtraEnglish =
+        {
+            // chat
+            "xd", "lol", "lmao", "lmfao", "rofl", "omg", "wtf", "brb", "btw", "idk", "imo", "imho", "tbh",
+            "irl", "afaik", "fyi", "asap", "pls", "plz", "thx", "thnx", "np", "gg", "wp", "ez", "ok", "okay",
+            // web and files
+            "www", "http", "https", "html", "css", "js", "json", "xml", "yaml", "sql", "api", "url", "uri",
+            "pdf", "png", "jpg", "jpeg", "gif", "svg", "mp3", "mp4", "wav", "zip", "rar", "dll", "docx", "xlsx", "pptx",
+            // hardware and software
+            "usb", "hdmi", "wifi", "gpu", "cpu", "ssd", "hdd", "ram", "ui", "ux", "app", "apps", "dev", "devops",
+            "github", "gitlab", "git", "npm", "pip", "localhost", "admin", "login", "logout", "signup", "username",
+            "password", "laptop", "pc", "online", "offline",
+            // services
+            "gmail", "hotmail", "outlook", "yahoo", "viber", "whatsapp", "messenger", "skype", "discord", "slack",
+            "zoom", "teams", "tiktok", "instagram", "insta", "facebook", "fb", "twitter", "youtube", "netflix",
+            "spotify", "google", "iphone", "ipad", "android",
+            // everyday borrowings
+            "email", "covid", "crypto", "bitcoin", "emoji", "selfie", "link", "post", "story", "like", "likes", "chat", "cv",
+        };
+
         public static bool IsCommonGreekShortWord(string word)
         {
             return word.ToLowerInvariant() switch
