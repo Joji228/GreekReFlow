@@ -164,15 +164,21 @@ if ($chromeExe) {
     $server = Start-Process python -ArgumentList '-m', 'http.server', '8123', '--bind', '127.0.0.1' -WorkingDirectory $web -WindowStyle Hidden -PassThru
     $chromeData = Join-Path $env:TEMP 'e2e-chrome'
     Start-Process $chromeExe -ArgumentList "--user-data-dir=$chromeData", '--no-first-run', '--no-default-browser-check', '--disable-search-engine-choice-screen', '--start-maximized', 'about:blank' | Out-Null
-    Start-Sleep -Seconds 6
-    $chrome = (Get-Process chrome | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1).MainWindowHandle
-    foreach ($i in 1..2) {
+    # The first start of a new profile can take a while: wait up to 30 s for its window.
+    foreach ($wait in 1..60) {
+        Start-Sleep -Milliseconds 500
+        $chrome = (Get-Process chrome -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1).MainWindowHandle
+        if ($chrome) { break }
+    }
+    Start-Sleep -Seconds 2
+    if (-not $chrome) { Say 'FAIL Chrome: no window after 30 s'; $script:failed++ }
+    else { foreach ($i in 1..2) {
         [E2E]::SetForegroundWindow($chrome) | Out-Null
         [E2E]::Ctrl(0x4C)   # Ctrl+L: the address bar
         [E2E]::SetLayout($chrome, $EN)
         [E2E]::Type("tiaxa.localhost:8123/`n")
         Start-Sleep -Seconds 3
-    }
+    } }
     Shot 'chrome-page'
 } else { Say 'Chrome not found: the Chrome checks are skipped' }
 
