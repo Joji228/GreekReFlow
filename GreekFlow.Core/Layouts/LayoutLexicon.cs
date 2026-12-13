@@ -108,7 +108,7 @@ namespace GreekFlow.Core.Layouts
                 if (word.Length > 0 && word.All(c => c is >= 'a' and <= 'z')) lexicon._englishRank.TryAdd(word, rank);
             }
             // Chat and computer words count as common, whatever their place in the list.
-            foreach (string word in WordLists.ExtraEnglish)
+            foreach (string word in WordLists.ExtraEnglish.Concat(OfficeEnglish))
             {
                 string lower = word.ToLowerInvariant();
                 lexicon._englishRank[lower] = Math.Min(lexicon._englishRank.GetValueOrDefault(lower, int.MaxValue), CommonRank);
@@ -122,6 +122,15 @@ namespace GreekFlow.Core.Layouts
             string lower = Lower(word);
             return _greek.Contains(lower) || _greekUnaccented.Contains(lower);
         }
+
+        /// <summary>Whether the word is among the few hundred most used English words (be, and, just, call).</summary>
+        public bool IsCommonEnglishWord(string word)
+        {
+            string letters = new string(word.Where(char.IsLetter).ToArray()).ToLowerInvariant();
+            return _englishRank.TryGetValue(letters, out int rank) && rank <= CommonEnglishWordRank;
+        }
+
+        private const int CommonEnglishWordRank = 500;
 
         /// <summary>Whether the word is in the English list at all, however rare.</summary>
         public bool IsEnglishWord(string word) => _englishRank.ContainsKey(word.ToLowerInvariant());
@@ -176,15 +185,34 @@ namespace GreekFlow.Core.Layouts
                 if (!isEnglish && capitals) return (WordKind.Greek, Dominance.Greek);
                 return (WordKind.Ambiguous, Dominance.Even);
             }
-            if (isGreek && !isEnglish) return (WordKind.Greek, Dominance.Greek);
+            // Greek, but also a rare English word ("pew", "sta"): which one it is far more likely to be, for the fixer.
+            if (isGreek && !isEnglish) return (WordKind.Greek, englishRank > 0 ? Compare(greekLower!, englishRank) : Dominance.Greek);
             if (isEnglish && !isGreek) return (WordKind.English, Dominance.English);
             if (!isGreek) return (WordKind.Unknown, Dominance.Even);
+            return (WordKind.Ambiguous, Compare(greekLower!, englishRank));
+        }
 
-            int greekRank = _greekRank.GetValueOrDefault(greekLower!, UnrankedGreek);
-            Dominance dominance = englishRank >= greekRank * (long)DominanceRatio ? Dominance.Greek
+        /// <summary>
+        /// Whether a word in both lists is so much more common in one language that it goes there even in the
+        /// middle of the other ("για" 9th in Greek, "gia" 16,647th in English), unlike "δε"/"de" or "μεν"/"men".
+        /// </summary>
+        public bool IsOverwhelming(string? greek, string? latin)
+        {
+            if (greek == null || latin == null || greek.Length == 0 || !greek.All(char.IsLetter)) return false;
+            int greekRank = _greekRank.GetValueOrDefault(Lower(greek));
+            int englishRank = _englishRank.GetValueOrDefault(latin.ToLowerInvariant());
+            if (greekRank == 0 || englishRank == 0) return false;
+            return Math.Max(greekRank, englishRank) >= Math.Min(greekRank, englishRank) * (long)OverwhelmingRatio;
+        }
+
+        private const int OverwhelmingRatio = 100;
+
+        private Dominance Compare(string greekLower, int englishRank)
+        {
+            int greekRank = _greekRank.GetValueOrDefault(greekLower, UnrankedGreek);
+            return englishRank >= greekRank * (long)DominanceRatio ? Dominance.Greek
                 : greekRank >= englishRank * (long)DominanceRatio ? Dominance.English
                 : Dominance.Even;
-            return (WordKind.Ambiguous, dominance);
         }
 
         /// <summary>A short word in capitals is changed only if it is among this many most common words of its language.</summary>
@@ -208,6 +236,14 @@ namespace GreekFlow.Core.Layouts
         /// On a Greek keyboard ς is only typed at the end of a word and σ never is (except alone, as in σ'),
         /// so "ασ" (as) and "ςιλδςοοδ" (Wildwood) were not typed by someone writing Greek.
         /// </summary>
+        /// <summary>Words of office e-mail and chat that are rarer in the English list than at work.</summary>
+        private static readonly string[] OfficeEnglish =
+        {
+            "cc", "bcc", "fw", "fwd", "re", "pm", "am", "demo", "slot", "excel", "powerpoint", "onedrive", "sharepoint",
+            "dropbox", "anydesk", "teamviewer", "deadline", "invoice", "ticket", "meeting", "update", "upload", "download",
+            "restart", "share", "forward", "feedback", "server", "backup", "printer", "scanner", "office", "windows",
+        };
+
         /// <summary>Common abbreviations, lowercase: in capitals at work (ΦΠΑ, ΑΦΜ) or written short (κλπ, τηλ).</summary>
         private static readonly string[] GreekAbbreviations =
         {

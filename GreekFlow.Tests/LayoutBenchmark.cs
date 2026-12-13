@@ -66,6 +66,19 @@ public class LayoutBenchmark : IClassFixture<LayoutFixture>
         "Ok, see you at the office.",
     };
 
+    /// <summary>Greek with English work words in it, as people write at work.</summary>
+    public static readonly string[] MixedSentences =
+    {
+        "Στείλε μου το report μέχρι αύριο.", "Έχουμε meeting στις δέκα.", "Το email το έστειλα στον Νίκο.",
+        "Κάνε μου ένα forward το αρχείο.", "Ο server έπεσε πάλι.", "Θα σου κάνω share το link.",
+        "Το deadline είναι την Παρασκευή.", "Έκανα update στα Windows και κόλλησε.", "Πάτα το OK και μετά Save.",
+        "Άνοιξε το Excel και κάνε copy paste τα νούμερα.", "Το laptop δεν ανοίγει.", "Είμαι στο Teams, έλα.",
+        "Κάνε restart τον υπολογιστή.", "Το project πάει καλά.", "Έχω call με τον πελάτη στις τρεις.",
+        "Ok, thanks, τα λέμε αύριο.", "Θα το ανεβάσω στο Drive.", "Ποιο είναι το username σου;",
+        "Ο manager είπε ότι είναι εντάξει.", "Έστειλα το invoice στο λογιστήριο.", "Βάλε με στο cc.",
+        "Το Outlook δεν συγχρονίζει.", "Κλείσε ένα slot για demo την Τρίτη.", "Τσέκαρε το ticket που άνοιξα.",
+    };
+
     private sealed record Score(string Name, int Sentences, int Exact, int Words, int WordsRight, List<string> Misses, Dictionary<string, int> WordErrors)
     {
         public double SentenceRate => Sentences == 0 ? 1 : (double)Exact / Sentences;
@@ -104,6 +117,83 @@ public class LayoutBenchmark : IClassFixture<LayoutFixture>
             else misses.Add($"{sentence}  →  {got}");
         }
         return new Score(name, count, exact, words, wordsRight, misses, wordErrors);
+    }
+
+    /// <summary>Types each sentence word by word in the language of the word, starting on <paramref name="active"/>.</summary>
+    private Score RunMixed(string name, IEnumerable<string> sentences, KeyboardLanguage active)
+    {
+        int count = 0, exact = 0, words = 0, wordsRight = 0;
+        List<string> misses = new List<string>();
+        Dictionary<string, int> wordErrors = new Dictionary<string, int>();
+        LayoutFixer fixer = new LayoutFixer(_fixture.Lexicon, GreekKeyboard.Standard);
+        foreach (string sentence in sentences)
+        {
+            LayoutSimulator typing = _fixture.Simulator(active, fixer: fixer);
+            if (!typing.CanTypeMixed(sentence)) continue;
+            fixer.Reset();
+            typing.TypeMixed(sentence + " ");
+            string got = typing.Text.TrimEnd(' ');
+            count++;
+            string[] want = sentence.Split(' ');
+            string[] have = got.Split(' ');
+            words += want.Length;
+            for (int i = 0; i < want.Length && i < have.Length; i++)
+            {
+                if (want[i] == have[i]) wordsRight++;
+                else if (want.Length == have.Length) wordErrors[$"{want[i]} → {have[i]}"] = wordErrors.GetValueOrDefault($"{want[i]} → {have[i]}") + 1;
+            }
+            if (got == sentence) exact++;
+            else misses.Add($"{sentence}  →  {got}");
+        }
+        return new Score(name, count, exact, words, wordsRight, misses, wordErrors);
+    }
+
+    /// <summary>
+    /// A chat: Greek and English messages one after the other, each ended with Enter, typed without ever
+    /// switching the keyboard by hand. The keyboard stays wherever the last message left it.
+    /// </summary>
+    private Score RunConversation(string name, IReadOnlyList<string> greek, IReadOnlyList<string> english, KeyboardLanguage active)
+    {
+        LayoutFixer fixer = new LayoutFixer(_fixture.Lexicon, GreekKeyboard.Standard);
+        LayoutSimulator typing = _fixture.Simulator(active, fixer: fixer);
+        List<string> messages = new List<string>();
+        Random random = new Random(7);
+        int g = 0, e = 0;
+        while (g < greek.Count || e < english.Count)
+        {
+            bool takeGreek = e >= english.Count || (g < greek.Count && random.Next(2) == 0);
+            string message = takeGreek ? greek[g++] : english[e++];
+            if (!typing.CanTypeMixed(message)) continue;
+            messages.Add(message);
+            typing.TypeMixed(message + "\n");
+        }
+        string[] got = typing.Text.Split('\n');
+        int exact = 0, words = 0, wordsRight = 0;
+        List<string> misses = new List<string>();
+        for (int i = 0; i < messages.Count; i++)
+        {
+            string have = i < got.Length ? got[i] : "";
+            string[] wantWords = messages[i].Split(' '), haveWords = have.Split(' ');
+            words += wantWords.Length;
+            for (int w = 0; w < wantWords.Length && w < haveWords.Length; w++) if (wantWords[w] == haveWords[w]) wordsRight++;
+            if (have == messages[i]) exact++;
+            else misses.Add($"{messages[i]}  →  {have}");
+        }
+        return new Score(name, messages.Count, exact, words, wordsRight, misses, new Dictionary<string, int>());
+    }
+
+    [Fact]
+    public void MixedLanguages()
+    {
+        Score[] scores =
+        {
+            RunMixed("Greek with English words, keyboard on English", MixedSentences, English),
+            RunMixed("Greek with English words, keyboard on Greek", MixedSentences, Greek),
+            RunConversation("Chat in both languages, keyboard on English", EverydayGreek, EverydayEnglish, English),
+            RunConversation("Chat in both languages, keyboard on Greek", EverydayGreek, EverydayEnglish, Greek),
+        };
+        foreach (Score score in scores) Report(score);
+        foreach (Score score in scores) Assert.True(score.SentenceRate >= 0.9, score.ToString());
     }
 
     private void Report(Score score, int show = 15)

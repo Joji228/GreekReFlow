@@ -47,6 +47,40 @@ public sealed class LayoutSimulator
         }
     }
 
+    /// <summary>
+    /// Types text that mixes the two languages, as someone who knows which language each word is in but
+    /// not which keyboard is on: Greek words on what they think is Greek, the rest on what they think is English.
+    /// </summary>
+    public void TypeMixed(string text)
+    {
+        KeyboardLanguage meant = KeyboardLanguage.Greek;
+        foreach (string token in SplitKeepingSpaces(text))
+        {
+            if (token.Any(IsGreekLetter)) meant = KeyboardLanguage.Greek;
+            else if (token.Any(c => c is >= 'a' and <= 'z' or >= 'A' and <= 'Z')) meant = KeyboardLanguage.English;
+            Type(token, meant);
+        }
+    }
+
+    /// <summary>Whether every word can be typed on the keyboard of its language.</summary>
+    public bool CanTypeMixed(string text) => SplitKeepingSpaces(text).All(token =>
+        CanType(token, token.Any(IsGreekLetter) ? KeyboardLanguage.Greek : KeyboardLanguage.English));
+
+    public static bool IsGreekLetter(char c) => c is >= 'Ά' and <= 'ώ';
+
+    private static IEnumerable<string> SplitKeepingSpaces(string text)
+    {
+        int start = 0;
+        for (int i = 0; i < text.Length; i++)
+        {
+            if (text[i] is not (' ' or '\n')) continue;
+            if (i > start) yield return text[start..i];
+            yield return text[i].ToString();
+            start = i + 1;
+        }
+        if (start < text.Length) yield return text[start..];
+    }
+
     public void SwapLastWord() => Press(new LayoutKeyPress(LayoutKeyType.SwapLastWord, Active));
 
     /// <summary>Whether every character can be typed on that keyboard.</summary>

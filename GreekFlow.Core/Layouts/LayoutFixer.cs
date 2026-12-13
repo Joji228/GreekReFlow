@@ -61,6 +61,7 @@ namespace GreekFlow.Core.Layouts
             public KeyboardLanguage TypedIn;    // the layout it was typed in
             public required string Screen;
             public bool Pending;                // real in both languages, not decided yet
+            public bool Undecided;              // pending with nothing before it to go by (not kept by the words around it)
             public string Separator = "";       // what was typed after it: " ", ", "…
             public bool SeparatorPortable = true; // the separator is the same in both layouts
         }
@@ -233,12 +234,14 @@ namespace GreekFlow.Core.Layouts
             }
 
             KeyboardLanguage? target = null;
-            bool pending = false;
+            bool pending = false, undecided = false, clearlyEnglish = false;
             if (!keep && !_keptWords.Contains(screen))
             {
                 Judgement judged = Judge(keys);
                 WordKind kind = judged.Kind;
                 Dominance dominance = judged.Dominance;
+                bool overwhelming = _lexicon.IsOverwhelming(judged.Greek, judged.Latin);
+                clearlyEnglish = kind == WordKind.English || (kind == WordKind.Ambiguous && dominance == Dominance.English);
                 // Next to an apostrophe a short word is an elision or a contraction (σ'αγαπώ, don't, I'm):
                 // it goes with the words around it.
                 bool afterApostrophe = _history.Count > 0 && _history[^1].Separator == "'";
@@ -250,17 +253,21 @@ namespace GreekFlow.Core.Layouts
                     case WordKind.English: target = KeyboardLanguage.English; break;
                     case WordKind.Ambiguous:
                         // A word far more common in one language goes there ("kai", "the"); otherwise the words around decide.
-                        if (dominance == Dominance.Greek) target = KeyboardLanguage.Greek;
-                        else if (dominance == Dominance.English) target = KeyboardLanguage.English;
+                        // In the middle of the other language only if overwhelmingly so ("για" yes, "μεν" no).
+                        KeyboardLanguage? likelier = dominance == Dominance.Greek ? KeyboardLanguage.Greek
+                            : dominance == Dominance.English ? KeyboardLanguage.English : null;
+                        if (likelier != null && (_context == null || _context == likelier || overwhelming)) target = likelier;
                         else if (_context != null) target = _context;
-                        else pending = true;
+                        else pending = undecided = true;
                         break;
                 }
 
                 // In the middle of English, a word that is also some English word stays English unless an accent says
-                // otherwise ("pew", "den", "San"); the same for Greek ("μεν"). If a clearly converted word follows,
-                // it is fixed along with it.
-                if (target != null && target != typedIn && _context == typedIn && !judged.Accented && KnownAsTyped(judged, typedIn))
+                // otherwise or it is far more likely Greek ("San", "re" stay; "sta", "gia" go). After "the", "a", "my"…
+                // it stays English whatever it is ("the den"). The same for Greek ("μεν"). If a clearly converted
+                // word follows, it is fixed along with it.
+                if (target != null && target != typedIn && _context == typedIn && !judged.Accented && KnownAsTyped(judged, typedIn)
+                    && (dominance != DominanceOf(target.Value) || !overwhelming || AfterEnglishDeterminer(typedIn) || (_history.Count > 0 && IsName(screen))))
                 {
                     target = null;
                     pending = true;
@@ -272,7 +279,13 @@ namespace GreekFlow.Core.Layouts
                 if (kind == WordKind.Ambiguous && target == typedIn) pending = true;
             }
 
-            Word word = new Word { Keys = keys, Language = typedIn, TypedIn = typedIn, Screen = screen, Pending = pending };
+            Word word = new Word { Keys = keys, Language = typedIn, TypedIn = typedIn, Screen = screen, Pending = pending, Undecided = undecided };
+
+            // "An apple a": a second plain English word after the first settles the word the line started with.
+            if (target == KeyboardLanguage.English && typedIn == KeyboardLanguage.English && clearlyEnglish
+                && _history.Count == 2 && StartsUndecided(KeyboardLanguage.English) && _history[1].Language == KeyboardLanguage.English
+                && _history[1].SeparatorPortable && _history[1].Separator.Length > 0)
+                return Convert(word, KeyboardLanguage.English, boundary, separator, portable, lineEnds);
 
             if (target == null || target == typedIn)
             {
@@ -293,7 +306,21 @@ namespace GreekFlow.Core.Layouts
             {
                 Word before = _history[first - 1];
                 if (!before.Pending || before.Language != word.Language || !before.SeparatorPortable || before.Separator.Length == 0) break;
+                // Greek puts its own little words before English ones ("το report", "για demo"): those stay Greek,
+                // unless the sentence starts with them and goes on in plain English ("To be honest", "Me and…").
+                if (target == KeyboardLanguage.English && before.Language == KeyboardLanguage.Greek && GreekReading(before.Keys)
+                    && !(before.Undecided && _lexicon.IsCommonEnglishWord(EnglishKeyboard.Type(word.Keys))))
+                    break;
                 first--;
+            }
+
+            // A line that starts with a word real in both languages, then one word that stays as it is:
+            // "Το deadline είναι", "An apple a day". The first word goes with the language the line turns out in.
+            int kept = -1;
+            if (first == 2 && StartsUndecided(target) && _history[1].Language == (target == KeyboardLanguage.Greek ? KeyboardLanguage.English : target))
+            {
+                first = 0;
+                kept = 1;
             }
 
             StringBuilder original = new StringBuilder();
@@ -301,8 +328,8 @@ namespace GreekFlow.Core.Layouts
             for (int i = first; i < _history.Count; i++)
             {
                 Word before = _history[i];
-                string? text = Type(before.Keys, target);
-                if (text == null) { first = i + 1; original.Clear(); converted.Clear(); continue; }
+                string? text = i == kept || before.Language == target ? before.Screen : Type(before.Keys, target);
+                if (text == null) { first = i + 1; kept = -1; original.Clear(); converted.Clear(); continue; }
                 original.Append(before.Screen).Append(before.Separator);
                 converted.Append(text).Append(before.Separator);
             }
@@ -318,9 +345,10 @@ namespace GreekFlow.Core.Layouts
 
             for (int i = first; i < _history.Count; i++)
             {
+                if (i == kept || _history[i].Language == target) continue;
                 _history[i].Screen = Type(_history[i].Keys, target)!;
                 _history[i].Language = target;
-                _history[i].Pending = false;
+                _history[i].Pending = _history[i].Undecided = false;
             }
 
             // The key that ended the word, as the right layout types it.
@@ -476,6 +504,35 @@ namespace GreekFlow.Core.Layouts
 
             (WordKind kind, Dominance dominance) = _lexicon.Judge(greekCore, latinWord, accented);
             return new Judgement(kind, dominance, accented, greekCore, latinWord);
+        }
+
+        private static Dominance DominanceOf(KeyboardLanguage language) =>
+            language == KeyboardLanguage.Greek ? Dominance.Greek : Dominance.English;
+
+        private static readonly HashSet<string> EnglishDeterminers = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "the", "a", "an", "my", "your", "his", "her", "its", "our", "their", "this", "that", "these", "those", "some", "any", "no", "every",
+        };
+
+        /// <summary>Whether the last word was "the", "my"… typed and left in English, with a space before this one.</summary>
+        private bool AfterEnglishDeterminer(KeyboardLanguage typedIn) =>
+            typedIn == KeyboardLanguage.English && _history.Count > 0 && _history[^1] is { Language: KeyboardLanguage.English, Separator: " " } last
+            && EnglishDeterminers.Contains(last.Screen);
+
+        /// <summary>Whether the line starts with a word real in both languages, still undecided and not yet in <paramref name="target"/>.</summary>
+        private bool StartsUndecided(KeyboardLanguage target) =>
+            _history.Count > 0 && _history[0] is { Pending: true, Undecided: true } start && start.Language != target
+            && start.SeparatorPortable && start.Separator.Length > 0;
+
+        /// <summary>Capitalized and not all capitals: in the middle of a sentence, a name (San Francisco, Μαρκ).</summary>
+        private static bool IsName(string word) =>
+            word.Length >= 2 && char.IsUpper(word[0]) && word.Skip(1).Any(char.IsLower);
+
+        /// <summary>Whether the keys type a Greek word on the Greek keyboard.</summary>
+        private bool GreekReading(List<PhysicalKey> keys)
+        {
+            string? greek = _greek.Type(keys);
+            return greek != null && greek.Length > 0 && greek.All(char.IsLetter) && _lexicon.IsGreekWord(greek);
         }
 
         /// <summary>Whether the word is a word at all, however rare, in the language it was typed in.</summary>
