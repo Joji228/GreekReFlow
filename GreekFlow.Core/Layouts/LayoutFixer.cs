@@ -62,6 +62,7 @@ namespace GreekFlow.Core.Layouts
             public required string Screen;
             public bool Pending;                // real in both languages, not decided yet
             public bool Undecided;              // pending with nothing before it to go by (not kept by the words around it)
+            public bool Guessed;                // converted only because it is likelier in the other language (San → Σαν)
             public string Separator = "";       // what was typed after it: " ", ", "…
             public bool SeparatorPortable = true; // the separator is the same in both layouts
         }
@@ -234,7 +235,7 @@ namespace GreekFlow.Core.Layouts
             }
 
             KeyboardLanguage? target = null;
-            bool pending = false, undecided = false, clearlyEnglish = false;
+            bool pending = false, undecided = false, clearlyEnglish = false, guessed = false;
             if (!keep && !_keptWords.Contains(screen))
             {
                 Judgement judged = Judge(keys);
@@ -256,7 +257,7 @@ namespace GreekFlow.Core.Layouts
                         // In the middle of the other language only if overwhelmingly so ("για" yes, "μεν" no).
                         KeyboardLanguage? likelier = dominance == Dominance.Greek ? KeyboardLanguage.Greek
                             : dominance == Dominance.English ? KeyboardLanguage.English : null;
-                        if (likelier != null && (_context == null || _context == likelier || overwhelming)) target = likelier;
+                        if (likelier != null && (_context == null || _context == likelier || overwhelming)) { target = likelier; guessed = true; }
                         else if (_context != null) target = _context;
                         else pending = undecided = true;
                         break;
@@ -294,7 +295,11 @@ namespace GreekFlow.Core.Layouts
                 return LayoutAction.PassThrough;
             }
 
-            return Convert(word, target.Value, boundary, separator, portable, lineEnds);
+            LayoutAction fixedWord = Convert(word, target.Value, boundary, separator, portable, lineEnds);
+            // A guess stays open: if the next word turns out to be in the language it was typed in, it goes back
+            // with it ("San Francisco": Σαν, then Francisco is English, so San again).
+            if (guessed && word.Language == target) word.Pending = word.Guessed = true;
+            return fixedWord;
         }
 
         /// <summary>Retypes the word, and the undecided words just before it, as the other layout types them.</summary>
@@ -308,7 +313,7 @@ namespace GreekFlow.Core.Layouts
                 if (!before.Pending || before.Language != word.Language || !before.SeparatorPortable || before.Separator.Length == 0) break;
                 // Greek puts its own little words before English ones ("το report", "για demo"): those stay Greek,
                 // unless the sentence starts with them and goes on in plain English ("To be honest", "Me and…").
-                if (target == KeyboardLanguage.English && before.Language == KeyboardLanguage.Greek && GreekReading(before.Keys)
+                if (target == KeyboardLanguage.English && before.Language == KeyboardLanguage.Greek && !before.Guessed && GreekReading(before.Keys)
                     && !(before.Undecided && _lexicon.IsCommonEnglishWord(EnglishKeyboard.Type(word.Keys))))
                     break;
                 first--;
@@ -348,7 +353,7 @@ namespace GreekFlow.Core.Layouts
                 if (i == kept || _history[i].Language == target) continue;
                 _history[i].Screen = Type(_history[i].Keys, target)!;
                 _history[i].Language = target;
-                _history[i].Pending = _history[i].Undecided = false;
+                _history[i].Pending = _history[i].Undecided = _history[i].Guessed = false;
             }
 
             // The key that ended the word, as the right layout types it.

@@ -78,6 +78,12 @@ public class LayoutFixerTests : IClassFixture<LayoutFixture>
     [InlineData("hello; world ")]
     [InlineData("password123 abc ")]
     [InlineData("Kostas and Maria ")]
+    [InlineData("With Will Wilson ")]                         // Shift+W is the ΅ accent key on the Greek layout
+    [InlineData("I don't think it's ok, I'm sure you'll see ")]
+    [InlineData("mail me at nikos@site.com or see www.site.gr/page ")]
+    [InlineData("the PM and the CEO of AP ")]
+    [InlineData("The den of the house ")]
+    [InlineData("as is, tow it, ski on ")]                    // ασ, τος, σκι: σ at the end, ς inside, are not Greek typing
     public void EnglishOnTheEnglishKeyboardIsLeftAlone(string sentence)
     {
         LayoutSimulator typing = _fixture.Simulator(English);
@@ -90,12 +96,73 @@ public class LayoutFixerTests : IClassFixture<LayoutFixture>
     [InlineData("καλημέρα σε όλους ")]
     [InlineData("το σετ με τα εργαλεία ")]
     [InlineData("μια φορά κι έναν καιρό ")]
+    [InlineData("η ΕΕ και οι ΗΠΑ ")]
+    [InlineData("ναι μεν αλλά ")]
+    [InlineData("ο Μιτ και ο Αλ ")]
+    [InlineData("στις 3:48 το πρωί ")]
     public void GreekOnTheGreekKeyboardIsLeftAlone(string sentence)
     {
         LayoutSimulator typing = _fixture.Simulator(Greek);
         typing.Type(sentence, meant: Greek);
         Assert.Equal(sentence, typing.Text);
         Assert.Equal(0, typing.Fixes);
+    }
+
+    [Theory]
+    [InlineData("I'm sure it's fine ")]
+    [InlineData("To be honest, I don't know ")]
+    [InlineData("An apple a day ")]
+    [InlineData("Email: hello ")]                              // the colon is an accent key on the Greek layout
+    [InlineData("PM me ")]
+    public void EnglishOnTheGreekKeyboardIsFixed(string sentence)
+    {
+        LayoutSimulator typing = _fixture.Simulator(Greek);
+        typing.Type(sentence, meant: English);
+        Assert.Equal(sentence, typing.Text);
+        Assert.Equal(English, typing.Active);
+    }
+
+    [Fact]
+    public void AGuessIsTakenBackWhenTheNextWordSaysOtherwise()
+    {
+        LayoutSimulator typing = _fixture.Simulator(English);
+        typing.Type("San ", meant: English);
+        Assert.Equal("Σαν ", typing.Text);                      // σαν is far more common than "san"
+        typing.Type("Francisco is nice ", meant: English);
+        Assert.Equal("San Francisco is nice ", typing.Text);
+        Assert.Equal(English, typing.Active);
+    }
+
+    [Fact]
+    public void ATimeOnTheGreekKeyboardGetsItsColon()
+    {
+        LayoutSimulator typing = _fixture.Simulator(Greek);
+        typing.Type("03:48 ", meant: English);
+        Assert.Equal("03:48 ", typing.Text);
+    }
+
+    [Theory]
+    [InlineData("Στείλε μου το report μέχρι αύριο. ")]
+    [InlineData("Το email το έστειλα στον Νίκο. ")]
+    [InlineData("Κλείσε ένα slot για demo την Τρίτη. ")]
+    [InlineData("Ok, thanks, τα λέμε αύριο. ")]
+    public void GreekWithEnglishWordsComesOutRightWhicheverKeyboardIsOn(string sentence)
+    {
+        foreach (KeyboardLanguage start in new[] { English, Greek })
+        {
+            LayoutSimulator typing = _fixture.Simulator(start);
+            typing.TypeMixed(sentence);
+            Assert.Equal(sentence, typing.Text);
+        }
+    }
+
+    [Fact]
+    public void AddressesAreLeftAsTyped()
+    {
+        LayoutSimulator typing = _fixture.Simulator(English);
+        typing.Type("kalhm;era ", meant: English);           // fixed, and the keyboard is now Greek
+        typing.Type("nikos@site.gr ", meant: English);       // typed on Greek: an address is never changed
+        Assert.Equal("καλημέρα νικοσ@σιτε.γρ ", typing.Text);
     }
 
     [Fact]
