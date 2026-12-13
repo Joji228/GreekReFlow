@@ -83,6 +83,12 @@ public sealed class LayoutSimulator
 
     public void SwapLastWord() => Press(new LayoutKeyPress(LayoutKeyType.SwapLastWord, Active));
 
+    /// <summary>Presses one key as it is, on the layout that is on (for random typing).</summary>
+    public void PressRaw(LayoutKeyPress press) => Press(press);
+
+    /// <summary>A click or an arrow key: the text stays, but GreekFlow starts over.</summary>
+    public void Click() => Press(new LayoutKeyPress(LayoutKeyType.Other, Active));
+
     /// <summary>Whether every character can be typed on that keyboard.</summary>
     public bool CanType(string text, KeyboardLanguage meant) => text.All(c => c is ' ' or '\n' || KeysFor(c, meant) != null);
 
@@ -97,8 +103,11 @@ public sealed class LayoutSimulator
         }
 
         Fixes++;
+        if (action.SendKeyFirst) Apply(press);
         _pendingDead = null;
-        _text.Length -= Math.Min(action.Backspaces, _text.Length);
+        if (action.Backspaces > _text.Length)
+            throw new InvalidOperationException($"Asked to erase {action.Backspaces} characters with only {_text.Length} typed.");
+        _text.Length -= action.Backspaces;
         _text.Append(action.Text);
         if (action.PressEnter) _text.Append('\n');
         if (action.ReplayKey) Apply(press);

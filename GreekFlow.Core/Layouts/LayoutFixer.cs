@@ -28,11 +28,12 @@ namespace GreekFlow.Core.Layouts
     public readonly record struct LayoutKeyPress(LayoutKeyType Type, KeyboardLanguage Language, PhysicalKey Key = default, bool WithShortcutModifier = false);
 
     /// <summary>
-    /// What to do with a key. If <see cref="Swallow"/> is false it goes through unchanged. Otherwise erase
-    /// <see cref="Backspaces"/> characters, type <see cref="Text"/>, then press Enter or the same key again if asked,
-    /// and switch the window's keyboard to <see cref="SwitchTo"/> if set.
+    /// What to do with a key. If <see cref="Swallow"/> is false it goes through unchanged. Otherwise, first send
+    /// the same key if <see cref="SendKeyFirst"/> (it completes an accent key waiting in Windows, so that what is
+    /// on screen is known), then erase <see cref="Backspaces"/> characters, type <see cref="Text"/>, then press
+    /// Enter or the same key again if asked, and switch the window's keyboard to <see cref="SwitchTo"/> if set.
     /// </summary>
-    public readonly record struct LayoutAction(bool Swallow, int Backspaces = 0, string Text = "", bool PressEnter = false, bool ReplayKey = false, KeyboardLanguage? SwitchTo = null)
+    public readonly record struct LayoutAction(bool Swallow, int Backspaces = 0, string Text = "", bool PressEnter = false, bool ReplayKey = false, KeyboardLanguage? SwitchTo = null, bool SendKeyFirst = false)
     {
         public static readonly LayoutAction PassThrough = new LayoutAction(false);
     }
@@ -209,6 +210,7 @@ namespace GreekFlow.Core.Layouts
             _undo = null;
 
             string? screen = Type(keys, typedIn);
+            int? accentWaiting = null; // characters the boundary key adds once it completes a waiting accent key
             if (!invalid && screen != null && keys.TrueForAll(k => k.IsDigit) && _history.Count > 0 && !lineEnds)
             {
                 // A number types the same in both layouts: the words on either side still belong together ("To 1806 to").
@@ -225,6 +227,8 @@ namespace GreekFlow.Core.Layouts
                 if (head != null)
                 {
                     screen = head + _greek.AccentAlone(keys[^1]);
+                    // A fix sends this key first, so the accent is on screen before it is erased.
+                    accentWaiting = boundary.Type == LayoutKeyType.Space ? 0 : separator.Length;
                     if (boundary.Type == LayoutKeyType.Space) separator = "";
                 }
             }
@@ -286,7 +290,7 @@ namespace GreekFlow.Core.Layouts
             if (target == KeyboardLanguage.English && typedIn == KeyboardLanguage.English && clearlyEnglish
                 && _history.Count == 2 && StartsUndecided(KeyboardLanguage.English) && _history[1].Language == KeyboardLanguage.English
                 && _history[1].SeparatorPortable && _history[1].Separator.Length > 0)
-                return Convert(word, KeyboardLanguage.English, boundary, separator, portable, lineEnds);
+                return Convert(word, KeyboardLanguage.English, boundary, separator, portable, lineEnds, accentWaiting);
 
             if (target == null || target == typedIn)
             {
@@ -295,7 +299,7 @@ namespace GreekFlow.Core.Layouts
                 return LayoutAction.PassThrough;
             }
 
-            LayoutAction fixedWord = Convert(word, target.Value, boundary, separator, portable, lineEnds);
+            LayoutAction fixedWord = Convert(word, target.Value, boundary, separator, portable, lineEnds, accentWaiting);
             // A guess stays open: if the next word turns out to be in the language it was typed in, it goes back
             // with it ("San Francisco": Σαν, then Francisco is English, so San again).
             if (guessed && word.Language == target) word.Pending = word.Guessed = true;
@@ -303,7 +307,7 @@ namespace GreekFlow.Core.Layouts
         }
 
         /// <summary>Retypes the word, and the undecided words just before it, as the other layout types them.</summary>
-        private LayoutAction Convert(Word word, KeyboardLanguage target, LayoutKeyPress boundary, string separator, bool portable, bool lineEnds)
+        private LayoutAction Convert(Word word, KeyboardLanguage target, LayoutKeyPress boundary, string separator, bool portable, bool lineEnds, int? accentWaiting = null)
         {
             // The undecided words right before it, typed in the same layout and joined by plain separators.
             int first = _history.Count;
@@ -374,8 +378,8 @@ namespace GreekFlow.Core.Layouts
             word.Pending = false;
             _context = target;
 
-            LayoutAction action = new LayoutAction(true, original.Length, converted + boundaryText,
-                PressEnter: lineEnds, ReplayKey: replay, SwitchTo: SwitchKeyboard ? target : null);
+            LayoutAction action = new LayoutAction(true, original.Length + (accentWaiting ?? 0), converted + boundaryText,
+                PressEnter: lineEnds, ReplayKey: replay, SwitchTo: SwitchKeyboard ? target : null, SendKeyFirst: accentWaiting != null);
 
             AddToHistory(word, boundaryText, portable, lineEnds);
             if (!lineEnds && !replay)

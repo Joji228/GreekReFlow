@@ -202,4 +202,73 @@ public class LayoutFixerTests : IClassFixture<LayoutFixture>
         typing.Type("kalhm;erx\ba ", meant: English);
         Assert.Equal("καλημέρα ", typing.Text);
     }
+
+    [Fact]
+    public void RandomTypingNeverBreaksAnything()
+    {
+        // Letters, digits, accent keys, punctuation, Space, Enter, Tab, Backspace, double Shift, clicks, in any
+        // order on either keyboard: nothing throws and no fix ever erases more than was typed.
+        Random random = new Random(12345);
+        string codes = "abcdefghijklmnopqrstuvwxyz0123456789;',./[]-=`\\";
+        for (int round = 0; round < 200; round++)
+        {
+            LayoutSimulator typing = _fixture.Simulator(random.Next(2) == 0 ? English : Greek, switchKeyboard: random.Next(4) != 0);
+            for (int i = 0; i < 400; i++)
+            {
+                int roll = random.Next(100);
+                if (roll < 70)
+                    typing.PressRaw(new LayoutKeyPress(LayoutKeyType.Key, English, new PhysicalKey(codes[random.Next(codes.Length)], random.Next(5) == 0)));
+                else if (roll < 82) typing.PressRaw(new LayoutKeyPress(LayoutKeyType.Space, English));
+                else if (roll < 92) typing.PressRaw(new LayoutKeyPress(LayoutKeyType.Backspace, English));
+                else if (roll < 94) typing.PressRaw(new LayoutKeyPress(LayoutKeyType.Enter, English));
+                else if (roll < 95) typing.PressRaw(new LayoutKeyPress(LayoutKeyType.Tab, English));
+                else if (roll < 97) typing.SwapLastWord();
+                else if (roll < 98) typing.Click();
+                else typing.PressRaw(new LayoutKeyPress(LayoutKeyType.Modifier, English));
+            }
+        }
+    }
+
+    [Fact]
+    public void RealWordsTypedRightAreNeverTouched()
+    {
+        // Every common Greek word typed on the Greek keyboard, and every common English word on the English one,
+        // each on its own and after a word of the same language: none is changed.
+        LayoutSimulator probe = _fixture.Simulator(Greek);
+        int checkedWords = 0;
+        List<string> changed = new List<string>();
+        foreach (string line in ReadResource("el_freq.txt").Take(5000))
+        {
+            string word = line.Split(' ')[0];
+            if (!probe.CanType(word, Greek)) continue;
+            foreach (string text in new[] { word + " ", "και " + word + " " })
+            {
+                LayoutSimulator typing = _fixture.Simulator(Greek);
+                typing.Type(text, Greek);
+                checkedWords++;
+                if (typing.Text != text) changed.Add($"{text.Trim()} → {typing.Text.Trim()}");
+            }
+        }
+        foreach (string line in ReadResource("en.txt").Take(5000))
+        {
+            string word = line.Trim().TrimStart('\uFEFF');
+            if (word.Length == 0 || !word.All(c => c is >= 'a' and <= 'z')) continue;
+            foreach (string text in new[] { word + " ", "the " + word + " " })
+            {
+                LayoutSimulator typing = _fixture.Simulator(English);
+                typing.Type(text, English);
+                checkedWords++;
+                if (typing.Text != text) changed.Add($"{text.Trim()} → {typing.Text.Trim()}");
+            }
+        }
+        // A few words are real and common in both languages and go to the likelier one on their own.
+        Assert.True(changed.Count * 1000 <= checkedWords * 5, $"{changed.Count} of {checkedWords} changed: {string.Join(", ", changed.Take(80))}");
+    }
+
+    private static IEnumerable<string> ReadResource(string name)
+    {
+        using StreamReader reader = new StreamReader(typeof(LayoutLexicon).Assembly.GetManifestResourceStream("GreekFlow.Core." + name)!);
+        string? line;
+        while ((line = reader.ReadLine()) != null) yield return line;
+    }
 }

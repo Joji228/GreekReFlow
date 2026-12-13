@@ -36,69 +36,53 @@ namespace GreekFlow.Core.Layouts
 
         private const int UnrankedGreek = 60_000;
 
-        private readonly CompactWordSet _greek = new CompactWordSet();
+        // Every Greek word with its frequency rank (0: a core word with no rank).
+        private readonly CompactWordMap _greek = new CompactWordMap();
         // The common words without accents, for capitals (ΚΑΛΗΜΕΡΑ) and a forgotten accent (καλημερα).
-        private readonly CompactWordSet _greekUnaccented = new CompactWordSet();
-        private readonly Dictionary<string, int> _greekRank = new Dictionary<string, int>();
-        // Ranks of the common words without accents, for short words in capitals (ΚΑΙ, ΕΝΑ).
-        private readonly Dictionary<string, int> _greekUnaccentedRank = new Dictionary<string, int>();
-        private readonly Dictionary<string, int> _englishRank = new Dictionary<string, int>();
+        private readonly CompactWordMap _greekUnaccented = new CompactWordMap();
+        private readonly CompactWordMap _englishRank = new CompactWordMap();
 
         public int GreekWordCount => _greek.Count;
         public int EnglishWordCount => _englishRank.Count;
 
         /// <summary>Approximate bytes held, for the benchmark.</summary>
-        public long MemoryBytes => _greek.MemoryBytes + _greekUnaccented.MemoryBytes + (_greekRank.Count + _englishRank.Count) * 64L;
+        public long MemoryBytes => _greek.MemoryBytes + _greekUnaccented.MemoryBytes + _englishRank.MemoryBytes;
 
         public static LayoutLexicon LoadEmbedded()
         {
             Assembly assembly = typeof(LayoutLexicon).Assembly;
-            using TextReader greek = Open(assembly, "GreekFlow.Core.el.txt");
             using TextReader frequencies = Open(assembly, "GreekFlow.Core.el_freq.txt");
             using TextReader english = Open(assembly, "GreekFlow.Core.en.txt");
-            return Load(greek, frequencies, english);
+            return Load(frequencies, english);
         }
 
-        /// <param name="greekWords">One word per line (anything after a '/' is ignored).</param>
+        /// <remarks>
+        /// The full Greek word list (800,000 words) is not needed here: a word typed with an accent is Greek
+        /// by that alone, and of the full list's words without an accent all but a few hundred names and
+        /// loanwords are among the common words. Leaving it out saves most of the memory and load time.
+        /// </remarks>
         /// <param name="greekFrequencies">"word count" per line, most common first.</param>
         /// <param name="englishWords">One word per line, most common first.</param>
-        public static LayoutLexicon Load(TextReader greekWords, TextReader greekFrequencies, TextReader englishWords)
+        public static LayoutLexicon Load(TextReader greekFrequencies, TextReader englishWords)
         {
             LayoutLexicon lexicon = new LayoutLexicon();
             string? line;
 
+            int greekRank = 0;
             while ((line = greekFrequencies.ReadLine()) != null)
             {
                 int space = line.IndexOf(' ');
                 string word = Lower(space > 0 ? line.Substring(0, space) : line);
-                if (word.Length == 0) continue;
-                lexicon._greekRank.TryAdd(word, lexicon._greekRank.Count + 1);
-                lexicon._greek.Add(word);
+                if (word.Length == 0 || !lexicon._greek.TryAdd(word, greekRank + 1)) continue;
+                greekRank++;
                 string bare = WithoutAccents(word);
-                if (bare != word)
-                {
-                    lexicon._greekUnaccented.Add(bare);
-                    if (bare.Length <= MaxAbbreviationLength && lexicon._greekRank.Count <= CommonRank) lexicon._greekUnaccentedRank.TryAdd(bare, lexicon._greekRank.Count);
-                }
+                if (bare != word) lexicon._greekUnaccented.TryAdd(bare, greekRank);
             }
 
-            foreach (string word in WordLists.CoreGreekWords) lexicon._greek.Add(Lower(word));
-            foreach (string word in GreekAbbreviations)
-            {
-                lexicon._greek.Add(word);
-                lexicon._greekRank.TryAdd(word, CommonRank);
-            }
-
-            while ((line = greekWords.ReadLine()) != null)
-            {
-                int slash = line.IndexOf('/');
-                ReadOnlySpan<char> word = (slash >= 0 ? line.AsSpan(0, slash) : line.AsSpan()).Trim();
-                if (word.Length == 0 || !char.IsLetter(word[0])) continue;
-                // Short words only from the frequency list: the full list has hundreds of rare two-letter ones (αλ, ιλ).
-                if (word.Length <= 3) continue;
-                lexicon._greek.Add(Lower(word.ToString()));
-            }
+            foreach (string word in WordLists.CoreGreekWords) lexicon._greek.TryAdd(Lower(word), 0);
+            foreach (string word in GreekAbbreviations) lexicon._greek.TryAdd(word, CommonRank);
             lexicon._greek.TrimExcess();
+            lexicon._greekUnaccented.TrimExcess();
 
             int rank = 0;
             while ((line = englishWords.ReadLine()) != null)
@@ -111,8 +95,9 @@ namespace GreekFlow.Core.Layouts
             foreach (string word in WordLists.ExtraEnglish.Concat(OfficeEnglish))
             {
                 string lower = word.ToLowerInvariant();
-                lexicon._englishRank[lower] = Math.Min(lexicon._englishRank.GetValueOrDefault(lower, int.MaxValue), CommonRank);
+                lexicon._englishRank.Set(lower, Math.Min(lexicon._englishRank.GetValueOrDefault(lower, int.MaxValue), CommonRank));
             }
+            lexicon._englishRank.TrimExcess();
             return lexicon;
         }
 
@@ -133,7 +118,7 @@ namespace GreekFlow.Core.Layouts
         private const int CommonEnglishWordRank = 500;
 
         /// <summary>Whether the word is in the English list at all, however rare.</summary>
-        public bool IsEnglishWord(string word) => _englishRank.ContainsKey(word.ToLowerInvariant());
+        public bool IsEnglishWord(string word) => _englishRank.Contains(word.ToLowerInvariant());
 
         /// <summary>Greek words in lowercase, with a final σ written ς, as the word lists have them.</summary>
         public static string Lower(string word)
@@ -165,8 +150,8 @@ namespace GreekFlow.Core.Layouts
             bool capitals = shown.Length >= 2 && shown.All(char.IsUpper);
             if (capitals && shown.Length <= MaxAbbreviationLength)
             {
-                int greekCapsRank = greekLower == null ? 0 : _greekRank.GetValueOrDefault(greekLower)
-                    is int exact and > 0 ? exact : _greekUnaccentedRank.GetValueOrDefault(greekLower);
+                int greekCapsRank = greekLower == null ? 0 : _greek.GetValueOrDefault(greekLower)
+                    is int exact and > 0 ? exact : _greekUnaccented.GetValueOrDefault(greekLower);
                 int englishCapsRank = latin != null && _englishRank.TryGetValue(latin.ToLowerInvariant(), out int er) ? er : 0;
                 if (greekCapsRank is > 0 and <= CommonRank && englishCapsRank == 0) return (WordKind.Greek, Dominance.Greek);
                 if (englishCapsRank is > 0 and <= CommonEnglishAbbreviationRank && greekCapsRank == 0) return (WordKind.English, Dominance.English);
@@ -199,7 +184,7 @@ namespace GreekFlow.Core.Layouts
         public bool IsOverwhelming(string? greek, string? latin)
         {
             if (greek == null || latin == null || greek.Length == 0 || !greek.All(char.IsLetter)) return false;
-            int greekRank = _greekRank.GetValueOrDefault(Lower(greek));
+            int greekRank = _greek.GetValueOrDefault(Lower(greek));
             int englishRank = _englishRank.GetValueOrDefault(latin.ToLowerInvariant());
             if (greekRank == 0 || englishRank == 0) return false;
             return Math.Max(greekRank, englishRank) >= Math.Min(greekRank, englishRank) * (long)OverwhelmingRatio;
@@ -209,7 +194,7 @@ namespace GreekFlow.Core.Layouts
 
         private Dominance Compare(string greekLower, int englishRank)
         {
-            int greekRank = _greekRank.GetValueOrDefault(greekLower, UnrankedGreek);
+            int greekRank = _greek.GetValueOrDefault(greekLower) is int rank and > 0 ? rank : UnrankedGreek;
             return englishRank >= greekRank * (long)DominanceRatio ? Dominance.Greek
                 : greekRank >= englishRank * (long)DominanceRatio ? Dominance.English
                 : Dominance.Even;
