@@ -10,12 +10,16 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Joji228/GreekReFlow/releases/latest/download/GreekReFlow-win-x64.zip"><img src="https://img.shields.io/github/v/release/Joji228/GreekReFlow?style=for-the-badge&logo=windows&logoColor=white&label=Download%20for%20Windows&color=2563eb" alt="Download GreekReFlow for Windows"></a>
+</p>
+
+<p align="center">
   <img src="docs/hero.svg" width="720" alt="Kalhm;era saw, typed with the keyboard left on English, turns into Καλημέρα σας as you type">
 </p>
 
 ## Get it
 
-Download **GreekReFlow-win-x64.zip** from [Releases](../../releases/latest), unzip, and run **GreekReFlow.exe**. No installer, no account, nothing to set up.
+Click **Download for Windows** above to get **GreekReFlow-win-x64.zip** (it's also on the [Releases](../../releases/latest) page), unzip it, and run **GreekReFlow.exe**. No installer, no account, nothing to set up.
 
 <sub>Windows may warn about an unknown publisher because the exe isn't code-signed. Click <b>More info → Run anyway</b>.</sub>
 
