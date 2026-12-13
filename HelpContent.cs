@@ -9,24 +9,61 @@ namespace GreekFlow
     {
         public static string Version => Updater.Current.ToString();
 
-        /// <param name="welcome">The first launch: says it's ready and asks a few choices.</param>
-        public static DialogContent Help(bool welcome = false) => new DialogContent(
-            Title: welcome ? "GreekFlow is ready" : "How to use GreekFlow",
-            Subtitle: welcome ? "Type Greeklish, get Greek." : $"Version {Version}",
-            Paragraphs: new[]
-            {
-                "Keep your keyboard on English and type. Each word turns Greek when you press Space, Enter or punctuation.",
-            },
+        /// <summary>The first launch: says it's ready, asks how the user types Greek and a few choices.</summary>
+        public static DialogContent Welcome() => new DialogContent(
+            Title: "GreekFlow is ready",
+            Subtitle: "Greek typing, fixed as you go.",
+            Paragraphs: new[] { "How do you type Greek?" },
+            Options: ModeOptions,
+            SelectedOption: 0,
             Shortcuts: new[]
             {
                 ("Shift + Space", "Turn on or off"),
-                ("Backspace × 2", "Undo a word and keep it as typed"),
-                ("Alt + Shift", "Greek keyboard (GreekFlow pauses)"),
+                ("Backspace × 2", "Undo a fix and keep the word as typed"),
             },
-            Footnote: (welcome ? "Can't see the α in the tray? Windows may hide it under ^ by the clock: drag it onto the taskbar to keep it in view.\n\n" : "") +
-                      "English words and names are left alone. Your typing never leaves your PC.\n" +
-                      "Settings: click the α in the tray.",
-            Choices: welcome ? WelcomeChoices : null);
+            Footnote: "Can't see the α in the tray? Windows may hide it under ^ by the clock: drag it onto the taskbar to keep it in view.\n\n" +
+                      "Your typing never leaves your PC. Everything here can be changed later: click the α in the tray, then Settings.",
+            Choices: WelcomeChoices);
+
+        /// <summary>The two ways GreekFlow can work, in the order of <see cref="Mode"/>.</summary>
+        public static readonly (string Text, string Detail)[] ModeOptions =
+        {
+            ("Greeklish on the English keyboard", "Type kalimera, get καλημέρα."),
+            ("Greek keyboard, but I forget to switch it", "Typed with the wrong language on? kalhm;era becomes καλημέρα, ηελλο becomes hello, and the keyboard switches for you."),
+        };
+
+        /// <summary>Help → How to use, for the mode in use.</summary>
+        public static DialogContent Help(Mode mode) => mode == Mode.KeyboardFix
+            ? new DialogContent(
+                Title: "How to use GreekFlow",
+                Subtitle: $"Version {Version} · fixing the keyboard language",
+                Paragraphs: new[]
+                {
+                    "Type in Greek or English as usual. If the keyboard was on the other language, the word is retyped right when you press Space, Enter or punctuation, and the keyboard is switched for you.",
+                },
+                Shortcuts: new[]
+                {
+                    ("Shift + Space", "Turn on or off"),
+                    ("Backspace × 2", "Undo a fix and keep the word as typed"),
+                    ("Shift, Shift", "Swap the last word to the other language"),
+                },
+                Footnote: "Words with numbers, e-mail and web addresses are left alone. Add your password manager under Settings → Apps where it's off.\n" +
+                          "Your typing never leaves your PC.")
+            : new DialogContent(
+                Title: "How to use GreekFlow",
+                Subtitle: $"Version {Version} · Greeklish",
+                Paragraphs: new[]
+                {
+                    "Keep your keyboard on English and type. Each word turns Greek when you press Space, Enter or punctuation.",
+                },
+                Shortcuts: new[]
+                {
+                    ("Shift + Space", "Turn on or off"),
+                    ("Backspace × 2", "Undo a word and keep it as typed"),
+                    ("Alt + Shift", "Greek keyboard (GreekFlow pauses)"),
+                },
+                Footnote: "English words and names are left alone. Your typing never leaves your PC.\n" +
+                          "Settings: click the α in the tray.");
 
         /// <summary>Help → About GreekFlow: version, credits and license.</summary>
         public static DialogContent About() => new DialogContent(
@@ -34,7 +71,7 @@ namespace GreekFlow
             Subtitle: $"Version {Version}",
             Paragraphs: new[]
             {
-                "Greeklish in, Greek out: turns Greeklish into Greek as you type, right on your PC.",
+                "Greeklish in, Greek out, and words typed with the keyboard on the wrong language fixed, as you type, right on your PC.",
             },
             Footnote: "Made by Joji228, building on GreekFlow by Efstathios Tsasakos.\n" +
                       "Word frequencies: FrequencyWords by Hermit Dave (CC BY-SA 4.0).\n\n" +
@@ -53,7 +90,7 @@ namespace GreekFlow
         {
             ("Start with Windows", false),       // GreekFlow is a portable exe; it may be in Downloads or on a USB stick
             ("Play a sound when switching on or off", true),
-            ("Greek question mark: type ? and get ;", false),
+            ("Greeklish: type ? and get the Greek question mark ;", false),
             ("Check for updates once a day", true),
         };
     }

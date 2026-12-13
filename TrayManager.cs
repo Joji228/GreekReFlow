@@ -16,7 +16,7 @@ using Microsoft.Win32; // Προσθήκη Προγράμματος στο Start
 
 namespace GreekFlow
 {
-    public class TrayManager : IDisposable
+    internal class TrayManager : IDisposable
     {
         private readonly ToolStripMenuItem _toggleMenuItem;
         private readonly ToolStripMenuItem _appMenuItem;
@@ -45,6 +45,9 @@ namespace GreekFlow
 
         /// <summary>The user clicked Help → Check for updates.</summary>
         public event Action? CheckForUpdatesRequested;
+
+        /// <summary>The user picked the other mode under Settings.</summary>
+        public event Action<Mode>? ModeChangeRequested;
 
         /// <param name="lastApp">The program name of the app the user last typed in, if known.</param>
         public TrayManager(bool initialState, string keptWordsPath, string excludedAppsPath, ExcludedApps excludedApps, Func<string?> lastApp)
@@ -88,13 +91,25 @@ namespace GreekFlow
                 SettingsChanged?.Invoke();
             });
             ToolStripMenuItem autoUpdateMenuItem = new ToolStripMenuItem("Check for updates daily", null, (s, e) => Settings.CheckForUpdates = !Settings.CheckForUpdates);
+            ToolStripMenuItem greeklishMenuItem = new ToolStripMenuItem("Greeklish → Greek", null, (s, e) => ModeChangeRequested?.Invoke(Mode.Greeklish));
+            ToolStripMenuItem keyboardFixMenuItem = new ToolStripMenuItem("Fix the keyboard language", null, (s, e) => ModeChangeRequested?.Invoke(Mode.KeyboardFix));
+            ToolStripMenuItem switchKeyboardMenuItem = new ToolStripMenuItem("Switch the keyboard after a fix", null, (s, e) =>
+            {
+                Settings.SwitchKeyboard = !Settings.SwitchKeyboard;
+                SettingsChanged?.Invoke();
+            });
+            ToolStripSeparator modeSeparator = new ToolStripSeparator();
 
             ToolStripMenuItem settingsMenuItem = new ToolStripMenuItem("Settings");
             settingsMenuItem.DropDownItems.AddRange(new ToolStripItem[]
             {
+                greeklishMenuItem,
+                keyboardFixMenuItem,
+                modeSeparator,
                 _startupMenuItem,
                 soundsMenuItem,
                 questionMarkMenuItem,
+                switchKeyboardMenuItem,
                 autoUpdateMenuItem,
                 new ToolStripSeparator(),
                 new ToolStripMenuItem("Words kept as typed…", null, (s, e) => OpenUserList(keptWordsPath, UserListFile.KeptWordsHeader)),
@@ -105,14 +120,20 @@ namespace GreekFlow
             {
                 _startupMenuItem.Checked = IsStartupEnabled();
                 soundsMenuItem.Checked = Settings.Sounds;
+                Mode mode = Settings.Mode;
+                greeklishMenuItem.Checked = mode == Mode.Greeklish;
+                keyboardFixMenuItem.Checked = mode == Mode.KeyboardFix;
+                questionMarkMenuItem.Visible = mode == Mode.Greeklish;
                 questionMarkMenuItem.Checked = Settings.GreekQuestionMark;
+                switchKeyboardMenuItem.Visible = mode == Mode.KeyboardFix;
+                switchKeyboardMenuItem.Checked = Settings.SwitchKeyboard;
                 autoUpdateMenuItem.Checked = Settings.CheckForUpdates;
             };
 
             ToolStripMenuItem helpMenuItem = new ToolStripMenuItem("Help");
             helpMenuItem.DropDownItems.AddRange(new ToolStripItem[]
             {
-                new ToolStripMenuItem("How to use", null, (s, e) => InfoDialog.Show(HelpContent.Help(), appIcon)),
+                new ToolStripMenuItem("How to use", null, (s, e) => InfoDialog.Show(HelpContent.Help(Settings.Mode), appIcon)),
                 new ToolStripMenuItem("Check for updates", null, (s, e) => CheckForUpdatesRequested?.Invoke()),
                 new ToolStripSeparator(),
                 new ToolStripMenuItem("About GreekFlow", null, (s, e) => InfoDialog.Show(HelpContent.About(), appIcon)),
@@ -253,7 +274,8 @@ namespace GreekFlow
         public void UpdateStatus(bool isEnabled)
         {
             notifyIcon.Icon = isEnabled ? iconOn : iconOff;
-            notifyIcon.Text = isEnabled ? "GreekFlow is on\nShift+Space to pause" : "GreekFlow is off\nShift+Space to turn on";
+            string mode = Settings.Mode == Mode.KeyboardFix ? "fixing the keyboard language" : "Greeklish";
+            notifyIcon.Text = isEnabled ? $"GreekFlow is on: {mode}\nShift+Space to pause" : $"GreekFlow is off ({mode})\nShift+Space to turn on";
             _toggleMenuItem.Text = isEnabled ? "Turn off" : "Turn on";
         }
 

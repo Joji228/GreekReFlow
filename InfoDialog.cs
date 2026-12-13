@@ -17,7 +17,12 @@ namespace GreekFlow
         string? Footnote = null,
         (string Text, bool Checked)[]? Choices = null,
         (string Text, string Url)[]? Links = null,
-        string ButtonText = "Got it");
+        string ButtonText = "Got it",
+        (string Text, string Detail)[]? Options = null,
+        int SelectedOption = 0);
+
+    /// <summary>What the user chose in an <see cref="InfoDialog"/>.</summary>
+    internal sealed record DialogAnswers(bool[] Choices, int Option);
 
     /// <summary>
     /// The Getting Started and About windows: logo and title, a few short paragraphs, an optional
@@ -25,8 +30,8 @@ namespace GreekFlow
     /// </summary>
     internal static class InfoDialog
     {
-        /// <returns>Whether each of <see cref="DialogContent.Choices"/> was left ticked.</returns>
-        public static bool[] Show(DialogContent content, Icon icon)
+        /// <returns>Whether each of <see cref="DialogContent.Choices"/> was left ticked, and which option was picked.</returns>
+        public static DialogAnswers Show(DialogContent content, Icon icon)
         {
             Theme.Refresh();
             Font body = new Font("Segoe UI", 10f);
@@ -82,6 +87,28 @@ namespace GreekFlow
                 label.Margin = new Padding(0, 0, 0, form.LogicalToDeviceUnits(12));
                 page.Controls.Add(label);
             }
+
+            // One of several options, each with a line of explanation under it.
+            List<RadioButton> radios = new List<RadioButton>();
+            for (int i = 0; i < (content.Options?.Length ?? 0); i++)
+            {
+                (string text, string detail) = content.Options![i];
+                RadioButton radio = new RadioButton
+                {
+                    Text = text,
+                    Checked = i == content.SelectedOption,
+                    AutoSize = true,
+                    ForeColor = Theme.Text,
+                    Font = keys,
+                    Margin = new Padding(0, form.LogicalToDeviceUnits(i == 0 ? 2 : 8), 0, 0),
+                };
+                radios.Add(radio);
+                page.Controls.Add(radio);
+                Label explanation = Text(detail, small, Theme.MutedText, width - form.LogicalToDeviceUnits(20));
+                explanation.Margin = new Padding(form.LogicalToDeviceUnits(20), 0, 0, 0);
+                page.Controls.Add(explanation);
+            }
+            if (radios.Count > 0) page.Controls[^1].Margin = new Padding(form.LogicalToDeviceUnits(20), 0, 0, form.LogicalToDeviceUnits(14));
 
             if (content.Shortcuts is { Length: > 0 })
             {
@@ -169,7 +196,7 @@ namespace GreekFlow
             form.ShowDialog();
 
             foreach (Font font in new[] { body, small, title, keys }) font.Dispose();
-            return checkBoxes.Select(box => box.Checked).ToArray();
+            return new DialogAnswers(checkBoxes.Select(box => box.Checked).ToArray(), Math.Max(0, radios.FindIndex(r => r.Checked)));
         }
 
         private static Padding Scale(Control control, Padding p) => new Padding(

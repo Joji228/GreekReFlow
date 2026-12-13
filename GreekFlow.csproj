@@ -9,13 +9,13 @@
     <ApplicationIcon>app.ico</ApplicationIcon>
 
     <AssemblyName>GreekFlow</AssemblyName>
-    <Product>GreekFlow - Real-Time Greeklish Autocorrect</Product>
+    <Product>GreekFlow - Real-Time Greeklish and Keyboard Language Autocorrect</Product>
     <Description>Local real-time Greeklish to Greek typing assistant</Description>
     <Authors>Efstathios Tsasakos</Authors>
     <Company>Efstathios Tsasakos</Company>
     <Copyright>Copyright (c) 2026 Efstathios Tsasakos. Licensed Under GPLv3.</Copyright>
-    <Version>1.1.0.0</Version>
-    <FileVersion>1.1.0.0</FileVersion>
+    <Version>1.2.0.0</Version>
+    <FileVersion>1.2.0.0</FileVersion>
 
     <!-- Lighter: the UI is English only, so skip the framework's translated resources; one GC thread is
          plenty for a tray app. (Compressing the single-file exe would halve the download but costs ~40 MB of RAM.) -->

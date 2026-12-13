@@ -272,3 +272,29 @@ public class LayoutFixerTests : IClassFixture<LayoutFixture>
         while ((line = reader.ReadLine()) != null) yield return line;
     }
 }
+
+public class DoubleShiftTests
+{
+    [Fact]
+    public void TwoQuickTapsCount()
+    {
+        DoubleShift shift = new DoubleShift();
+        shift.KeyDown(true, 0); Assert.False(shift.KeyUp(true, 80));
+        shift.KeyDown(true, 200); Assert.True(shift.KeyUp(true, 260));
+        // A third tap starts a new pair.
+        shift.KeyDown(true, 300); Assert.False(shift.KeyUp(true, 350));
+    }
+
+    [Fact]
+    public void ShiftWithAnotherKeyOrSlowTapsDoNot()
+    {
+        DoubleShift shift = new DoubleShift();
+        shift.KeyDown(true, 0); shift.KeyDown(false, 50); Assert.False(shift.KeyUp(true, 90));   // Shift+A
+        shift.KeyDown(true, 100); Assert.False(shift.KeyUp(true, 150));
+        shift.KeyDown(true, 700); Assert.False(shift.KeyUp(true, 750));                          // too far apart
+        shift.KeyDown(true, 800); shift.KeyDown(true, 900); Assert.False(shift.KeyUp(true, 1300)); // held, repeating
+        shift.KeyDown(true, 1400); Assert.False(shift.KeyUp(true, 1450));
+        shift.KeyDown(false, 1500);                                                              // Alt in between
+        shift.KeyDown(true, 1550); Assert.False(shift.KeyUp(true, 1600));
+    }
+}

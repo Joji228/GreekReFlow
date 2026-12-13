@@ -9,6 +9,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using GreekFlow.Core;
+using GreekFlow.Core.Layouts;
 
 // GreekFlow - Real-time Greeklish-to-Greek typing assistant
 // Copyright (C) 2026 Efstathios Tsasakos
@@ -22,6 +23,9 @@ namespace GreekFlow
         private const int WH_KEYBOARD_LL = 13;
         private const int WH_MOUSE_LL = 14;
         private const int WM_KEYDOWN = 0x0100;
+        private const int WM_KEYUP = 0x0101;
+        private const int WM_SYSKEYDOWN = 0x0104;
+        private const int WM_SYSKEYUP = 0x0105;
         private const int WM_LBUTTONDOWN = 0x0201;
         private const int WM_RBUTTONDOWN = 0x0204;
         private const int WM_MBUTTONDOWN = 0x0207;
@@ -42,6 +46,17 @@ namespace GreekFlow
         private static TrayManager? _trayManager;
 
         private static GreeklishConverter? _converter;
+
+        // Keyboard fix mode: only one of the two engines is loaded at a time.
+        private static LayoutLexicon? _layoutLexicon;
+        private static LayoutFixer? _layoutFixer;
+        private static IntPtr _greekLayout;    // the Greek keyboard layout GreekFlow switches to
+        private static IntPtr _englishLayout;  // and the English one
+        private static readonly DoubleShift _doubleShift = new DoubleShift();
+        // Right after GreekFlow switches a window's keyboard, Windows may still report the old one for a moment.
+        private static KeyboardLanguage? _switchedTo;
+        private static uint _switchedThread;
+        private static long _switchedUntil;
 
         private static readonly string KeptWordsPath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GreekFlow", "kept-words.txt");
@@ -84,9 +99,6 @@ namespace GreekFlow
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
-            if (!LoadConverter()) return;
-            ReleaseLoadingMemory();
-
             _startedByWindows = args.Contains(TrayManager.StartupArgument);
             Updater.CleanUp();
 
@@ -95,13 +107,34 @@ namespace GreekFlow
             _trayManager.OnToggleRequested += ToggleAppState;
             _trayManager.ExcludedAppsChanged += () => _lastForegroundWindow = IntPtr.Zero; // re-check on the next key
 
+            bool firstRun = Settings.IsFirstRun;
+            if (firstRun)
+            {
+                // Asked before loading, so only the engine the user picks is ever loaded.
+                DialogAnswers answers = InfoDialog.Show(HelpContent.Welcome(), _trayManager.AppIcon);
+                Settings.Mode = answers.Option == 1 ? Mode.KeyboardFix : Mode.Greeklish;
+                if (answers.Choices[0]) _trayManager.SetStartup(true);
+                Settings.Sounds = answers.Choices[1];
+                Settings.GreekQuestionMark = answers.Choices[2];
+                Settings.CheckForUpdates = answers.Choices[3];
+                Settings.MarkFirstRunDone();
+                _trayManager.UpdateStatus(_isEnabled);
+            }
+
+            if (!LoadEngine(Settings.Mode))
+            {
+                _trayManager.Dispose();
+                return;
+            }
+            ReleaseLoadingMemory();
+
             _hookID = SetHook(_proc);
             _mouseHookID = SetMouseHook(_mouseProc);
 
             if (justUpdated) _overlay.ShowMessage("GreekFlow", $"updated to {Updater.Current}", Theme.Accent);
             else
             {
-                if (!_startedByWindows && !Settings.IsFirstRun) PlayToggleSound(_isEnabled);
+                if (!_startedByWindows && !firstRun) PlayToggleSound(_isEnabled);
                 _overlay.ShowStatus(_isEnabled);
             }
 
@@ -112,16 +145,7 @@ namespace GreekFlow
             _trayManager.SettingsChanged += ApplySettings;
             _trayManager.UpdateRequested += InstallUpdate;
             _trayManager.CheckForUpdatesRequested += CheckForUpdatesNow;
-            if (Settings.IsFirstRun)
-            {
-                bool[] choices = InfoDialog.Show(HelpContent.Help(welcome: true), _trayManager.AppIcon);
-                if (choices[0]) _trayManager.SetStartup(true);
-                Settings.Sounds = choices[1];
-                Settings.GreekQuestionMark = choices[2];
-                Settings.CheckForUpdates = choices[3];
-                Settings.MarkFirstRunDone();
-                ApplySettings();
-            }
+            _trayManager.ModeChangeRequested += ChangeMode;
 
             ScheduleUpdateChecks();
             Application.Run();
@@ -223,18 +247,36 @@ namespace GreekFlow
             GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
         }
 
+        /// <summary>Loads the engine for the mode, and lets go of the other one.</summary>
         /// <returns>False if GreekFlow can't work, after telling the user why.</returns>
-        private static bool LoadConverter()
+        private static bool LoadEngine(Mode mode)
         {
             string? problem;
             try
             {
-                _converter = GreeklishConverter.LoadEmbedded();
-                _processor = new KeystrokeProcessor(Convert);
-                _processor.WordKeptAsTyped += RememberKeptWord;
+                ResetEngines();
+                _converter = null;
+                _processor = null;
+                _layoutLexicon = null;
+                _layoutFixer = null;
+                _keptWordsStamp = default; // read the kept words into the new engine
+
+                if (mode == Mode.KeyboardFix)
+                {
+                    _layoutLexicon = LayoutLexicon.LoadEmbedded();
+                    _englishLayout = LayoutKeyboard.InstalledLayout(KeyboardLanguage.English);
+                    UseGreekLayout(LayoutKeyboard.InstalledLayout(KeyboardLanguage.Greek));
+                    problem = _layoutLexicon.GreekWordCount == 0 || _layoutLexicon.EnglishWordCount == 0 ? "The dictionaries inside GreekFlow.exe are empty." : null;
+                }
+                else
+                {
+                    _converter = GreeklishConverter.LoadEmbedded();
+                    _processor = new KeystrokeProcessor(Convert);
+                    _processor.WordKeptAsTyped += RememberKeptWord;
+                    problem = _converter.GreekWordCount == 0 || _converter.EnglishWordCount == 0 ? "The dictionaries inside GreekFlow.exe are empty." : null;
+                }
                 ApplySettings();
                 ReloadKeptWordsIfEdited();
-                problem = _converter.GreekWordCount == 0 || _converter.EnglishWordCount == 0 ? "The dictionaries inside GreekFlow.exe are empty." : null;
             }
             catch (Exception ex)
             {
@@ -247,22 +289,62 @@ namespace GreekFlow
             return false;
         }
 
+        /// <summary>The keys of this Greek layout (standard, 220, 319…), read from Windows; a new fixer that types with them.</summary>
+        private static void UseGreekLayout(IntPtr greekLayout)
+        {
+            if (_layoutLexicon == null) return;
+            _greekLayout = greekLayout;
+            _layoutFixer = new LayoutFixer(_layoutLexicon, LayoutKeyboard.ReadGreekLayout(greekLayout));
+            _layoutFixer.WordKeptAsTyped += RememberKeptWord;
+            _keptWordsStamp = default;
+            ApplySettings();
+        }
+
+        /// <summary>Settings → the other mode: load its engine and let go of this one's memory.</summary>
+        private static void ChangeMode(Mode mode)
+        {
+            if (mode == Settings.Mode && (mode == Mode.KeyboardFix ? _layoutFixer != null : _processor != null)) return;
+            Mode previous = Settings.Mode;
+            Settings.Mode = mode;
+            Cursor.Current = Cursors.WaitCursor;
+            bool loaded = LoadEngine(mode);
+            Cursor.Current = Cursors.Default;
+            if (!loaded)
+            {
+                Settings.Mode = previous;
+                LoadEngine(previous);
+            }
+            ReleaseLoadingMemory();
+            _trayManager?.UpdateStatus(_isEnabled);
+            _overlay?.ShowMessage("GreekFlow", Settings.Mode == Mode.KeyboardFix ? "fixes the keyboard language" : "turns Greeklish into Greek", Theme.Accent);
+        }
+
         private static void ApplySettings()
         {
             if (_processor != null) _processor.GreekQuestionMark = Settings.GreekQuestionMark;
+            if (_layoutFixer != null) _layoutFixer.SwitchKeyboard = Settings.SwitchKeyboard;
+        }
+
+        private static void ResetEngines()
+        {
+            _processor?.Reset();
+            _layoutFixer?.Reset();
+            _doubleShift.Reset();
         }
 
         /// <summary>Loads kept-words.txt at start, and again whenever the user has edited it.</summary>
         private static void ReloadKeptWordsIfEdited()
         {
             // Called from the keyboard hook, so never wait: if a word is being saved right now, check next time.
-            if (_converter == null || !Monitor.TryEnter(KeptWordsFileLock)) return;
+            if ((_converter == null && _layoutFixer == null) || !Monitor.TryEnter(KeptWordsFileLock)) return;
             try
             {
                 DateTime stamp = File.Exists(KeptWordsPath) ? File.GetLastWriteTimeUtc(KeptWordsPath) : DateTime.MinValue;
                 if (stamp == _keptWordsStamp) return;
                 _keptWordsStamp = stamp;
-                _converter.ReplaceKeptWords(UserListFile.Read(KeptWordsPath).ToList());
+                List<string> words = UserListFile.Read(KeptWordsPath).ToList();
+                _converter?.ReplaceKeptWords(words);
+                _layoutFixer?.ReplaceKeptWords(words);
             }
             catch { /* Αν δεν διαβάζεται το αρχείο, συνεχίζουμε χωρίς αυτό */ }
             finally
@@ -275,6 +357,7 @@ namespace GreekFlow
         private static void RememberKeptWord(string word)
         {
             _converter?.KeepAsTyped(word);
+            _layoutFixer?.KeepAsTyped(word);
             // Write in the background: the keyboard hook must return quickly.
             Task.Run(() =>
             {
@@ -293,7 +376,7 @@ namespace GreekFlow
         private static void ToggleAppState()
         {
             _isEnabled = !_isEnabled;
-            _processor?.Reset();
+            ResetEngines();
             PlayToggleSound(_isEnabled);
             _overlay?.ShowStatus(_isEnabled);
             _trayManager?.UpdateStatus(_isEnabled);
@@ -301,58 +384,153 @@ namespace GreekFlow
 
         private static IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
         {
-            if (nCode >= 0 && wParam == (IntPtr)WM_KEYDOWN)
+            if (nCode < 0) return CallNextHookEx(_hookID, nCode, wParam, lParam);
+            bool keyDown = wParam == (IntPtr)WM_KEYDOWN || wParam == (IntPtr)WM_SYSKEYDOWN;
+            bool keyUp = wParam == (IntPtr)WM_KEYUP || wParam == (IntPtr)WM_SYSKEYUP;
+            KBDLLHOOKSTRUCT info = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
+            if (info.dwExtraInfo == InjectedMarker || !(keyDown || keyUp))
+                return CallNextHookEx(_hookID, nCode, wParam, lParam);
+
+            Keys key = (Keys)info.vkCode;
+            if (_layoutFixer != null)
             {
-                KBDLLHOOKSTRUCT info = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
-                if (info.dwExtraInfo == InjectedMarker)
-                    return CallNextHookEx(_hookID, nCode, wParam, lParam);
+                // Double Shift is watched on both key down and key up; it changes nothing by itself.
+                bool isShift = key is Keys.ShiftKey or Keys.LShiftKey or Keys.RShiftKey;
+                if (keyDown) _doubleShift.KeyDown(isShift, Environment.TickCount64);
+                else if (_doubleShift.KeyUp(isShift, Environment.TickCount64)) SwapLastWord();
+            }
+            if (!keyDown || wParam != (IntPtr)WM_KEYDOWN)
+            {
+                // Alt+key (WM_SYSKEYDOWN) is a shortcut: start over.
+                if (keyDown) ResetEngines();
+                return CallNextHookEx(_hookID, nCode, wParam, lParam);
+            }
 
-                Keys key = (Keys)info.vkCode;
+            // GetKeyState is not reliable inside a low-level hook; GetAsyncKeyState is.
+            bool shiftPressed = IsKeyDown(Keys.ShiftKey);
+            bool shortcutModifier = IsKeyDown(Keys.ControlKey) || IsKeyDown(Keys.Menu) || IsKeyDown(Keys.LWin) || IsKeyDown(Keys.RWin);
 
-                // GetKeyState is not reliable inside a low-level hook; GetAsyncKeyState is.
-                bool shiftPressed = IsKeyDown(Keys.ShiftKey);
-                bool shortcutModifier = IsKeyDown(Keys.ControlKey) || IsKeyDown(Keys.Menu) || IsKeyDown(Keys.LWin) || IsKeyDown(Keys.RWin);
+            if (shiftPressed && !shortcutModifier && key == Keys.Space)
+            {
+                ToggleAppState();
+                return (IntPtr)1;
+            }
 
-                if (shiftPressed && !shortcutModifier && key == Keys.Space)
-                {
-                    ToggleAppState();
+            if (_layoutFixer != null) return FixKeyboardLanguage(nCode, wParam, lParam, info, key, shiftPressed, shortcutModifier);
+
+            if (_processor == null || !_isEnabled || !IsTargetKeyboardLayoutActive())
+            {
+                _processor?.Reset();
+                return CallNextHookEx(_hookID, nCode, wParam, lParam);
+            }
+
+            if (!CheckForegroundWindow())
+                return CallNextHookEx(_hookID, nCode, wParam, lParam);
+
+            KeyPress press = ToKeyPress(key, shiftPressed, shortcutModifier);
+            KeyAction action = _processor.Process(press);
+
+            if (action.Swallow)
+            {
+                if (SendReplacement(action.Backspaces, action.Text, action.PressEnter, action.ReplayKey ? (ushort)info.vkCode : (ushort)0))
                     return (IntPtr)1;
-                }
 
-                if (_processor == null || !_isEnabled || !IsTargetKeyboardLayoutActive())
-                {
-                    _processor?.Reset();
-                    return CallNextHookEx(_hookID, nCode, wParam, lParam);
-                }
-
-                // Typing in another window: the word so far belongs to the previous one.
-                IntPtr foreground = GetForegroundWindow();
-                if (foreground != _lastForegroundWindow)
-                {
-                    _lastForegroundWindow = foreground;
-                    _processor.Reset();
-                    _foregroundAppExcluded = IsExcludedApp(foreground);
-                    ReloadKeptWordsIfEdited();
-                }
-
-                if (_foregroundAppExcluded)
-                    return CallNextHookEx(_hookID, nCode, wParam, lParam);
-
-                KeyPress press = ToKeyPress(key, shiftPressed, shortcutModifier);
-                KeyAction action = _processor.Process(press);
-
-                if (action.Swallow)
-                {
-                    if (SendReplacement(action.Backspaces, action.Text, action.PressEnter, action.ReplayKey ? (ushort)info.vkCode : (ushort)0))
-                        return (IntPtr)1;
-
-                    // Nothing could be sent (e.g. into an app running as administrator):
-                    // let the key through unchanged rather than lose it.
-                    _processor.Reset();
-                }
+                // Nothing could be sent (e.g. into an app running as administrator):
+                // let the key through unchanged rather than lose it.
+                _processor.Reset();
             }
 
             return CallNextHookEx(_hookID, nCode, wParam, lParam);
+        }
+
+        /// <summary>
+        /// Typing in another window: the word so far belongs to the previous one. Returns false if GreekFlow
+        /// is kept off in the app in front.
+        /// </summary>
+        private static bool CheckForegroundWindow()
+        {
+            IntPtr foreground = GetForegroundWindow();
+            if (foreground != _lastForegroundWindow)
+            {
+                _lastForegroundWindow = foreground;
+                ResetEngines();
+                _foregroundAppExcluded = IsExcludedApp(foreground);
+                ReloadKeptWordsIfEdited();
+            }
+            return !_foregroundAppExcluded;
+        }
+
+        /// <summary>The keyboard fix mode's part of the hook: on either language, fix a word typed in the other.</summary>
+        private static IntPtr FixKeyboardLanguage(int nCode, IntPtr wParam, IntPtr lParam, KBDLLHOOKSTRUCT info, Keys key, bool shiftPressed, bool shortcutModifier)
+        {
+            KeyboardLanguage? language = _isEnabled ? CurrentLanguage() : null;
+            if (_layoutFixer == null || language == null || !CheckForegroundWindow())
+            {
+                _layoutFixer?.Reset();
+                return CallNextHookEx(_hookID, nCode, wParam, lParam);
+            }
+
+            LayoutAction action = _layoutFixer.Process(LayoutKeyboard.ToPress(key, shiftPressed, shortcutModifier, language.Value));
+            if (!action.Swallow) return CallNextHookEx(_hookID, nCode, wParam, lParam);
+
+            if (Perform(action, (ushort)info.vkCode)) return (IntPtr)1;
+            _layoutFixer.Reset(); // nothing could be sent: let the key through unchanged
+            return CallNextHookEx(_hookID, nCode, wParam, lParam);
+        }
+
+        /// <summary>
+        /// The language of the keyboard in the window in front: Greek, English, or null for another language
+        /// (GreekFlow then stays out of the way). A Greek layout GreekFlow hasn't read yet is read now.
+        /// </summary>
+        private static KeyboardLanguage? CurrentLanguage()
+        {
+            IntPtr layout = LayoutKeyboard.ForegroundLayout(out uint thread);
+            KeyboardLanguage? language = LayoutKeyboard.LanguageOf(layout);
+            if (_switchedTo != null)
+            {
+                // Just switched: until Windows reports it, trust the switch.
+                if (language == _switchedTo || thread != _switchedThread || Environment.TickCount64 > _switchedUntil) _switchedTo = null;
+                else return _switchedTo;
+            }
+            if (language == KeyboardLanguage.Greek && layout != _greekLayout) UseGreekLayout(layout);
+            if (language == KeyboardLanguage.English) _englishLayout = layout;
+            return language;
+        }
+
+        /// <summary>Double Shift: retype the last word in the other language.</summary>
+        private static void SwapLastWord()
+        {
+            KeyboardLanguage? language = _isEnabled && _layoutFixer != null ? CurrentLanguage() : null;
+            if (language == null || !CheckForegroundWindow()) return;
+            LayoutAction action = _layoutFixer!.Process(new LayoutKeyPress(LayoutKeyType.SwapLastWord, language.Value));
+            if (action.Swallow && !Perform(action, 0)) _layoutFixer.Reset();
+        }
+
+        /// <summary>Carries out a fix: erase, retype, then switch the window's keyboard if asked.</summary>
+        private static bool Perform(LayoutAction action, ushort vk)
+        {
+            if (!SendReplacement(action.Backspaces, action.Text, action.PressEnter, action.ReplayKey ? vk : (ushort)0, action.SendKeyFirst ? vk : (ushort)0))
+                return false;
+
+            if (action.SwitchTo is KeyboardLanguage target)
+            {
+                IntPtr layout = target == KeyboardLanguage.Greek ? _greekLayout : _englishLayout;
+                if (layout == IntPtr.Zero) layout = LayoutKeyboard.InstalledLayout(target);
+                if (layout != IntPtr.Zero)
+                {
+                    IntPtr window = GetForegroundWindow();
+                    _switchedTo = target;
+                    _switchedThread = GetWindowThreadProcessId(window, out _);
+                    _switchedUntil = Environment.TickCount64 + 500;
+                    if (action.SendKeyFirst)
+                    {
+                        // Let the window finish the accent key with the old keyboard before switching.
+                        Task.Delay(60).ContinueWith(_ => LayoutKeyboard.Switch(window, layout));
+                    }
+                    else LayoutKeyboard.Switch(window, layout);
+                }
+            }
+            return true;
         }
 
         private static readonly Dictionary<uint, string> _processNames = new Dictionary<uint, string>();
@@ -383,7 +561,7 @@ namespace GreekFlow
         private static IntPtr MouseHookCallback(int nCode, IntPtr wParam, IntPtr lParam)
         {
             if (nCode >= 0 && (wParam == (IntPtr)WM_LBUTTONDOWN || wParam == (IntPtr)WM_RBUTTONDOWN || wParam == (IntPtr)WM_MBUTTONDOWN))
-                _processor?.Reset();
+                ResetEngines();
             return CallNextHookEx(_mouseHookID, nCode, wParam, lParam);
         }
 
@@ -450,9 +628,16 @@ namespace GreekFlow
 
         /// <summary>Erases the typed word and types the replacement. Returns false if Windows accepted none of it.</summary>
         /// <param name="replayKey">A virtual key to press after the text (0 for none), e.g. the ) that ended the word.</param>
-        private static bool SendReplacement(int charsToErase, string replacement, bool appendEnter, ushort replayKey)
+        /// <param name="firstKey">A virtual key to press before anything else (0 for none): the key that completes an accent key.</param>
+        private static bool SendReplacement(int charsToErase, string replacement, bool appendEnter, ushort replayKey, ushort firstKey = 0)
         {
             List<INPUT> inputs = new List<INPUT>();
+
+            if (firstKey != 0)
+            {
+                inputs.Add(CreateKeyInput(firstKey, false));
+                inputs.Add(CreateKeyInput(firstKey, true));
+            }
 
             for (int i = 0; i < charsToErase; i++)
             {

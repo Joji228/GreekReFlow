@@ -1,0 +1,112 @@
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+
+// Test helper: presses real keys (as a keyboard would), reads a window's text and keyboard layout.
+public static class E2E
+{
+    [StructLayout(LayoutKind.Sequential)] struct INPUT { public uint type; public KEYBDINPUT ki; public long pad1; }
+    [StructLayout(LayoutKind.Sequential)] struct KEYBDINPUT { public ushort wVk; public ushort wScan; public uint dwFlags; public uint time; public IntPtr dwExtraInfo; }
+    [DllImport("user32.dll")] static extern uint SendInput(uint n, INPUT[] inputs, int size);
+    [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint mapType);
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
+    [DllImport("user32.dll")] public static extern IntPtr GetKeyboardLayout(uint thread);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr LoadKeyboardLayout(string id, uint flags);
+    [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr w, IntPtr l);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr hWnd, uint msg, IntPtr w, StringBuilder l);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr hWnd, uint msg, IntPtr w, IntPtr l);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);
+    [DllImport("user32.dll")] static extern int GetKeyboardLayoutList(int n, IntPtr[] list);
+
+    public static int KeyDelay = 40;
+
+    static void Key(ushort vk, bool up)
+    {
+        INPUT[] input = { new INPUT { type = 1, ki = new KEYBDINPUT { wVk = vk, wScan = (ushort)MapVirtualKey(vk, 0), dwFlags = up ? 2u : 0u } } };
+        SendInput(1, input, Marshal.SizeOf(typeof(INPUT)));
+    }
+
+    public static void Tap(ushort vk, bool shift)
+    {
+        if (shift) Key(0xA0, false);
+        Key(vk, false); Key(vk, true);
+        if (shift) Key(0xA0, true);
+        Thread.Sleep(KeyDelay);
+    }
+
+    /// <summary>Presses the keys a US keyboard would need for each character. \b Backspace, \n Enter, § Shift twice.</summary>
+    public static void Type(string keys)
+    {
+        foreach (char c in keys)
+        {
+            if (c == '§') { Key(0xA0, false); Key(0xA0, true); Thread.Sleep(60); Key(0xA0, false); Key(0xA0, true); Thread.Sleep(200); continue; }
+            if (c == '\b') { Tap(0x08, false); continue; }
+            if (c == '\n') { Tap(0x0D, false); continue; }
+            if (c == ' ') { Tap(0x20, false); continue; }
+            if (c >= 'a' && c <= 'z') { Tap((ushort)char.ToUpperInvariant(c), false); continue; }
+            if (c >= 'A' && c <= 'Z') { Tap((ushort)c, true); continue; }
+            if (c >= '0' && c <= '9') { Tap((ushort)c, false); continue; }
+            const string plain = ";=,-./`[\\]'", shifted = ":+<_>?~{|}\"";
+            ushort[] oem = { 0xBA, 0xBB, 0xBC, 0xBD, 0xBE, 0xBF, 0xC0, 0xDB, 0xDC, 0xDD, 0xDE };
+            int i = plain.IndexOf(c);
+            if (i >= 0) { Tap(oem[i], false); continue; }
+            i = shifted.IndexOf(c);
+            if (i >= 0) { Tap(oem[i], true); continue; }
+            const string digitsShifted = ")!@#$%^&*(";
+            i = digitsShifted.IndexOf(c);
+            if (i >= 0) { Tap((ushort)('0' + i), true); continue; }
+            throw new ArgumentException("No key for " + c);
+        }
+    }
+
+    public static void CtrlA_Delete()
+    {
+        Key(0xA2, false); Key(0x41, false); Key(0x41, true); Key(0xA2, true); Thread.Sleep(50);
+        Tap(0x2E, false); Thread.Sleep(100);
+    }
+
+    public static IntPtr EditOf(IntPtr notepad)
+    {
+        foreach (string cls in new[] { "Edit", "RichEditD2DPT" })
+        {
+            IntPtr edit = FindWindowEx(notepad, IntPtr.Zero, cls, null);
+            if (edit != IntPtr.Zero) return edit;
+        }
+        // Windows 11 Notepad nests the edit box.
+        IntPtr host = FindWindowEx(notepad, IntPtr.Zero, "NotepadTextBox", null);
+        return host == IntPtr.Zero ? IntPtr.Zero : FindWindowEx(host, IntPtr.Zero, "RichEditD2DPT", null);
+    }
+
+    public static string Text(IntPtr edit)
+    {
+        int length = (int)SendMessage(edit, 0x000E, IntPtr.Zero, IntPtr.Zero); // WM_GETTEXTLENGTH
+        StringBuilder text = new StringBuilder(length + 1);
+        SendMessage(edit, 0x000D, (IntPtr)(length + 1), text); // WM_GETTEXT
+        return text.ToString();
+    }
+
+    public static string Layout(IntPtr window)
+    {
+        uint thread = GetWindowThreadProcessId(window, out _);
+        return ((long)GetKeyboardLayout(thread) & 0xFFFF).ToString("X4");
+    }
+
+    public static void SetLayout(IntPtr window, string id)
+    {
+        IntPtr hkl = LoadKeyboardLayout(id, 0);
+        PostMessage(window, 0x0050, IntPtr.Zero, hkl);
+        Thread.Sleep(300);
+    }
+
+    public static string Layouts()
+    {
+        IntPtr[] list = new IntPtr[16];
+        int n = GetKeyboardLayoutList(16, list);
+        StringBuilder all = new StringBuilder();
+        for (int i = 0; i < n; i++) all.Append(((long)list[i]).ToString("X")).Append(' ');
+        return all.ToString();
+    }
+}

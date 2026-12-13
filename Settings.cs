@@ -7,10 +7,32 @@ using Microsoft.Win32;
 
 namespace GreekFlow
 {
+    /// <summary>What GreekFlow does with typing.</summary>
+    internal enum Mode
+    {
+        /// <summary>Greeklish typed on the English keyboard becomes Greek.</summary>
+        Greeklish,
+        /// <summary>Words typed with the keyboard on the wrong language are retyped in the right one.</summary>
+        KeyboardFix,
+    }
+
     /// <summary>The user's choices, kept under HKEY_CURRENT_USER\Software\GreekFlow.</summary>
     internal static class Settings
     {
         private const string KeyPath = @"SOFTWARE\GreekFlow";
+
+        public static Mode Mode
+        {
+            get => ReadText("Mode") == "KeyboardFix" ? Mode.KeyboardFix : Mode.Greeklish;
+            set => WriteText("Mode", value.ToString());
+        }
+
+        /// <summary>Keyboard fix: after fixing a word, switch the keyboard to its language.</summary>
+        public static bool SwitchKeyboard
+        {
+            get => Read("SwitchKeyboard", true);
+            set => Write("SwitchKeyboard", value);
+        }
 
         /// <summary>A short chime when GreekFlow turns on or off.</summary>
         public static bool Sounds
