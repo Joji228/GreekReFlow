@@ -35,7 +35,7 @@ You type Greek on the Greek keyboard, but Windows was still on English, or the o
 
 Accents, capitals, the Greek question mark and the 220 and 319 Greek keyboards are all typed as you meant them. English words inside Greek, like `meeting`, stay English.
 
-**Or type Greeklish.** Prefer to keep the keyboard on English and write Greeklish? Choose it in the first window, or later from the tray (click the **α**, then **Settings**). Each word turns Greek the moment you finish it: `Me ektimisi` → Με εκτίμηση.
+**Or type Greeklish.** Prefer to keep the keyboard on English and write Greeklish? Choose it in the first window, or later from the tray (click the **α**). Each word turns Greek the moment you finish it: `Me ektimisi` → Με εκτίμηση.
 
 ## Shortcuts
 
@@ -44,7 +44,8 @@ Accents, capitals, the Greek question mark and the 220 and 319 Greek keyboards a
 | <kbd>Shift</kbd> + <kbd>Space</kbd> | On / off |
 | <kbd>Backspace</kbd> × 2 | Optional, turn it on under **Settings**: undo a fix and leave that word alone from then on. |
 | <kbd>Shift</kbd>, <kbd>Shift</kbd> | Swap the last word to the other language (keyboard fix) |
-| Click the **α** in the tray | Settings, help, updates |
+| Click the **α** in the tray | All settings in one window |
+| Right-click the **α** | Quick menu: on/off, keep off in an app, help, exit |
 
 ## Why it feels right
 

@@ -18,7 +18,8 @@ USE
   Shift + Space        on / off
   Backspace twice      optional (Settings): undo a fix and keep the word
   Shift, Shift         keyboard fix: swap the last word to the other language
-  Click the α          settings, help, updates, exit
+  Click the α          all settings in one window
+  Right-click the α    quick menu: on/off, keep off in an app, help, exit
 
 PASSWORDS
   What you type into an empty box and end with Enter or Tab is left alone,
@@ -34,7 +35,7 @@ UPDATE
   When a new version is out, click the α and choose "Update to ...".
 
 REMOVE
-  1. Click the α and turn off "Start with Windows", then Exit.
+  1. Click the α and turn off "Start with Windows". Right-click it, Exit.
   2. Delete GreekReFlow.exe.
   3. Optional: delete the folder %AppData%\GreekReFlow (your word lists).
 

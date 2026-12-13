@@ -31,6 +31,8 @@ namespace GreekFlow
         private readonly Func<(string Name, string DisplayName)?> _lastApp;
         private readonly ExcludedApps _excludedApps;
         private readonly string _excludedAppsPath;
+        private readonly string _keptWordsPath;
+        private SettingsWindow? _settingsWindow;
 
         public event Action? OnToggleRequested; // Ειδοποίηση του προγράμματος όταν ο χρήστης πατάει On/Off
 
@@ -55,6 +57,7 @@ namespace GreekFlow
             _lastApp = lastApp;
             _excludedApps = excludedApps;
             _excludedAppsPath = excludedAppsPath;
+            _keptWordsPath = keptWordsPath;
 
             appIcon = LoadAppIcon();
             iconOn = new Icon(appIcon, SystemInformation.SmallIconSize);
@@ -118,8 +121,10 @@ namespace GreekFlow
                 undoMenuItem,
                 autoUpdateMenuItem,
                 new ToolStripSeparator(),
-                new ToolStripMenuItem("Words kept as typed…", null, (s, e) => OpenUserList(keptWordsPath, UserListFile.KeptWordsHeader)),
-                new ToolStripMenuItem("Apps where it's off…", null, (s, e) => OpenUserList(excludedAppsPath, UserListFile.ExcludedAppsHeader)),
+                new ToolStripMenuItem("Words kept as typed…", null, (s, e) => OpenKeptWords()),
+                new ToolStripMenuItem("Apps where it's off…", null, (s, e) => OpenExcludedApps()),
+                new ToolStripSeparator(),
+                new ToolStripMenuItem("All settings…", null, (s, e) => ShowSettingsWindow()),
             });
             ToolStripDropDownMenu settingsMenu = StyleSubmenu(settingsMenuItem, contextMenu, showCheckMargin: true);
             settingsMenu.Opening += (s, e) =>
@@ -140,13 +145,12 @@ namespace GreekFlow
             ToolStripMenuItem helpMenuItem = new ToolStripMenuItem("Help");
             helpMenuItem.DropDownItems.AddRange(new ToolStripItem[]
             {
-                new ToolStripMenuItem("How to use", null, (s, e) => InfoDialog.Show(HelpContent.Help(Settings.Mode), appIcon)),
-                new ToolStripMenuItem("Check for updates", null, (s, e) => CheckForUpdatesRequested?.Invoke()),
+                new ToolStripMenuItem("How to use", null, (s, e) => ShowHelp()),
+                new ToolStripMenuItem("Check for updates", null, (s, e) => CheckForUpdates()),
             });
             ToolStripDropDownMenu helpMenu = StyleSubmenu(helpMenuItem, contextMenu, showCheckMargin: false);
             // Where most apps put it: just above Exit, with its own "Check for updates" button.
-            ToolStripMenuItem aboutMenuItem = new ToolStripMenuItem("About GreekReFlow", null,
-                (s, e) => InfoDialog.Show(HelpContent.About(() => CheckForUpdatesRequested?.Invoke()), appIcon));
+            ToolStripMenuItem aboutMenuItem = new ToolStripMenuItem("About GreekReFlow", null, (s, e) => ShowAbout());
             ToolStripMenuItem exitMenuItem = new ToolStripMenuItem("Exit", null, (s, e) => Application.Exit());
 
             // Shown only when a new version is out.
@@ -173,16 +177,14 @@ namespace GreekFlow
                 UpdateAppMenuItem();
             };
 
+            // The settings window shows what was just changed from the menu.
+            contextMenu.Closed += (s, e) => _settingsWindow?.RefreshValues();
+
             notifyIcon.ContextMenuStrip = contextMenu;
             notifyIcon.BalloonTipClicked += (s, e) => _notificationClicked?.Invoke();
             notifyIcon.BalloonTipClosed += (s, e) => _notificationClicked = null;
-            // A left click opens the same menu, as it does for most tray utilities.
-            notifyIcon.MouseUp += (s, e) =>
-            {
-                if (e.Button != MouseButtons.Left) return;
-                try { ShowContextMenu?.Invoke(notifyIcon, null); }
-                catch { /* the right-click menu still works */ }
-            };
+            // A left click (or double click) opens the settings window; a right click, the menu.
+            notifyIcon.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) ShowSettingsWindow(); };
 
             RefreshStartupPath();
             UpdateStatus(initialState);
@@ -193,8 +195,10 @@ namespace GreekFlow
         /// <summary>Adds "Update to 1.2.0" to the top of the menu.</summary>
         public void ShowUpdate(Version version)
         {
+            AvailableUpdate = version;
             _updateMenuItem.Text = $"Update to {version}";
             _updateMenuItem.Visible = _updateSeparator.Visible = true;
+            _settingsWindow?.RefreshValues();
         }
 
         /// <summary>A Windows notification from the tray icon; clicking it runs <paramref name="onClick"/>.</summary>
@@ -215,9 +219,33 @@ namespace GreekFlow
             return menu;
         }
 
-        // NotifyIcon only opens its menu on a right click; this is the method it uses to do so.
-        private static readonly System.Reflection.MethodInfo? ShowContextMenu =
-            typeof(NotifyIcon).GetMethod("ShowContextMenu", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        /// <summary>Opens the settings window, or brings it forward if it's already open.</summary>
+        public void ShowSettingsWindow()
+        {
+            if (_settingsWindow is { IsDisposed: false } open)
+            {
+                if (open.WindowState == FormWindowState.Minimized) open.WindowState = FormWindowState.Normal;
+                open.Activate();
+                return;
+            }
+            _settingsWindow = new SettingsWindow(this);
+            _settingsWindow.FormClosed += (s, e) => _settingsWindow = null;
+            _settingsWindow.Show();
+            _settingsWindow.Activate();
+        }
+
+        // What the settings window does: the same as the menu items.
+        internal bool IsOn { get; private set; }
+        internal Version? AvailableUpdate { get; private set; }
+        internal void RequestToggle() => OnToggleRequested?.Invoke();
+        internal void RequestMode(Mode mode) => ModeChangeRequested?.Invoke(mode);
+        internal void RequestUpdate() => UpdateRequested?.Invoke();
+        internal void CheckForUpdates() => CheckForUpdatesRequested?.Invoke();
+        internal void RaiseSettingsChanged() => SettingsChanged?.Invoke();
+        internal void OpenKeptWords() => OpenUserList(_keptWordsPath, UserListFile.KeptWordsHeader);
+        internal void OpenExcludedApps() => OpenUserList(_excludedAppsPath, UserListFile.ExcludedAppsHeader);
+        internal void ShowHelp() => InfoDialog.Show(HelpContent.Help(Settings.Mode), appIcon);
+        internal void ShowAbout() => InfoDialog.Show(HelpContent.About(CheckForUpdates), appIcon);
 
         /// <summary>"Keep off in Visual Studio Code": one click to stop GreekFlow in the app the user was just typing in.</summary>
         private void UpdateAppMenuItem()
@@ -268,6 +296,8 @@ namespace GreekFlow
             string text = isEnabled ? $"GreekReFlow is on: {mode}\nShift+Space to pause" : $"GreekReFlow is off ({mode})\nShift+Space to turn on";
             notifyIcon.Text = text.Length <= 127 ? text : text[..127];
             _toggleMenuItem.Text = isEnabled ? "Turn off" : "Turn on";
+            IsOn = isEnabled;
+            _settingsWindow?.RefreshValues();
         }
 
         /// <summary>The app icon with all its sizes, so each place can pick a sharp one.</summary>
@@ -324,7 +354,7 @@ namespace GreekFlow
 
         private static string StartupCommand => $"\"{Environment.ProcessPath ?? Application.ExecutablePath}\" {StartupArgument}";
 
-        private static bool IsStartupEnabled()
+        internal static bool IsStartupEnabled()
         {
             try
             {
@@ -365,6 +395,7 @@ namespace GreekFlow
 
         public void Dispose()
         {
+            _settingsWindow?.Dispose();
             notifyIcon.Visible = false;
             notifyIcon.Dispose();
             appIcon.Dispose();

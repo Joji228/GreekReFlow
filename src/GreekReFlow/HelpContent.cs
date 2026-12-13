@@ -21,7 +21,7 @@ namespace GreekFlow
                 ("Shift + Space", "Turn on or off"),
             },
             Footnote: "Can't see the α in the tray? Windows may hide it under ^ by the clock: drag it onto the taskbar to keep it in view.\n\n" +
-                      "Your typing never leaves your PC. Everything here can be changed later: click the α in the tray, then Settings.",
+                      "Your typing never leaves your PC. Everything here can be changed later: click the α in the tray.",
             Choices: WelcomeChoices);
 
         /// <summary>The two ways GreekReFlow can work, as offered in the welcome window: the keyboard fix first.</summary>
@@ -47,7 +47,7 @@ namespace GreekFlow
                     ("Shift + Space", "Turn on or off"),
                     ("Shift, Shift", "Swap the last word to the other language")),
                 Footnote: "Passwords: what you type into an empty box and end with Enter or Tab is left alone, and so are words with numbers and e-mail or web addresses. To be sure, press Shift + Space first.\n" +
-                          "Your typing never leaves your PC.")
+                          "Your typing never leaves your PC. Settings: click the α in the tray.")
             : new DialogContent(
                 Title: "How to use GreekReFlow",
                 Subtitle: $"Version {Version} · Greeklish",

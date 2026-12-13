@@ -7,6 +7,10 @@
 
 Windows 10 or 11, 64-bit. Nothing else to install.
 
+### What's new in 1.2.2
+- **All settings in one window.** Click the α in the tray and every setting is there, in groups: on/off, what it does, typing, general, and your word lists. Changes apply at once.
+- **Right-click the α** for the quick menu, the same as before. It also has **All settings…** under Settings.
+
 ### What's new in 1.2.1
 - **"Keep off in…" names the right app at once.** Click into an app, then the α: it offers that app straight away, without typing there first, and names it correctly (the Claude app and Claude Code are no longer mixed up).
 - **Backspace just deletes.** Undoing a fix with Backspace twice is now an option under Settings, off by default, so deleting text never adds words to your list of words to leave alone.
