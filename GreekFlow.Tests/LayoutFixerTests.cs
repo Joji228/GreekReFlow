@@ -157,6 +157,18 @@ public class LayoutFixerTests : IClassFixture<LayoutFixture>
     }
 
     [Fact]
+    public void ALoneWordEndedByEnterMayBeAPasswordAndIsLeftAlone()
+    {
+        LayoutSimulator typing = _fixture.Simulator(English);
+        typing.Type("k;alhmera\n", meant: English);            // typed into an empty box, then Enter
+        Assert.Equal("k;alhmera\n", typing.Text);
+        typing.Type("kal;a kal;a\n", meant: English);          // a sentence: fixed
+        Assert.Equal("k;alhmera\nκαλά καλά\n", typing.Text);
+        typing.Type("ok\n", meant: English);                    // the keyboard is Greek now; later one-word lines are fixed too
+        Assert.Equal("k;alhmera\nκαλά καλά\nok\n", typing.Text);
+    }
+
+    [Fact]
     public void AddressesAreLeftAsTyped()
     {
         LayoutSimulator typing = _fixture.Simulator(English);

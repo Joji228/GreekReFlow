@@ -87,6 +87,8 @@ namespace GreekFlow.Core.Layouts
         private bool _wordInvalid;
         private bool _keepWord;
         private bool _inAddress;
+        // Nothing typed yet in this box: a lone word ended by Enter or Tab may be a password (login boxes).
+        private bool _freshField = true;
         private readonly List<Word> _history = new List<Word>();
         private KeyboardLanguage? _context;
         private Undo? _undo;
@@ -120,6 +122,7 @@ namespace GreekFlow.Core.Layouts
             _wordInvalid = false;
             _keepWord = false;
             _inAddress = false;
+            _freshField = true;
             _history.Clear();
             _context = null;
             _undo = null;
@@ -203,7 +206,11 @@ namespace GreekFlow.Core.Layouts
             List<PhysicalKey> keys = new List<PhysicalKey>(_keys);
             KeyboardLanguage typedIn = _wordLanguage;
             // E-mail addresses, web addresses, file names: "name@mail.com", "site.gr/page" are left as typed.
-            bool keep = _keepWord || inAddress || Address(separator);
+            // A lone word ended by Enter or Tab in a box nothing else was typed in: perhaps a password, left alone.
+            bool maybePassword = _freshField && boundary.Type is LayoutKeyType.Enter or LayoutKeyType.Tab;
+            if (boundary.Type == LayoutKeyType.Tab) _freshField = true;            // on to the next box
+            else if (boundary.Type != LayoutKeyType.Enter) _freshField = false;
+            bool keep = _keepWord || inAddress || Address(separator) || maybePassword;
             bool invalid = _wordInvalid;
             _keys.Clear();
             _keepWord = false;
@@ -473,7 +480,7 @@ namespace GreekFlow.Core.Layouts
                 _wordLanguage = other;
                 _keepWord = true;
                 _context = other;
-                return new LayoutAction(true, screen.Length, swapped, SwitchTo: other);
+                return new LayoutAction(true, screen.Length, swapped, SwitchTo: SwitchKeyboard ? other : null);
             }
 
             if (_history.Count > 0)
@@ -488,7 +495,7 @@ namespace GreekFlow.Core.Layouts
                     KeepAsTyped(swapped);
                     WordKeptAsTyped?.Invoke(swapped);
                 }
-                LayoutAction action = new LayoutAction(true, last.Screen.Length + last.Separator.Length, swapped + last.Separator, SwitchTo: other);
+                LayoutAction action = new LayoutAction(true, last.Screen.Length + last.Separator.Length, swapped + last.Separator, SwitchTo: SwitchKeyboard ? other : null);
                 last.Screen = swapped;
                 last.Language = other;
                 last.Pending = false;
