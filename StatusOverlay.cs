@@ -32,14 +32,6 @@ namespace GreekFlow
 
             ApplyRoundedCorners(14);
 
-            _holdTimer = new System.Windows.Forms.Timer();
-            _holdTimer.Interval = 2000; // 2 δευτερόλεπτα αναμονή
-            _holdTimer.Tick += (s, e) =>
-            {
-                _holdTimer.Stop();
-                _fadeTimer.Start();
-            };
-
             _fadeTimer = new System.Windows.Forms.Timer();
             _fadeTimer.Interval = 30; // Μετρίως αργό fade out
             _fadeTimer.Tick += (s, e) =>
@@ -54,6 +46,14 @@ namespace GreekFlow
                     this.Hide();
                     this.Opacity = MAX_OPACITY;
                 }
+            };
+
+            _holdTimer = new System.Windows.Forms.Timer();
+            _holdTimer.Interval = 2000; // 2 δευτερόλεπτα αναμονή
+            _holdTimer.Tick += (s, e) =>
+            {
+                _holdTimer.Stop();
+                _fadeTimer.Start();
             };
         }
 

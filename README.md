@@ -13,13 +13,14 @@ Built on low-level Win32 keyboard hooks and in-memory lexical lookup tables, it 
 * Zero Latency: Input processing happens entirely in RAM. There are no network requests, no external API calls, and no perceptible delay between keystroke and output.
 * Privacy by Architecture: Your keystrokes stay on your machine. GreekFlow has no telemetry, no analytics, and no network stack.
 * Context-Aware Preservation: Common English terminology (e.g., commit, email, meeting, server) and proper nouns are automatically identified and preserved, eliminating the constant Alt + Shift context-switching tax.
+* Easy to Undo: If a word comes out wrong, press Backspace right after it to get back exactly what you typed. GreekFlow then leaves that word alone.
 * Get Out of the Way: No bloated Electron wrappers or intrusive windows. GreekFlow lives quietly in the Windows System Tray and stays out of your workflow until needed.
 
 
 # Installation Instructions
 
 1. Navigate to the Releases tab and download the latest standalone binary (GreekFlow.exe).
-2. Ensure your active Windows input layout is set to English (US).
+2. Ensure your active Windows input layout is an English one (US, UK, US-International…).
 3. Execute GreekFlow.exe.
 
 Note on Windows SmartScreen: Because this binary is self-published without a commercial EV code-signing certificate, Windows Defender SmartScreen will display an unrecognized publisher warning on initial launch. Select More info -> Run anyway.
@@ -42,8 +43,10 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 
 # Project Layout & Tests
 
+Every push runs the tests and builds GreekFlow.exe with GitHub Actions (.github/workflows/build.yml). Pushing a tag such as v1.1.0 also attaches the executable to a GitHub Release.
+
 * GreekFlow.csproj (repository root): the Windows tray app and keyboard hook.
-* GreekFlow.Core: the Greeklish-to-Greek conversion engine and its embedded dictionaries. It has no Windows dependencies.
+* GreekFlow.Core: the Greeklish-to-Greek conversion engine, the keyboard logic (when to replace a word, Backspace undo) and the embedded dictionaries. It has no Windows dependencies.
 * GreekFlow.Tests: xUnit tests, including an accuracy benchmark that writes the 3,000 most common Greek words in Greeklish and checks they convert back.
 
 The tests run on Windows, macOS or Linux:
