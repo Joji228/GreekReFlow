@@ -19,7 +19,8 @@ namespace GreekFlow
         (string Text, string Url)[]? Links = null,
         string ButtonText = "Got it",
         (string Text, string Detail)[]? Options = null,
-        int SelectedOption = 0);
+        int SelectedOption = 0,
+        (string Text, Action OnClick)? SecondButton = null);
 
     /// <summary>What the user chose in an <see cref="InfoDialog"/>.</summary>
     internal sealed record DialogAnswers(bool[] Choices, int Option);
@@ -171,8 +172,31 @@ namespace GreekFlow
                 page.Controls.Add(box);
             }
 
-            TableLayoutPanel buttons = new TableLayoutPanel { AutoSize = true, ColumnCount = 1, Dock = DockStyle.Fill, Margin = new Padding(0, form.LogicalToDeviceUnits(18), 0, 0) };
+            // Buttons on the right: an optional second one (outlined), then the main one.
+            TableLayoutPanel buttons = new TableLayoutPanel { AutoSize = true, ColumnCount = 3, Dock = DockStyle.Fill, Margin = new Padding(0, form.LogicalToDeviceUnits(18), 0, 0) };
             buttons.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            buttons.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            buttons.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            if (content.SecondButton is var (secondText, _))
+            {
+                Button second = new Button
+                {
+                    Text = secondText,
+                    DialogResult = DialogResult.Retry, // closes the window; its action runs once it's gone
+                    AutoSize = true,
+                    MinimumSize = form.LogicalToDeviceUnits(new Size(96, 32)),
+                    FlatStyle = FlatStyle.Flat,
+                    BackColor = Theme.Surface,
+                    ForeColor = Theme.Accent,
+                    Font = keys,
+                    Anchor = AnchorStyles.Right,
+                    Margin = new Padding(0, 0, form.LogicalToDeviceUnits(10), 0),
+                    UseMnemonic = false,
+                };
+                second.FlatAppearance.BorderColor = Theme.Accent;
+                second.FlatAppearance.BorderSize = 1;
+                buttons.Controls.Add(second, 1, 0);
+            }
             Button ok = new Button
             {
                 Text = content.ButtonText,
@@ -187,16 +211,19 @@ namespace GreekFlow
                 Margin = Padding.Empty,
             };
             ok.FlatAppearance.BorderSize = 0;
-            buttons.Controls.Add(ok, 0, 0);
+            buttons.Controls.Add(ok, 2, 0);
             page.Controls.Add(buttons);
 
             form.Controls.Add(page);
             form.AcceptButton = ok;
             form.CancelButton = ok;
-            form.ShowDialog();
+            DialogResult result = form.ShowDialog();
 
             foreach (Font font in new[] { body, small, title, keys }) font.Dispose();
-            return new DialogAnswers(checkBoxes.Select(box => box.Checked).ToArray(), Math.Max(0, radios.FindIndex(r => r.Checked)));
+            DialogAnswers answers = new DialogAnswers(checkBoxes.Select(box => box.Checked).ToArray(), Math.Max(0, radios.FindIndex(r => r.Checked)));
+            // After the window is closed, so what the action shows (e.g. "You have the latest version") isn't hidden behind it.
+            if (result == DialogResult.Retry) content.SecondButton?.OnClick();
+            return answers;
         }
 
         private static Padding Scale(Control control, Padding p) => new Padding(

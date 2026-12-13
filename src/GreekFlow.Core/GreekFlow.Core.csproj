@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The Greeklish-to-Greek conversion engine. Plain .NET (no Windows APIs) so it can be unit-tested on any OS. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>GreekFlow.Core</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Data/el.txt" LogicalName="GreekFlow.Core.el.txt" />
+    <EmbeddedResource Include="Data/el_freq.txt" LogicalName="GreekFlow.Core.el_freq.txt" />
+    <EmbeddedResource Include="Data/en.txt" LogicalName="GreekFlow.Core.en.txt" />
+    <EmbeddedResource Include="Data/names.txt" LogicalName="GreekFlow.Core.names.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="GreekFlow.Tests" />
+  </ItemGroup>
+
+</Project>

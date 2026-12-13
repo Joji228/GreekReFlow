@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds GreekFlow.Core/Data/el_freq.txt, the word-frequency table used to rank
+"""Builds src/GreekFlow.Core/Data/el_freq.txt, the word-frequency table used to rank
 dictionary matches.
 
 Source: hermitdave/FrequencyWords, content/2018/el/el_50k.txt (OpenSubtitles 2018),
@@ -14,7 +14,7 @@ Usage: python3 tools/make_el_freq.py path/to/el_50k.txt
 import pathlib
 import sys
 
-data = pathlib.Path(__file__).resolve().parent.parent / "GreekFlow.Core" / "Data"
+data = pathlib.Path(__file__).resolve().parent.parent / "src" / "GreekFlow.Core" / "Data"
 dictionary = set()
 for line in open(data / "el.txt", encoding="utf-8"):
     word = line.split("/")[0].strip()

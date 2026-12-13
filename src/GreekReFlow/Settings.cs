@@ -35,6 +35,16 @@ namespace GreekFlow
             set => Write("SwitchKeyboard", value);
         }
 
+        /// <summary>
+        /// Backspace twice right after a fix undoes it and adds the word to kept-words.txt. Off by default:
+        /// people often press Backspace twice just to delete, and words then piled up in the list unnoticed.
+        /// </summary>
+        public static bool UndoWithBackspace
+        {
+            get => Read("UndoWithBackspace", false);
+            set => Write("UndoWithBackspace", value);
+        }
+
         /// <summary>A short chime when GreekFlow turns on or off.</summary>
         public static bool Sounds
         {

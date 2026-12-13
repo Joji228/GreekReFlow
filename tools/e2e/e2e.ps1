@@ -37,6 +37,7 @@ function Set-GreekFlow($mode, $firstRun = $false) {
     Set-ItemProperty $key Mode $mode
     Set-ItemProperty $key Sounds 0 -Type DWord
     Set-ItemProperty $key CheckForUpdates 0 -Type DWord
+    Set-ItemProperty $key UndoWithBackspace 1 -Type DWord   # off by default; on here so the undo check runs
     Set-ItemProperty $key GettingStartedShown ([int](-not $firstRun)) -Type DWord
     Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $appData 'kept-words.txt')
 }

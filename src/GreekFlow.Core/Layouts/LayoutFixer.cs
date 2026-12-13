@@ -46,8 +46,8 @@ namespace GreekFlow.Core.Layouts
     /// Each word is judged when it ends. A word that is clearly the other language is retyped as that
     /// layout would have typed it, along with the words just before it that are real in both languages
     /// ("to" in "to sp;iti" → το σπίτι), and the keyboard is switched so the rest comes out right.
-    /// Undo is the same as in Greeklish mode: Backspace removes the space, a second Backspace puts back
-    /// what was typed and remembers it.
+    /// Undo, when <see cref="UndoAndKeepWords"/> is on, is the same as in Greeklish mode: Backspace removes the
+    /// space, a second Backspace puts back what was typed and remembers it.
     /// </remarks>
     public sealed class LayoutFixer
     {
@@ -102,6 +102,12 @@ namespace GreekFlow.Core.Layouts
 
         /// <summary>Switch the window's keyboard after a fix, so the next words come out right by themselves.</summary>
         public bool SwitchKeyboard { get; set; } = true;
+
+        /// <summary>
+        /// Backspace twice right after a fix puts back what was typed, and a word put back (that way, or by double
+        /// Shift) is remembered and left alone from then on. Off: Backspace only deletes, and nothing is remembered.
+        /// </summary>
+        public bool UndoAndKeepWords { get; set; } = true;
 
         /// <summary>Raised when the user undoes a fix, with the word as typed, so GreekFlow can leave it alone from now on.</summary>
         public event Action<string>? WordKeptAsTyped;
@@ -436,7 +442,7 @@ namespace GreekFlow.Core.Layouts
                 return LayoutAction.PassThrough;
             }
 
-            if (_undo != null)
+            if (_undo != null && UndoAndKeepWords)
             {
                 if (_undo.Boundary.Length > 0)
                 {
@@ -512,7 +518,7 @@ namespace GreekFlow.Core.Layouts
                 KeyboardLanguage other = Other(last.Language);
                 string? swapped = Type(last.Keys, other);
                 if (swapped == null || !last.SeparatorPortable) return LayoutAction.PassThrough;
-                if (other == last.TypedIn)
+                if (other == last.TypedIn && UndoAndKeepWords)
                 {
                     // Putting back what was typed: remember it, as with undo.
                     KeepAsTyped(swapped);

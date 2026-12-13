@@ -28,7 +28,7 @@ namespace GreekFlow
         private readonly Icon appIcon;
         private readonly Icon iconOn;
         private readonly Icon iconOff;
-        private readonly Func<string?> _lastApp;
+        private readonly Func<(string Name, string DisplayName)?> _lastApp;
         private readonly ExcludedApps _excludedApps;
         private readonly string _excludedAppsPath;
 
@@ -37,7 +37,7 @@ namespace GreekFlow
         /// <summary>The user turned GreekFlow off or back on for one app from the menu.</summary>
         public event Action? ExcludedAppsChanged;
 
-        /// <summary>A setting the running program uses changed (the Greek question mark).</summary>
+        /// <summary>A setting the running program uses changed (Greek question mark, keyboard switch, undo).</summary>
         public event Action? SettingsChanged;
 
         /// <summary>The user clicked "Update to …".</summary>
@@ -49,8 +49,8 @@ namespace GreekFlow
         /// <summary>The user picked the other mode under Settings.</summary>
         public event Action<Mode>? ModeChangeRequested;
 
-        /// <param name="lastApp">The program name of the app the user last typed in, if known.</param>
-        public TrayManager(bool initialState, string keptWordsPath, string excludedAppsPath, ExcludedApps excludedApps, Func<string?> lastApp)
+        /// <param name="lastApp">The app the user was last in (program name and the name to show), if known.</param>
+        public TrayManager(bool initialState, string keptWordsPath, string excludedAppsPath, ExcludedApps excludedApps, Func<(string Name, string DisplayName)?> lastApp)
         {
             _lastApp = lastApp;
             _excludedApps = excludedApps;
@@ -98,6 +98,11 @@ namespace GreekFlow
                 Settings.SwitchKeyboard = !Settings.SwitchKeyboard;
                 SettingsChanged?.Invoke();
             });
+            ToolStripMenuItem undoMenuItem = new ToolStripMenuItem("Backspace twice undoes a fix and keeps the word", null, (s, e) =>
+            {
+                Settings.UndoWithBackspace = !Settings.UndoWithBackspace;
+                SettingsChanged?.Invoke();
+            });
             ToolStripSeparator modeSeparator = new ToolStripSeparator();
 
             ToolStripMenuItem settingsMenuItem = new ToolStripMenuItem("Settings");
@@ -110,6 +115,7 @@ namespace GreekFlow
                 soundsMenuItem,
                 questionMarkMenuItem,
                 switchKeyboardMenuItem,
+                undoMenuItem,
                 autoUpdateMenuItem,
                 new ToolStripSeparator(),
                 new ToolStripMenuItem("Words kept as typed…", null, (s, e) => OpenUserList(keptWordsPath, UserListFile.KeptWordsHeader)),
@@ -127,6 +133,7 @@ namespace GreekFlow
                 questionMarkMenuItem.Checked = Settings.GreekQuestionMark;
                 switchKeyboardMenuItem.Visible = mode == Mode.KeyboardFix;
                 switchKeyboardMenuItem.Checked = Settings.SwitchKeyboard;
+                undoMenuItem.Checked = Settings.UndoWithBackspace;
                 autoUpdateMenuItem.Checked = Settings.CheckForUpdates;
             };
 
@@ -135,10 +142,11 @@ namespace GreekFlow
             {
                 new ToolStripMenuItem("How to use", null, (s, e) => InfoDialog.Show(HelpContent.Help(Settings.Mode), appIcon)),
                 new ToolStripMenuItem("Check for updates", null, (s, e) => CheckForUpdatesRequested?.Invoke()),
-                new ToolStripSeparator(),
-                new ToolStripMenuItem("About GreekReFlow", null, (s, e) => InfoDialog.Show(HelpContent.About(), appIcon)),
             });
             ToolStripDropDownMenu helpMenu = StyleSubmenu(helpMenuItem, contextMenu, showCheckMargin: false);
+            // Where most apps put it: just above Exit, with its own "Check for updates" button.
+            ToolStripMenuItem aboutMenuItem = new ToolStripMenuItem("About GreekReFlow", null,
+                (s, e) => InfoDialog.Show(HelpContent.About(() => CheckForUpdatesRequested?.Invoke()), appIcon));
             ToolStripMenuItem exitMenuItem = new ToolStripMenuItem("Exit", null, (s, e) => Application.Exit());
 
             // Shown only when a new version is out.
@@ -153,6 +161,7 @@ namespace GreekFlow
             contextMenu.Items.Add(new ToolStripSeparator());
             contextMenu.Items.Add(settingsMenuItem);
             contextMenu.Items.Add(helpMenuItem);
+            contextMenu.Items.Add(aboutMenuItem);
             contextMenu.Items.Add(exitMenuItem);
 
             foreach (ToolStripItem item in contextMenu.Items.Cast<ToolStripItem>().Concat(settingsMenu.Items.Cast<ToolStripItem>()).Concat(helpMenu.Items.Cast<ToolStripItem>()))
@@ -213,17 +222,17 @@ namespace GreekFlow
         /// <summary>"Keep off in Visual Studio Code": one click to stop GreekFlow in the app the user was just typing in.</summary>
         private void UpdateAppMenuItem()
         {
-            string? app = _lastApp();
+            (string Name, string DisplayName)? app = _lastApp();
             _appMenuItem.Visible = app != null;
             if (app == null) return;
 
-            _appMenuItem.Text = $"Keep off in {FriendlyAppName(app)}";
-            _appMenuItem.Checked = _excludedApps.Contains(app);
+            _appMenuItem.Text = $"Keep off in {app.Value.DisplayName}";
+            _appMenuItem.Checked = _excludedApps.Contains(app.Value.Name);
         }
 
         private void ToggleLastApp()
         {
-            string? app = _lastApp();
+            string? app = _lastApp()?.Name;
             if (app == null) return;
             try
             {
@@ -235,26 +244,6 @@ namespace GreekFlow
             {
                 MessageBox.Show($"Couldn't update the list of apps.\n{ex.Message}", "GreekReFlow");
             }
-        }
-
-        /// <summary>"Code" → "Visual Studio Code", from the program's own description when Windows lets us read it.</summary>
-        private static string FriendlyAppName(string processName)
-        {
-            try
-            {
-                Process[] processes = Process.GetProcessesByName(processName);
-                try
-                {
-                    string? description = processes.Length > 0 ? processes[0].MainModule?.FileVersionInfo.FileDescription : null;
-                    if (!string.IsNullOrWhiteSpace(description) && description.Length <= 40) return description.Trim();
-                }
-                finally
-                {
-                    foreach (Process process in processes) process.Dispose();
-                }
-            }
-            catch { /* e.g. an app running as administrator */ }
-            return processName.Length > 0 ? char.ToUpperInvariant(processName[0]) + processName[1..] : processName; // "notepad" → "Notepad"
         }
 
         /// <summary>Opens one of the user's list files in the default text editor, creating it first if needed.</summary>

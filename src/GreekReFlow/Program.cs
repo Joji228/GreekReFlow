@@ -71,7 +71,12 @@ namespace GreekFlow
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GreekReFlow", "excluded-apps.txt");
         private static readonly ExcludedApps _excludedApps = new ExcludedApps(ExcludedAppsPath);
         private static bool _foregroundAppExcluded;
-        private static string? _lastAppName; // the program the user last typed in, for "Keep off in…"
+        private static string? _lastAppName; // the program the user was last in, for "Keep off in…"
+        private static int _lastAppProcessId;
+        // Windows tells GreekReFlow when the user switches windows, so "Keep off in…" names the right app
+        // even before anything is typed there. Kept in a field so the delegate isn't collected.
+        private static readonly WinEventDelegate _foregroundProc = OnForegroundChanged;
+        private static IntPtr _foregroundHook;
         private static DateTime _keptWordsStamp; // when kept-words.txt was last read or written by us
 
         private static bool _startedByWindows;
@@ -114,7 +119,7 @@ namespace GreekFlow
             _switchTimer = new System.Windows.Forms.Timer { Interval = 60 };
             _switchTimer.Tick += (_, _) => FinishDeferredSwitch();
             _overlay = new StatusOverlay();
-            _trayManager = new TrayManager(_isEnabled, KeptWordsPath, ExcludedAppsPath, _excludedApps, () => _lastAppName);
+            _trayManager = new TrayManager(_isEnabled, KeptWordsPath, ExcludedAppsPath, _excludedApps, LastApp);
             _trayManager.OnToggleRequested += ToggleAppState;
             _trayManager.ExcludedAppsChanged += () => _lastForegroundWindow = IntPtr.Zero; // re-check on the next key
 
@@ -141,6 +146,8 @@ namespace GreekFlow
 
             _hookID = SetHook(_proc);
             _mouseHookID = SetMouseHook(_mouseProc);
+            _foregroundHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, _foregroundProc, 0, 0, WINEVENT_OUTOFCONTEXT);
+            OnForegroundChanged(IntPtr.Zero, EVENT_SYSTEM_FOREGROUND, GetForegroundWindow(), 0, 0, 0, 0);
 
             if (justUpdated) _overlay.ShowMessage("GreekReFlow", $"updated to {Updater.Current}", Theme.Accent);
             else
@@ -163,6 +170,7 @@ namespace GreekFlow
 
             UnhookWindowsHookEx(_hookID);
             UnhookWindowsHookEx(_mouseHookID);
+            if (_foregroundHook != IntPtr.Zero) UnhookWinEvent(_foregroundHook);
             _trayManager.Dispose();
             try { singleInstance.ReleaseMutex(); } catch { /* not held */ }
         }
@@ -332,8 +340,17 @@ namespace GreekFlow
 
         private static void ApplySettings()
         {
-            if (_processor != null) _processor.GreekQuestionMark = Settings.GreekQuestionMark;
-            if (_layoutFixer != null) _layoutFixer.SwitchKeyboard = Settings.SwitchKeyboard;
+            bool undo = Settings.UndoWithBackspace;
+            if (_processor != null)
+            {
+                _processor.GreekQuestionMark = Settings.GreekQuestionMark;
+                _processor.UndoAndKeepWords = undo;
+            }
+            if (_layoutFixer != null)
+            {
+                _layoutFixer.SwitchKeyboard = Settings.SwitchKeyboard;
+                _layoutFixer.UndoAndKeepWords = undo;
+            }
         }
 
         private static void ResetEngines()
@@ -615,6 +632,20 @@ namespace GreekFlow
         }
 
         private static readonly Dictionary<uint, string> _processNames = new Dictionary<uint, string>();
+        private static readonly Dictionary<int, string> _displayNames = new Dictionary<int, string>();
+
+        /// <summary>The program name ("chrome") of a process, remembered per process.</summary>
+        private static string ProcessNameOf(uint processId)
+        {
+            if (!_processNames.TryGetValue(processId, out string? name))
+            {
+                using Process process = Process.GetProcessById((int)processId);
+                name = process.ProcessName;
+                if (_processNames.Count > 500) _processNames.Clear();
+                _processNames[processId] = name;
+            }
+            return name;
+        }
 
         /// <summary>Whether the window belongs to an app listed in excluded-apps.txt. Checked once per window switch.</summary>
         private static bool IsExcludedApp(IntPtr window)
@@ -622,20 +653,68 @@ namespace GreekFlow
             try
             {
                 GetWindowThreadProcessId(window, out uint processId);
-                if (!_processNames.TryGetValue(processId, out string? name))
-                {
-                    using Process process = Process.GetProcessById((int)processId);
-                    name = process.ProcessName;
-                    if (_processNames.Count > 500) _processNames.Clear();
-                    _processNames[processId] = name;
-                }
-                if (processId != Environment.ProcessId) _lastAppName = name;
+                string name = ProcessNameOf(processId);
+                if (processId != Environment.ProcessId) { _lastAppName = name; _lastAppProcessId = (int)processId; }
                 return _excludedApps.Contains(name);
             }
             catch
             {
                 return false; // the process may have exited
             }
+        }
+
+        /// <summary>
+        /// Windows reports a new window in front: remember its app for "Keep off in…". The taskbar, the tray and
+        /// the desktop don't count, so clicking the α still names the app the user was in.
+        /// </summary>
+        private static void OnForegroundChanged(IntPtr hook, uint eventType, IntPtr window, int idObject, int idChild, uint thread, uint time)
+        {
+            try
+            {
+                if (window == IntPtr.Zero || IsShellWindow(window)) return;
+                GetWindowThreadProcessId(window, out uint processId);
+                if (processId == 0 || processId == Environment.ProcessId) return;
+                _lastAppName = ProcessNameOf(processId);
+                _lastAppProcessId = (int)processId;
+            }
+            catch { /* the window or its process is already gone */ }
+        }
+
+        private static readonly string[] ShellWindowClasses =
+            { "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "NotifyIconOverflowWindow", "TopLevelWindowForOverflowXamlIsland", "Progman", "WorkerW" };
+
+        private static bool IsShellWindow(IntPtr window)
+        {
+            StringBuilder className = new StringBuilder(64);
+            return GetClassName(window, className, className.Capacity) > 0 && Array.IndexOf(ShellWindowClasses, className.ToString()) >= 0;
+        }
+
+        /// <summary>The app the user was last in, with the name to show ("Google Chrome"), or null if none yet.</summary>
+        private static (string Name, string DisplayName)? LastApp()
+        {
+            string? name = _lastAppName;
+            if (name == null) return null;
+            int processId = _lastAppProcessId;
+            if (!_displayNames.TryGetValue(processId, out string? display))
+            {
+                display = DisplayNameOf(processId, name);
+                if (_displayNames.Count > 200) _displayNames.Clear();
+                _displayNames[processId] = display;
+            }
+            return (name, display);
+        }
+
+        /// <summary>"chrome" → "Google Chrome", from that very program's description when Windows lets us read it.</summary>
+        private static string DisplayNameOf(int processId, string processName)
+        {
+            try
+            {
+                using Process process = Process.GetProcessById(processId);
+                string? description = process.MainModule?.FileVersionInfo.FileDescription;
+                if (!string.IsNullOrWhiteSpace(description) && description.Length <= 40) return description.Trim();
+            }
+            catch { /* e.g. an app running as administrator, or one that has closed */ }
+            return processName.Length > 0 ? char.ToUpperInvariant(processName[0]) + processName[1..] : processName; // "notepad" → "Notepad"
         }
 
         /// <summary>Clicking can move the caret, so the word typed so far no longer ends at the caret.</summary>
@@ -905,6 +984,21 @@ namespace GreekFlow
 
         [DllImport("user32.dll")]
         private static extern IntPtr GetKeyboardLayout(uint idThread);
+
+        private const uint EVENT_SYSTEM_FOREGROUND = 0x0003;
+        private const uint WINEVENT_OUTOFCONTEXT = 0x0000;
+        private delegate void WinEventDelegate(IntPtr hook, uint eventType, IntPtr window, int idObject, int idChild, uint thread, uint time);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr SetWinEventHook(uint eventMin, uint eventMax, IntPtr hmodWinEventProc, WinEventDelegate callback, uint idProcess, uint idThread, uint flags);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool UnhookWinEvent(IntPtr hook);
+
+        // Unicode: the buffer holds two-byte characters (see LayoutKeyboard.ToUnicodeEx).
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetClassName(IntPtr window, StringBuilder className, int maxCount);
 
         private static bool IsTargetKeyboardLayoutActive()
         {

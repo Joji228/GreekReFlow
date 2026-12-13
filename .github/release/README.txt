@@ -16,7 +16,7 @@ START
 
 USE
   Shift + Space        on / off
-  Backspace twice      undo a word (GreekReFlow then leaves it alone)
+  Backspace twice      optional (Settings): undo a fix and keep the word
   Shift, Shift         keyboard fix: swap the last word to the other language
   Click the α          settings, help, updates, exit
 

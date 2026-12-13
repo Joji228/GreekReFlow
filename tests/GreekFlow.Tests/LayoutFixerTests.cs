@@ -250,6 +250,40 @@ public class LayoutFixerTests : IClassFixture<LayoutFixture>
     }
 
     [Fact]
+    public void WithUndoOffBackspaceOnlyDeletesAndNothingIsRemembered()
+    {
+        LayoutFixer fixer = new LayoutFixer(_fixture.Lexicon, GreekKeyboard.Standard) { UndoAndKeepWords = false };
+        string? kept = null;
+        fixer.WordKeptAsTyped += word => kept = word;
+        LayoutSimulator typing = _fixture.Simulator(English, fixer: fixer);
+
+        typing.Type("kalhm;era ", meant: English);
+        typing.Type("\b\b", meant: English);
+        Assert.Equal("καλημέρ", typing.Text);   // two characters deleted, as anywhere else
+        Assert.Null(kept);
+
+        fixer.Reset();                                   // a new box: the same word is still fixed
+        LayoutSimulator again = _fixture.Simulator(English, fixer: fixer);
+        again.Type("kalhm;era ", meant: English);
+        Assert.Equal("καλημέρα ", again.Text);
+    }
+
+    [Fact]
+    public void WithUndoOffDoubleShiftStillSwapsButRemembersNothing()
+    {
+        LayoutFixer fixer = new LayoutFixer(_fixture.Lexicon, GreekKeyboard.Standard) { UndoAndKeepWords = false };
+        string? kept = null;
+        fixer.WordKeptAsTyped += word => kept = word;
+        LayoutSimulator typing = _fixture.Simulator(English, fixer: fixer);
+
+        typing.Type("kalhm;era ", meant: English);
+        Assert.Equal("καλημέρα ", typing.Text);
+        typing.SwapLastWord();
+        Assert.Equal("kalhm;era ", typing.Text);   // put back as typed
+        Assert.Null(kept);                         // but not added to the list
+    }
+
+    [Fact]
     public void DoubleShiftSwapsAWordNothingElseCaught()
     {
         LayoutSimulator typing = _fixture.Simulator(English);

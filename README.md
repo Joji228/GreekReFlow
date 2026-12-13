@@ -42,7 +42,7 @@ Accents, capitals, the Greek question mark and the 220 and 319 Greek keyboards a
 | Shortcut | What it does |
 | --- | --- |
 | <kbd>Shift</kbd> + <kbd>Space</kbd> | On / off |
-| <kbd>Backspace</kbd> × 2 | Undo a word. GreekReFlow remembers and leaves it alone. |
+| <kbd>Backspace</kbd> × 2 | Optional, turn it on under **Settings**: undo a fix and leave that word alone from then on. |
 | <kbd>Shift</kbd>, <kbd>Shift</kbd> | Swap the last word to the other language (keyboard fix) |
 | Click the **α** in the tray | Settings, help, updates |
 
@@ -59,10 +59,10 @@ Accents, capitals, the Greek question mark and the 220 and 319 Greek keyboards a
 ## Build
 
 ```powershell
-dotnet publish GreekFlow.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+dotnet publish src/GreekReFlow -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
 ```
 
-The engine has no Windows code, so `dotnet test GreekFlow.Tests` runs anywhere. It includes benchmarks: **91%** of the 3,000 most common Greek words come back exactly right from phonetic Greeklish, **96%** from spelling-style Greeklish, and with the keyboard on the wrong language, **99.98%** of Greek words and **99.2%** of English words come back right (measured on the Universal Dependencies Greek and English treebanks).
+The engine has no Windows code, so `dotnet test tests/GreekFlow.Tests` runs anywhere. It includes benchmarks: **91%** of the 3,000 most common Greek words come back exactly right from phonetic Greeklish, **96%** from spelling-style Greeklish, and with the keyboard on the wrong language, **99.98%** of Greek words and **99.2%** of English words come back right (measured on the Universal Dependencies Greek and English treebanks).
 
 ## License
 
