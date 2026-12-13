@@ -54,6 +54,11 @@ namespace GreekFlow
         private static string? _lastAppName; // the program the user last typed in, for "Keep off in…"
         private static DateTime _keptWordsStamp; // when kept-words.txt was last read or written by us
 
+        private static bool _startedByWindows;
+        private static UpdateInfo? _update;      // a newer version found on GitHub
+        private static bool _updating;
+        private static System.Windows.Forms.Timer? _updateTimer;
+
         [STAThread]
         static void Main()
         {
@@ -61,6 +66,14 @@ namespace GreekFlow
             // Starting it again (e.g. double-clicking the exe) just shows that the running copy is there.
             using EventWaitHandle showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\GreekFlow.Show");
             using Mutex singleInstance = new Mutex(true, @"Local\GreekFlow.SingleInstance", out bool isFirstInstance);
+            string[] args = Environment.GetCommandLineArgs();
+            bool justUpdated = args.Contains(Updater.UpdatedArgument);
+            if (!isFirstInstance && justUpdated)
+            {
+                // Started by the previous version, which is closing: wait for it.
+                try { isFirstInstance = singleInstance.WaitOne(TimeSpan.FromSeconds(15)); }
+                catch (AbandonedMutexException) { isFirstInstance = true; }
+            }
             if (!isFirstInstance)
             {
                 showSignal.Set();
@@ -74,7 +87,8 @@ namespace GreekFlow
             if (!LoadConverter()) return;
             ReleaseLoadingMemory();
 
-            bool startedByWindows = Environment.GetCommandLineArgs().Contains(TrayManager.StartupArgument);
+            _startedByWindows = args.Contains(TrayManager.StartupArgument);
+            Updater.CleanUp();
 
             _overlay = new StatusOverlay();
             _trayManager = new TrayManager(_isEnabled, KeptWordsPath, ExcludedAppsPath, _excludedApps, () => _lastAppName);
@@ -84,29 +98,120 @@ namespace GreekFlow
             _hookID = SetHook(_proc);
             _mouseHookID = SetMouseHook(_mouseProc);
 
-            if (!startedByWindows && !Settings.IsFirstRun) PlayToggleSound(_isEnabled);
-            _overlay.ShowStatus(_isEnabled);
+            if (justUpdated) _overlay.ShowMessage("GreekFlow", $"updated to {Updater.Current}", Theme.Accent);
+            else
+            {
+                if (!_startedByWindows && !Settings.IsFirstRun) PlayToggleSound(_isEnabled);
+                _overlay.ShowStatus(_isEnabled);
+            }
 
             ThreadPool.RegisterWaitForSingleObject(showSignal, (state, timedOut) =>
                 _overlay.BeginInvoke(() => _overlay.ShowMessage("GreekFlow", _isEnabled ? "is already running" : "is running, but off", _isEnabled ? Theme.Accent : Theme.Off)),
                 null, Timeout.Infinite, false);
 
             _trayManager.SettingsChanged += ApplySettings;
+            _trayManager.UpdateRequested += InstallUpdate;
+            _trayManager.CheckForUpdatesRequested += CheckForUpdatesNow;
             if (Settings.IsFirstRun)
             {
                 bool[] choices = InfoDialog.Show(HelpContent.Help(welcome: true), _trayManager.AppIcon);
                 if (choices[0]) _trayManager.SetStartup(true);
                 Settings.Sounds = choices[1];
                 Settings.GreekQuestionMark = choices[2];
+                Settings.CheckForUpdates = choices[3];
                 Settings.MarkFirstRunDone();
                 ApplySettings();
             }
 
+            ScheduleUpdateChecks();
             Application.Run();
 
             UnhookWindowsHookEx(_hookID);
             UnhookWindowsHookEx(_mouseHookID);
             _trayManager.Dispose();
+            try { singleInstance.ReleaseMutex(); } catch { /* not held */ }
+        }
+
+        /// <summary>Asks GitHub for a new version a minute after start, then about once a day.</summary>
+        private static void ScheduleUpdateChecks()
+        {
+            _updateTimer = new System.Windows.Forms.Timer { Interval = 60_000 };
+            _updateTimer.Tick += async (s, e) =>
+            {
+                _updateTimer.Interval = 60 * 60 * 1000; // then look hourly whether a day has passed
+                if (!Settings.CheckForUpdates || _update != null) return;
+                if (DateTime.UtcNow - Settings.LastUpdateCheck < TimeSpan.FromHours(23)) return;
+                try
+                {
+                    UpdateInfo? update = await Updater.CheckAsync();
+                    Settings.LastUpdateCheck = DateTime.UtcNow;
+                    if (update != null) OfferUpdate(update, announce: true);
+                }
+                catch { /* offline: try again later */ }
+            };
+            _updateTimer.Start();
+        }
+
+        /// <summary>Help → Check for updates.</summary>
+        private static async void CheckForUpdatesNow()
+        {
+            UpdateInfo? update;
+            try
+            {
+                update = await Updater.CheckAsync();
+                Settings.LastUpdateCheck = DateTime.UtcNow;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Couldn't reach GitHub to check for updates.\n\n{ex.Message}", "GreekFlow", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (update == null)
+            {
+                MessageBox.Show($"You have the latest version, {Updater.Current}.", "GreekFlow");
+                return;
+            }
+
+            OfferUpdate(update, announce: false);
+            if (MessageBox.Show($"GreekFlow {update.Version} is out. You have {Updater.Current}.\n\nUpdate now? It takes a few seconds, then GreekFlow restarts.",
+                    "GreekFlow", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                InstallUpdate();
+        }
+
+        /// <summary>Puts "Update to …" in the menu, and tells the user once per version.</summary>
+        private static void OfferUpdate(UpdateInfo update, bool announce)
+        {
+            _update = update;
+            _trayManager?.ShowUpdate(update.Version);
+            string version = update.Version.ToString();
+            if (announce && Settings.AnnouncedVersion != version)
+            {
+                Settings.AnnouncedVersion = version;
+                _trayManager?.ShowNotification($"GreekFlow {version} is out", "Click here, or click the α and choose Update.", InstallUpdate);
+            }
+        }
+
+        private static async void InstallUpdate()
+        {
+            if (_update == null || _updating) return;
+            _updating = true;
+            _overlay?.ShowMessage("GreekFlow", $"updating to {_update.Version}…", Theme.Accent);
+            try
+            {
+                await Updater.InstallAsync(_update);
+            }
+            catch (Exception ex)
+            {
+                _updating = false;
+                if (MessageBox.Show($"GreekFlow couldn't update itself.\n\n{ex.Message}\n\nOpen the download page to update by hand?",
+                        "GreekFlow", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+                    Updater.OpenInBrowser(_update.PageUrl);
+                return;
+            }
+
+            Updater.StartNewVersion(_startedByWindows);
+            Application.Exit();
         }
         /// <summary>
         /// Loading the dictionaries needs about 200 MB of scratch space that a normal collection frees but keeps

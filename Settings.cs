@@ -26,6 +26,27 @@ namespace GreekFlow
             set => Write("GreekQuestionMark", value);
         }
 
+        /// <summary>Look for a new version on GitHub once a day.</summary>
+        public static bool CheckForUpdates
+        {
+            get => Read("CheckForUpdates", true);
+            set => Write("CheckForUpdates", value);
+        }
+
+        /// <summary>When GitHub was last asked for a new version.</summary>
+        public static DateTime LastUpdateCheck
+        {
+            get => DateTime.TryParse(ReadText("LastUpdateCheck"), null, System.Globalization.DateTimeStyles.RoundtripKind, out DateTime when) ? when : DateTime.MinValue;
+            set => WriteText("LastUpdateCheck", value.ToString("o"));
+        }
+
+        /// <summary>The newest version the user has already been told about, so they hear about it once.</summary>
+        public static string AnnouncedVersion
+        {
+            get => ReadText("AnnouncedVersion") ?? "";
+            set => WriteText("AnnouncedVersion", value);
+        }
+
         /// <summary>True until the welcome window has been shown once.</summary>
         public static bool IsFirstRun => !Read("GettingStartedShown", false);
 
@@ -42,6 +63,29 @@ namespace GreekFlow
             {
                 return fallback;
             }
+        }
+
+        private static string? ReadText(string name)
+        {
+            try
+            {
+                using RegistryKey? key = Registry.CurrentUser.OpenSubKey(KeyPath, false);
+                return key?.GetValue(name) as string;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static void WriteText(string name, string value)
+        {
+            try
+            {
+                using RegistryKey key = Registry.CurrentUser.CreateSubKey(KeyPath);
+                key.SetValue(name, value, RegistryValueKind.String);
+            }
+            catch { /* no registry access: nothing is remembered */ }
         }
 
         private static void Write(string name, bool value)

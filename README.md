@@ -27,7 +27,7 @@ Keep your keyboard on English and type. Each word turns Greek the moment you fin
 | --- | --- |
 | <kbd>Shift</kbd> + <kbd>Space</kbd> | On / off |
 | <kbd>Backspace</kbd> × 2 | Undo a word. GreekFlow remembers and leaves it alone. |
-| Click the **α** in the tray | Settings: start with Windows, sounds, Greek `;`, apps to skip |
+| Click the **α** in the tray | Settings, help, updates. Greek question mark: `?` becomes `;` |
 
 ## Why it feels right
 
@@ -35,7 +35,8 @@ Keep your keyboard on English and type. Each word turns Greek the moment you fin
 - **English stays English.** `email`, `meeting`, `Google`, `lol` pass straight through.
 - **Names too.** `Maria` → Μαρία, `Giorgos` → Γιώργος.
 - **Punctuation-aware.** `(kala)` → (καλά), `s'agapw` → σ'αγαπώ.
-- **Private by design.** Runs entirely on your PC. Nothing is sent, nothing is logged.
+- **Private by design.** Your typing never leaves your PC and nothing is logged. The only thing it goes online for is a daily look for a new version, which you can turn off.
+- **Updates itself.** When a new version is out, click the α and choose **Update**.
 - **Light.** One exe in the tray, idle when you aren't typing.
 
 ## Build

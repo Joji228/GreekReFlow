@@ -21,6 +21,9 @@ namespace GreekFlow
         private readonly ToolStripMenuItem _toggleMenuItem;
         private readonly ToolStripMenuItem _appMenuItem;
         private readonly ToolStripMenuItem _startupMenuItem;
+        private readonly ToolStripMenuItem _updateMenuItem;
+        private readonly ToolStripSeparator _updateSeparator;
+        private Action? _notificationClicked;
         private readonly NotifyIcon notifyIcon;
         private readonly Icon appIcon;
         private readonly Icon iconOn;
@@ -36,6 +39,12 @@ namespace GreekFlow
 
         /// <summary>A setting the running program uses changed (the Greek question mark).</summary>
         public event Action? SettingsChanged;
+
+        /// <summary>The user clicked "Update to …".</summary>
+        public event Action? UpdateRequested;
+
+        /// <summary>The user clicked Help → Check for updates.</summary>
+        public event Action? CheckForUpdatesRequested;
 
         /// <param name="lastApp">The program name of the app the user last typed in, if known.</param>
         public TrayManager(bool initialState, string keptWordsPath, string excludedAppsPath, ExcludedApps excludedApps, Func<string?> lastApp)
@@ -73,11 +82,12 @@ namespace GreekFlow
 
             _startupMenuItem = new ToolStripMenuItem("Start with Windows", null, (s, e) => SetStartup(!IsStartupEnabled()));
             ToolStripMenuItem soundsMenuItem = new ToolStripMenuItem("Sounds", null, (s, e) => Settings.Sounds = !Settings.Sounds);
-            ToolStripMenuItem questionMarkMenuItem = new ToolStripMenuItem("Greek question mark (;)", null, (s, e) =>
+            ToolStripMenuItem questionMarkMenuItem = new ToolStripMenuItem("Greek question mark: ? becomes ;", null, (s, e) =>
             {
                 Settings.GreekQuestionMark = !Settings.GreekQuestionMark;
                 SettingsChanged?.Invoke();
             });
+            ToolStripMenuItem autoUpdateMenuItem = new ToolStripMenuItem("Check for updates daily", null, (s, e) => Settings.CheckForUpdates = !Settings.CheckForUpdates);
 
             ToolStripMenuItem settingsMenuItem = new ToolStripMenuItem("Settings");
             settingsMenuItem.DropDownItems.AddRange(new ToolStripItem[]
@@ -85,26 +95,38 @@ namespace GreekFlow
                 _startupMenuItem,
                 soundsMenuItem,
                 questionMarkMenuItem,
+                autoUpdateMenuItem,
                 new ToolStripSeparator(),
                 new ToolStripMenuItem("Words kept as typed…", null, (s, e) => OpenUserList(keptWordsPath, UserListFile.KeptWordsHeader)),
                 new ToolStripMenuItem("Apps where it's off…", null, (s, e) => OpenUserList(excludedAppsPath, UserListFile.ExcludedAppsHeader)),
             });
-            ToolStripDropDownMenu settingsMenu = (ToolStripDropDownMenu)settingsMenuItem.DropDown;
-            settingsMenu.Renderer = contextMenu.Renderer;
-            settingsMenu.Font = contextMenu.Font;
-            settingsMenu.ShowImageMargin = false;
-            settingsMenu.ShowCheckMargin = true;
-            settingsMenu.Padding = contextMenu.Padding;
+            ToolStripDropDownMenu settingsMenu = StyleSubmenu(settingsMenuItem, contextMenu, showCheckMargin: true);
             settingsMenu.Opening += (s, e) =>
             {
                 _startupMenuItem.Checked = IsStartupEnabled();
                 soundsMenuItem.Checked = Settings.Sounds;
                 questionMarkMenuItem.Checked = Settings.GreekQuestionMark;
+                autoUpdateMenuItem.Checked = Settings.CheckForUpdates;
             };
 
-            ToolStripMenuItem helpMenuItem = new ToolStripMenuItem("Help", null, (s, e) => InfoDialog.Show(HelpContent.Help(), appIcon));
+            ToolStripMenuItem helpMenuItem = new ToolStripMenuItem("Help");
+            helpMenuItem.DropDownItems.AddRange(new ToolStripItem[]
+            {
+                new ToolStripMenuItem("How to use", null, (s, e) => InfoDialog.Show(HelpContent.Help(), appIcon)),
+                new ToolStripMenuItem("Check for updates", null, (s, e) => CheckForUpdatesRequested?.Invoke()),
+                new ToolStripSeparator(),
+                new ToolStripMenuItem("About GreekFlow", null, (s, e) => InfoDialog.Show(HelpContent.About(), appIcon)),
+            });
+            ToolStripDropDownMenu helpMenu = StyleSubmenu(helpMenuItem, contextMenu, showCheckMargin: false);
             ToolStripMenuItem exitMenuItem = new ToolStripMenuItem("Exit", null, (s, e) => Application.Exit());
 
+            // Shown only when a new version is out.
+            _updateMenuItem = new ToolStripMenuItem("", null, (s, e) => UpdateRequested?.Invoke()) { Visible = false };
+            _updateMenuItem.Font = new Font(contextMenu.Font, FontStyle.Bold);
+            _updateSeparator = new ToolStripSeparator { Visible = false };
+
+            contextMenu.Items.Add(_updateMenuItem);
+            contextMenu.Items.Add(_updateSeparator);
             contextMenu.Items.Add(_toggleMenuItem);
             contextMenu.Items.Add(_appMenuItem);
             contextMenu.Items.Add(new ToolStripSeparator());
@@ -112,7 +134,7 @@ namespace GreekFlow
             contextMenu.Items.Add(helpMenuItem);
             contextMenu.Items.Add(exitMenuItem);
 
-            foreach (ToolStripItem item in contextMenu.Items.Cast<ToolStripItem>().Concat(settingsMenu.Items.Cast<ToolStripItem>()))
+            foreach (ToolStripItem item in contextMenu.Items.Cast<ToolStripItem>().Concat(settingsMenu.Items.Cast<ToolStripItem>()).Concat(helpMenu.Items.Cast<ToolStripItem>()))
                 if (item is ToolStripMenuItem) item.Padding = new Padding(4, 5, 4, 5);
 
             contextMenu.Opening += (s, e) =>
@@ -122,6 +144,8 @@ namespace GreekFlow
             };
 
             notifyIcon.ContextMenuStrip = contextMenu;
+            notifyIcon.BalloonTipClicked += (s, e) => _notificationClicked?.Invoke();
+            notifyIcon.BalloonTipClosed += (s, e) => _notificationClicked = null;
             // A left click opens the same menu, as it does for most tray utilities.
             notifyIcon.MouseUp += (s, e) =>
             {
@@ -135,6 +159,31 @@ namespace GreekFlow
         }
 
         public Icon AppIcon => appIcon;
+
+        /// <summary>Adds "Update to 1.2.0" to the top of the menu.</summary>
+        public void ShowUpdate(Version version)
+        {
+            _updateMenuItem.Text = $"Update to {version}";
+            _updateMenuItem.Visible = _updateSeparator.Visible = true;
+        }
+
+        /// <summary>A Windows notification from the tray icon; clicking it runs <paramref name="onClick"/>.</summary>
+        public void ShowNotification(string title, string text, Action? onClick)
+        {
+            _notificationClicked = onClick;
+            notifyIcon.ShowBalloonTip(10_000, title, text, ToolTipIcon.None);
+        }
+
+        private static ToolStripDropDownMenu StyleSubmenu(ToolStripMenuItem item, ContextMenuStrip parent, bool showCheckMargin)
+        {
+            ToolStripDropDownMenu menu = (ToolStripDropDownMenu)item.DropDown;
+            menu.Renderer = parent.Renderer;
+            menu.Font = parent.Font;
+            menu.ShowImageMargin = false;
+            menu.ShowCheckMargin = showCheckMargin;
+            menu.Padding = parent.Padding;
+            return menu;
+        }
 
         // NotifyIcon only opens its menu on a right click; this is the method it uses to do so.
         private static readonly System.Reflection.MethodInfo? ShowContextMenu =

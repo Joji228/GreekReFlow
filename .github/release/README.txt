@@ -14,12 +14,15 @@ USE
 
   Shift + Space        on / off
   Backspace twice      undo a word (GreekFlow then leaves it alone)
-  Click the α          settings: start with Windows, sounds, Greek ;,
-                       apps to skip, help, exit
+  Click the α          settings, help, updates, exit
 
 PRIVATE
-  Everything runs on your PC. GreekFlow has no network code: it sends
-  nothing and logs nothing.
+  Your typing never leaves your PC and nothing is logged. The only thing
+  GreekFlow goes online for is a daily look for a new version on GitHub
+  (Settings > Check for updates daily).
+
+UPDATE
+  When a new version is out, click the α and choose "Update to ...".
 
 REMOVE
   1. Click the α and turn off "Start with Windows", then Exit.

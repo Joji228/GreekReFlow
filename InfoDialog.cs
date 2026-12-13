@@ -15,7 +15,9 @@ namespace GreekFlow
         string[] Paragraphs,
         (string Keys, string Action)[]? Shortcuts = null,
         string? Footnote = null,
-        (string Text, bool Checked)[]? Choices = null);
+        (string Text, bool Checked)[]? Choices = null,
+        (string Text, string Url)[]? Links = null,
+        string ButtonText = "Got it");
 
     /// <summary>
     /// The Getting Started and About windows: logo and title, a few short paragraphs, an optional
@@ -110,6 +112,29 @@ namespace GreekFlow
             if (content.Footnote != null)
                 page.Controls.Add(Text(content.Footnote, small, Theme.MutedText, width));
 
+            if (content.Links is { Length: > 0 })
+            {
+                FlowLayoutPanel links = new FlowLayoutPanel { AutoSize = true, WrapContents = true, Margin = new Padding(0, form.LogicalToDeviceUnits(12), 0, 0) };
+                foreach ((string text, string url) in content.Links)
+                {
+                    LinkLabel link = new LinkLabel
+                    {
+                        Text = text,
+                        Font = body,
+                        AutoSize = true,
+                        LinkColor = Theme.Accent,
+                        ActiveLinkColor = Theme.Accent,
+                        VisitedLinkColor = Theme.Accent,
+                        LinkBehavior = LinkBehavior.HoverUnderline,
+                        Margin = new Padding(0, 0, form.LogicalToDeviceUnits(16), 0),
+                        UseMnemonic = false,
+                    };
+                    link.LinkClicked += (s, e) => Updater.OpenInBrowser(url);
+                    links.Controls.Add(link);
+                }
+                page.Controls.Add(links);
+            }
+
             // Choices, one per line, then OK on the right.
             List<CheckBox> checkBoxes = new List<CheckBox>();
             foreach ((string text, bool isChecked) in content.Choices ?? Array.Empty<(string, bool)>())
@@ -123,7 +148,7 @@ namespace GreekFlow
             buttons.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             Button ok = new Button
             {
-                Text = "Got it",
+                Text = content.ButtonText,
                 DialogResult = DialogResult.OK,
                 AutoSize = true,
                 MinimumSize = form.LogicalToDeviceUnits(new Size(96, 32)),
