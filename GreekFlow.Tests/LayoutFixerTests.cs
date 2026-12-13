@@ -168,6 +168,46 @@ public class LayoutFixerTests : IClassFixture<LayoutFixture>
         Assert.Equal("k;alhmera\nκαλά καλά\nok\n", typing.Text);
     }
 
+    [Theory]
+    [InlineData("k@limera2!\n")]
+    [InlineData("kalimera2!\n")]
+    [InlineData("Kalimera!\n")]
+    [InlineData("kalhm;era!\n")]
+    [InlineData("Kalhm;era2024!\n")]
+    [InlineData("kalhmera!23\n")]
+    [InlineData("kal;a.kal;a\n")]
+    [InlineData("Pass!word1\n")]
+    [InlineData("kalhm;era\t")]
+    [InlineData("nikos\tkal;h!mera\n")]                      // user name, Tab, password
+    public void PasswordsTypedIntoAnEmptyBoxAreLeftAlone(string password)
+    {
+        LayoutSimulator typing = _fixture.Simulator(English);
+        typing.Type(password, meant: English);
+        Assert.Equal(password, typing.Text);
+    }
+
+    [Theory]
+    [InlineData("kalhsp;era, ti k;aneiw ", "καλησπέρα, τι κάνεις ")]
+    [InlineData("Geia! ti k;aneiw ", "Γεια! τι κάνεις ")]
+    [InlineData("kalhm;era! ", "καλημέρα! ")]
+    [InlineData("kalhm;era!! ", "καλημέρα!! ")]
+    [InlineData("Hello, p;vw e;isaiq ", "Hello, πώς είσαι; ")]
+    public void AWordEndedByASymbolInAnEmptyBoxIsFixedOnceASpaceShowsItIsText(string typed, string expected)
+    {
+        LayoutSimulator typing = _fixture.Simulator(English);
+        typing.Type(typed, meant: English);
+        Assert.Equal(expected, typing.Text);
+    }
+
+    [Fact]
+    public void AColonOnTheGreekKeyboardAfterAFixedWord()
+    {
+        LayoutSimulator typing = _fixture.Simulator(English);
+        typing.Type("Kal;a. ", meant: English);                 // fixed, and the keyboard is now Greek
+        typing.Type("Email: hello ", meant: English);           // typed on Greek: Εμαιλ¨ηελλο
+        Assert.Equal("Καλά. Email: hello ", typing.Text);
+    }
+
     [Fact]
     public void AddressesAreLeftAsTyped()
     {

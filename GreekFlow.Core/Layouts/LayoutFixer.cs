@@ -66,6 +66,7 @@ namespace GreekFlow.Core.Layouts
             public bool Guessed;                // converted only because it is likelier in the other language (San → Σαν)
             public string Separator = "";       // what was typed after it: " ", ", "…
             public bool SeparatorPortable = true; // the separator is the same in both layouts
+            public KeyboardLanguage? HeldFor;   // left as typed in case it is a password; fixed into this at the next Space
         }
 
         private sealed class Undo
@@ -187,6 +188,11 @@ namespace GreekFlow.Core.Layouts
             }
             bool lineEnds = boundary.Type == LayoutKeyType.Enter;
 
+            // A box just clicked or tabbed into stays "fresh" until a Space: a password has none. Tab moves to the next box.
+            bool fresh = _freshField;
+            if (boundary.Type == LayoutKeyType.Tab) _freshField = true;
+            else if (boundary.Type == LayoutKeyType.Space) _freshField = false;
+
             bool inAddress = _inAddress;
             if (boundary.Type != LayoutKeyType.Key) _inAddress = false;
             else if (Address(separator) || (_keys.Count > 0 && Joiner(separator))) _inAddress = true;
@@ -194,6 +200,15 @@ namespace GreekFlow.Core.Layouts
             if (_keys.Count == 0)
             {
                 if (_undo != null) _undo = null;
+                if (fresh && boundary.Type == LayoutKeyType.Space && _history.Count > 0 && _history[^1].HeldFor is KeyboardLanguage heldTarget
+                    && _history[^1].SeparatorPortable)
+                {
+                    // "kalhm;era! ": a Space after it, so not a password after all.
+                    Word held = _history[^1];
+                    _history.RemoveAt(_history.Count - 1);
+                    held.HeldFor = null;
+                    return Convert(held, heldTarget, boundary, " ", portable, lineEnds, trailing: held.Separator);
+                }
                 if (lineEnds || separator.Length == 0) ClearHistory();
                 else if (_history.Count > 0)
                 {
@@ -206,10 +221,11 @@ namespace GreekFlow.Core.Layouts
             List<PhysicalKey> keys = new List<PhysicalKey>(_keys);
             KeyboardLanguage typedIn = _wordLanguage;
             // E-mail addresses, web addresses, file names: "name@mail.com", "site.gr/page" are left as typed.
-            // A lone word ended by Enter or Tab in a box nothing else was typed in: perhaps a password, left alone.
-            bool maybePassword = _freshField && boundary.Type is LayoutKeyType.Enter or LayoutKeyType.Tab;
-            if (boundary.Type == LayoutKeyType.Tab) _freshField = true;            // on to the next box
-            else if (boundary.Type != LayoutKeyType.Enter) _freshField = false;
+            // Words ended by Enter or Tab before any Space in the box: perhaps a password, left alone.
+            bool maybePassword = fresh && boundary.Type is LayoutKeyType.Enter or LayoutKeyType.Tab;
+            // Ended by a symbol before any Space ("kalhm;era!2"): perhaps the start of a password. It waits, and is
+            // fixed along with the next word once a Space shows this is text ("kal;hspera, ti k;aneiw").
+            bool maybePasswordStart = fresh && boundary.Type == LayoutKeyType.Key && separator != "'";
             bool keep = _keepWord || inAddress || Address(separator) || maybePassword;
             bool invalid = _wordInvalid;
             _keys.Clear();
@@ -247,6 +263,7 @@ namespace GreekFlow.Core.Layouts
 
             KeyboardLanguage? target = null;
             bool pending = false, undecided = false, clearlyEnglish = false, guessed = false;
+            KeyboardLanguage? heldFor = null;
             if (!keep && !_keptWords.Contains(screen))
             {
                 Judgement judged = Judge(keys);
@@ -289,9 +306,15 @@ namespace GreekFlow.Core.Layouts
                     target = KeyboardLanguage.English;
                 // A word real in both languages that stays as typed can still be fixed along with the next word.
                 if (kind == WordKind.Ambiguous && target == typedIn) pending = true;
+                if (maybePasswordStart && target != null && target != typedIn)
+                {
+                    heldFor = target;
+                    target = null;
+                    pending = true;
+                }
             }
 
-            Word word = new Word { Keys = keys, Language = typedIn, TypedIn = typedIn, Screen = screen, Pending = pending, Undecided = undecided };
+            Word word = new Word { Keys = keys, Language = typedIn, TypedIn = typedIn, Screen = screen, Pending = pending, Undecided = undecided, HeldFor = heldFor };
 
             // "An apple a": a second plain English word after the first settles the word the line started with.
             if (target == KeyboardLanguage.English && typedIn == KeyboardLanguage.English && clearlyEnglish
@@ -314,7 +337,7 @@ namespace GreekFlow.Core.Layouts
         }
 
         /// <summary>Retypes the word, and the undecided words just before it, as the other layout types them.</summary>
-        private LayoutAction Convert(Word word, KeyboardLanguage target, LayoutKeyPress boundary, string separator, bool portable, bool lineEnds, int? accentWaiting = null)
+        private LayoutAction Convert(Word word, KeyboardLanguage target, LayoutKeyPress boundary, string separator, bool portable, bool lineEnds, int? accentWaiting = null, string trailing = "")
         {
             // The undecided words right before it, typed in the same layout and joined by plain separators.
             int first = _history.Count;
@@ -356,8 +379,8 @@ namespace GreekFlow.Core.Layouts
                 return LayoutAction.PassThrough;
             }
             string typedScreen = word.Screen;
-            original.Append(word.Screen);
-            converted.Append(wordText);
+            original.Append(word.Screen).Append(trailing);
+            converted.Append(wordText).Append(trailing);
 
             for (int i = first; i < _history.Count; i++)
             {
@@ -388,7 +411,7 @@ namespace GreekFlow.Core.Layouts
             LayoutAction action = new LayoutAction(true, original.Length + (accentWaiting ?? 0), converted + boundaryText,
                 PressEnter: lineEnds, ReplayKey: replay, SwitchTo: SwitchKeyboard ? target : null, SendKeyFirst: accentWaiting != null);
 
-            AddToHistory(word, boundaryText, portable, lineEnds);
+            AddToHistory(word, trailing + boundaryText, portable, lineEnds);
             if (!lineEnds && !replay)
             {
                 _undo = new Undo

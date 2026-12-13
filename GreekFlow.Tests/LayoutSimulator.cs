@@ -38,6 +38,7 @@ public sealed class LayoutSimulator
             {
                 case ' ': Press(new LayoutKeyPress(LayoutKeyType.Space, Active)); break;
                 case '\n': Press(new LayoutKeyPress(LayoutKeyType.Enter, Active)); break;
+                case '\t': Press(new LayoutKeyPress(LayoutKeyType.Tab, Active)); break;
                 case '\b': Press(new LayoutKeyPress(LayoutKeyType.Backspace, Active)); break;
                 default:
                     PhysicalKey[]? keys = KeysFor(c, meant) ?? throw new ArgumentException($"Can't type '{c}' on the {meant} keyboard.");
