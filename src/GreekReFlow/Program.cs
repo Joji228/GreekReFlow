@@ -807,15 +807,17 @@ namespace GreekFlow
             }
 
             // Chrome's and Edge's address bar show a guess after the caret ("ti" + "tanic.com"), selected. The first
-            // Backspace would only remove that guess and leave a letter of the word ("tτι"). Delete removes the guess
-            // first; with no guess the caret is at the end, so it removes nothing.
-            if (charsToErase > 0 && TypingInBrowserBar())
+            // Backspace would only remove that guess and leave a letter of the word ("tτι"). A Space typed first takes
+            // the guess's place (addresses have no spaces, so no new guess comes), and one more Backspace erases it.
+            // In a web page or any other box it is typed and erased, and the text after the caret stays.
+            bool clearGuess = charsToErase > 0 && InChromiumWindow();
+            if (clearGuess)
             {
-                inputs.Add(CreateKeyInput(0x2E, false, extended: true));
-                inputs.Add(CreateKeyInput(0x2E, true, extended: true));
+                inputs.Add(CreateKeyInput(0x20, false));
+                inputs.Add(CreateKeyInput(0x20, true));
             }
 
-            for (int i = 0; i < charsToErase; i++)
+            for (int i = 0; i < charsToErase + (clearGuess ? 1 : 0); i++)
             {
                 inputs.Add(CreateKeyInput(0x08, false));
                 inputs.Add(CreateKeyInput(0x08, true));
@@ -855,26 +857,16 @@ namespace GreekFlow
         }
 
         /// <summary>
-        /// True when the keys go to a Chromium browser's own bar (Chrome, Edge, Brave… address bar or find bar), not to a
-        /// web page: a page has its own Chrome_RenderWidgetHostHWND window inside the browser window, and gets the keys there.
+        /// True in Chrome, Edge, Brave and other Chromium browsers (and apps built on them): their windows are all
+        /// Chrome_WidgetWin_1, the address bar and the web page alike.
         /// </summary>
-        private static bool TypingInBrowserBar()
+        private static bool InChromiumWindow()
         {
-            try
-            {
-                GUITHREADINFO info = new GUITHREADINFO { cbSize = Marshal.SizeOf<GUITHREADINFO>() };
-                uint thread = GetWindowThreadProcessId(GetForegroundWindow(), out _);
-                if (thread == 0 || !GetGUIThreadInfo(thread, ref info) || info.hwndFocus == IntPtr.Zero) return false;
-                StringBuilder className = new StringBuilder(32);
-                return GetClassName(info.hwndFocus, className, className.Capacity) > 0 && className.ToString() == "Chrome_WidgetWin_1";
-            }
-            catch
-            {
-                return false;
-            }
+            StringBuilder className = new StringBuilder(32);
+            return GetClassName(GetForegroundWindow(), className, className.Capacity) > 0 && className.ToString() == "Chrome_WidgetWin_1";
         }
 
-        private static INPUT CreateKeyInput(ushort vk, bool keyUp, bool extended = false)
+        private static INPUT CreateKeyInput(ushort vk, bool keyUp)
         {
             return new INPUT
             {
@@ -885,7 +877,7 @@ namespace GreekFlow
                     {
                         wVk = vk,
                         wScan = 0,
-                        dwFlags = (keyUp ? 0x0002u : 0x0000u) | (extended ? 0x0001u : 0x0000u),
+                        dwFlags = keyUp ? 0x0002u : 0x0000u,
                         time = 0,
                         dwExtraInfo = InjectedMarker
                     }
@@ -1041,19 +1033,6 @@ namespace GreekFlow
         // Unicode: the buffer holds two-byte characters (see LayoutKeyboard.ToUnicodeEx).
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         private static extern int GetClassName(IntPtr window, StringBuilder className, int maxCount);
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct GUITHREADINFO
-        {
-            public int cbSize;
-            public uint flags;
-            public IntPtr hwndActive, hwndFocus, hwndCapture, hwndMenuOwner, hwndMoveSize, hwndCaret;
-            public int caretLeft, caretTop, caretRight, caretBottom;
-        }
-
-        [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool GetGUIThreadInfo(uint threadId, ref GUITHREADINFO info);
 
         private static bool IsTargetKeyboardLayoutActive()
         {
