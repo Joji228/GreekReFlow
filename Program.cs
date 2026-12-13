@@ -91,8 +91,9 @@ namespace GreekFlow
 
             if (TrayManager.IsFirstRun())
             {
-                bool startWithWindows = InfoDialog.Show(HelpContent.GettingStarted(firstRun: true), _trayManager.AppIcon);
-                _trayManager.SetStartup(startWithWindows);
+                // Off unless chosen: GreekFlow is a portable exe and may be running from Downloads or a USB stick.
+                if (InfoDialog.Show(HelpContent.Help(welcome: true), _trayManager.AppIcon, checkBoxDefault: false))
+                    _trayManager.SetStartup(true);
                 TrayManager.MarkFirstRunDone();
             }
 
@@ -390,58 +391,60 @@ namespace GreekFlow
                 }
             };
         }
+        private static readonly byte[]?[] _toggleSounds = new byte[]?[2];
+
+        /// <summary>A short two-note chime: rising for on, falling for off. Each is built once.</summary>
         private static void PlayToggleSound(bool turnedOn)
         {
             Task.Run(() =>
             {
                 try
                 {
-                    int sampleRate = 44100;
-                    int firstMs = 100;
-                    int secondMs = 120;
-                    int samples1 = sampleRate * firstMs / 1000;
-                    int samples2 = sampleRate * secondMs / 1000;
-                    int totalSamples = samples1 + samples2;
-
-                    using MemoryStream ms = new MemoryStream();
-                    using BinaryWriter writer = new BinaryWriter(ms);
-
-                    writer.Write(Encoding.ASCII.GetBytes("RIFF"));
-                    writer.Write(36 + totalSamples * 2);
-                    writer.Write(Encoding.ASCII.GetBytes("WAVE"));
-                    writer.Write(Encoding.ASCII.GetBytes("fmt "));
-                    writer.Write(16);
-                    writer.Write((short)1); // PCM
-                    writer.Write((short)1); // Mono
-                    writer.Write(sampleRate);
-                    writer.Write(sampleRate * 2);
-                    writer.Write((short)2);
-                    writer.Write((short)16);
-                    writer.Write(Encoding.ASCII.GetBytes("data"));
-                    writer.Write(totalSamples * 2);
-
-                    double freq1 = turnedOn ? 600.0 : 900.0;
-                    double freq2 = turnedOn ? 900.0 : 500.0;
-
-                    for (int i = 0; i < totalSamples; i++)
-                    {
-                        double t = (double)i / sampleRate;
-                        bool isFirst = i < samples1;
-                        double freq = isFirst ? freq1 : freq2;
-                        int localIndex = isFirst ? i : (i - samples1);
-                        int localTotal = isFirst ? samples1 : samples2;
-
-                        double envelope = 1.0 - ((double)localIndex / localTotal);
-                        short sample = (short)(Math.Sin(2 * Math.PI * freq * t) * 14000 * envelope);
-                        writer.Write(sample);
-                    }
-
-                    ms.Position = 0;
+                    byte[] wav = _toggleSounds[turnedOn ? 1 : 0] ??= BuildChime(turnedOn ? 600.0 : 900.0, turnedOn ? 900.0 : 500.0);
+                    using MemoryStream ms = new MemoryStream(wav, writable: false);
                     using System.Media.SoundPlayer player = new System.Media.SoundPlayer(ms);
                     player.PlaySync();
                 }
                 catch { /* Αγνοούμε αν δεν υπάρχει συσκευή ήχου */ }
             });
+        }
+
+        private static byte[] BuildChime(double freq1, double freq2)
+        {
+            const int sampleRate = 44100;
+            int samples1 = sampleRate * 100 / 1000;
+            int samples2 = sampleRate * 120 / 1000;
+            int totalSamples = samples1 + samples2;
+
+            using MemoryStream ms = new MemoryStream();
+            using BinaryWriter writer = new BinaryWriter(ms);
+            writer.Write(Encoding.ASCII.GetBytes("RIFF"));
+            writer.Write(36 + totalSamples * 2);
+            writer.Write(Encoding.ASCII.GetBytes("WAVE"));
+            writer.Write(Encoding.ASCII.GetBytes("fmt "));
+            writer.Write(16);
+            writer.Write((short)1); // PCM
+            writer.Write((short)1); // Mono
+            writer.Write(sampleRate);
+            writer.Write(sampleRate * 2);
+            writer.Write((short)2);
+            writer.Write((short)16);
+            writer.Write(Encoding.ASCII.GetBytes("data"));
+            writer.Write(totalSamples * 2);
+
+            for (int i = 0; i < totalSamples; i++)
+            {
+                double t = (double)i / sampleRate;
+                bool isFirst = i < samples1;
+                double freq = isFirst ? freq1 : freq2;
+                int localIndex = isFirst ? i : i - samples1;
+                int localTotal = isFirst ? samples1 : samples2;
+                double envelope = 1.0 - (double)localIndex / localTotal;
+                writer.Write((short)(Math.Sin(2 * Math.PI * freq * t) * 14000 * envelope));
+            }
+
+            writer.Flush();
+            return ms.ToArray();
         }
 
         #region Win32 API Imports & Structs

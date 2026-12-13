@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 240" width="820" height="240" role="img" aria-label="Greeklish typed on the left turns into Greek: Kalimera ti kaneis becomes Καλημέρα τι κάνεις">
+  <defs>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0E1A3A"/>
+      <stop offset="1" stop-color="#0A1024"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy="0" r=".8">
+      <stop offset="0" stop-color="#3D8BFF" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#3D8BFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <style>
+    text { text-anchor: middle; font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Inter, Roboto, "Noto Sans", sans-serif; }
+    .typed { font-family: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace; font-size: 26px; fill: #8EA3C8; }
+    .greek { font-size: 46px; font-weight: 600; fill: #FFFFFF; animation: 12.0s linear infinite both late; opacity: 0; }
+    .ex { animation: 12.0s linear infinite both show; opacity: 0; }
+    @keyframes show { 0% { opacity: 0 } 1.50% { opacity: 1 } 22.50% { opacity: 1 } 25.00%, 100% { opacity: 0 } }
+    @keyframes late { 0%, 7.50% { opacity: 0; transform: translateY(8px) } 10.00% { opacity: 1; transform: none } 100% { opacity: 1 } }
+    @media (prefers-reduced-motion: reduce) { .ex, .greek { animation: none; } .ex:first-of-type, .ex:first-of-type .greek { opacity: 1; } }
+  </style>
+  <rect width="820" height="240" rx="20" fill="url(#card)"/>
+  <rect width="820" height="240" rx="20" fill="url(#glow)"/>
+  <rect x=".5" y=".5" width="819" height="239" rx="19.5" fill="none" stroke="#FFFFFF" stroke-opacity=".08"/>
+  <text x="410" y="124" font-size="18" fill="#3D8BFF" opacity=".9">↓</text>
+  <g class="ex" style="animation-delay:0.0s">
+    <text class="typed" x="410" y="90">Kalimera ti kaneis</text>
+    <text class="greek" x="410" y="172" style="animation-delay:0.0s">Καλημέρα τι κάνεις</text>
+  </g>
+  <g class="ex" style="animation-delay:3.0s">
+    <text class="typed" x="410" y="90">8elw na se dw avrio</text>
+    <text class="greek" x="410" y="172" style="animation-delay:3.0s">θέλω να σε δω αύριο</text>
+  </g>
+  <g class="ex" style="animation-delay:6.0s">
+    <text class="typed" x="410" y="90">ta leme sto meeting</text>
+    <text class="greek" x="410" y="172" style="animation-delay:6.0s">τα λέμε στο meeting</text>
+  </g>
+  <g class="ex" style="animation-delay:9.0s">
+    <text class="typed" x="410" y="90">Kalinyxta Maria</text>
+    <text class="greek" x="410" y="172" style="animation-delay:9.0s">Καληνύχτα Μαρία</text>
+  </g>
+</svg>

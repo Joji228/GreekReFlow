@@ -79,8 +79,7 @@ namespace GreekFlow
             ToolStripMenuItem excludedAppsMenuItem = new ToolStripMenuItem("Apps where it's off…", null,
                 (s, e) => OpenUserList(excludedAppsPath, UserListFile.ExcludedAppsHeader));
 
-            ToolStripMenuItem helpMenuItem = new ToolStripMenuItem("How to use", null, (s, e) => InfoDialog.Show(HelpContent.GettingStarted(), appIcon));
-            ToolStripMenuItem aboutMenuItem = new ToolStripMenuItem("About", null, (s, e) => InfoDialog.Show(HelpContent.About(), appIcon));
+            ToolStripMenuItem helpMenuItem = new ToolStripMenuItem("Help", null, (s, e) => InfoDialog.Show(HelpContent.Help(), appIcon));
             ToolStripMenuItem exitMenuItem = new ToolStripMenuItem("Exit", null, (s, e) => Application.Exit());
 
             contextMenu.Items.Add(_toggleMenuItem);
@@ -91,7 +90,6 @@ namespace GreekFlow
             contextMenu.Items.Add(excludedAppsMenuItem);
             contextMenu.Items.Add(new ToolStripSeparator());
             contextMenu.Items.Add(helpMenuItem);
-            contextMenu.Items.Add(aboutMenuItem);
             contextMenu.Items.Add(exitMenuItem);
 
             foreach (ToolStripItem item in contextMenu.Items)
