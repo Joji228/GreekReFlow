@@ -158,6 +158,20 @@ namespace GreekFlow
             // The answer comes up in front of this window, which stays open.
             right.Controls.Add(Links(Scale(new Padding(24, 2, 0, 0)), ("Check now", _tray.CheckForUpdates)));
 
+            // Light, Dark or like Windows: in a panel of their own, so they don't group with the mode options.
+            Label look = Label("Look", _body, Theme.Text);
+            look.Margin = Scale(new Padding(0, 10, 0, 0));
+            right.Controls.Add(look);
+            FlowLayoutPanel looks = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Scale(new Padding(0, 2, 0, 0)) };
+            Appearance current = Settings.Appearance;
+            foreach ((Appearance appearance, string text) in new[] { (Appearance.Light, "Light"), (Appearance.Dark, "Dark"), (Appearance.LikeWindows, "Like Windows") })
+            {
+                RadioButton option = new ThemedRadioButton { Text = text, AutoSize = true, ForeColor = Theme.Text, Checked = appearance == current, Margin = Scale(new Padding(0, 0, 14, 0)) };
+                option.CheckedChanged += (s, e) => { if (option.Checked && !_loading) ChangeAppearance(appearance); };
+                looks.Controls.Add(option);
+            }
+            right.Controls.Add(looks);
+
             Heading(right, "YOUR LISTS", first: false);
             Label listsNote = Label("Plain text files, one entry per line. Changes apply as soon as you save.", _small, Theme.MutedText);
             listsNote.Margin = Scale(new Padding(0, 6, 0, 0));
@@ -289,6 +303,19 @@ namespace GreekFlow
             };
             link.LinkClicked += (s, e) => onClick();
             return link;
+        }
+
+        /// <summary>New colors: open the window again in its place, built in them.</summary>
+        private void ChangeAppearance(Appearance appearance)
+        {
+            Settings.Appearance = appearance;
+            Theme.Refresh();
+            BeginInvoke(() =>
+            {
+                Point at = Location;
+                Close();
+                _tray.ShowSettingsWindow(at);
+            });
         }
 
         /// <summary>Loading the other mode's word lists takes a moment: grey the settings out and say so meanwhile.</summary>

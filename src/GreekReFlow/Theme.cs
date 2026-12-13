@@ -11,13 +11,23 @@ using Microsoft.Win32;
 
 namespace GreekFlow
 {
-    /// <summary>Colors that follow the Windows light/dark app setting, shared by the menu, the status pill and the dialogs.</summary>
+    /// <summary>
+    /// Light or dark colors, shared by the menu, the status pill and the dialogs: as picked in the settings window
+    /// (light by default), or following the Windows light/dark app setting.
+    /// </summary>
     internal static class Theme
     {
         public static bool IsDark { get; private set; } = ReadIsDark();
 
-        /// <summary>Re-reads the Windows setting; call before showing something.</summary>
+        /// <summary>Re-reads the setting; call before showing something.</summary>
         public static void Refresh() => IsDark = ReadIsDark();
+
+        private static bool ReadIsDark() => Settings.Appearance switch
+        {
+            Appearance.Dark => true,
+            Appearance.LikeWindows => WindowsIsDark(),
+            _ => false,
+        };
 
         public static Color Background => IsDark ? Color.FromArgb(44, 44, 44) : Color.FromArgb(249, 249, 249);
         public static Color Surface => IsDark ? Color.FromArgb(32, 32, 32) : Color.White;
@@ -31,7 +41,7 @@ namespace GreekFlow
         public static readonly Color Accent = Color.FromArgb(0, 152, 230);
         public static Color Off => IsDark ? Color.FromArgb(120, 120, 120) : Color.FromArgb(150, 150, 150);
 
-        private static bool ReadIsDark()
+        private static bool WindowsIsDark()
         {
             try
             {

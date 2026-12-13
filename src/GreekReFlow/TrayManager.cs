@@ -217,7 +217,8 @@ namespace GreekFlow
         }
 
         /// <summary>Opens the settings window, or brings it forward if it's already open.</summary>
-        public void ShowSettingsWindow()
+        /// <param name="at">Where to put it (when it reopens in new colors); centered otherwise.</param>
+        public void ShowSettingsWindow(Point? at = null)
         {
             if (_settingsWindow is { IsDisposed: false } open)
             {
@@ -226,7 +227,13 @@ namespace GreekFlow
                 return;
             }
             _settingsWindow = new SettingsWindow(this);
-            _settingsWindow.FormClosed += (s, e) => _settingsWindow = null;
+            if (at is Point location)
+            {
+                _settingsWindow.StartPosition = FormStartPosition.Manual;
+                _settingsWindow.Location = location;
+            }
+            SettingsWindow opened = _settingsWindow;
+            _settingsWindow.FormClosed += (s, e) => { if (_settingsWindow == opened) _settingsWindow = null; };
             _settingsWindow.Show();
             _settingsWindow.Activate();
         }

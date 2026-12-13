@@ -17,6 +17,15 @@ namespace GreekFlow
         KeyboardFix,
     }
 
+    /// <summary>The colors of the windows, the tray menu and the on/off pill.</summary>
+    internal enum Appearance
+    {
+        Light,
+        Dark,
+        /// <summary>Light or dark, as Windows is set for apps.</summary>
+        LikeWindows,
+    }
+
     /// <summary>The user's choices, kept under HKEY_CURRENT_USER\Software\GreekReFlow.</summary>
     internal static class Settings
     {
@@ -26,6 +35,13 @@ namespace GreekFlow
         {
             get => ReadText("Mode") == "KeyboardFix" ? Mode.KeyboardFix : Mode.Greeklish;
             set => WriteText("Mode", value.ToString());
+        }
+
+        /// <summary>Light unless the user picks Dark or "Like Windows" in the settings window.</summary>
+        public static Appearance Appearance
+        {
+            get => Enum.TryParse(ReadText("Appearance"), out Appearance value) && Enum.IsDefined(value) ? value : Appearance.Light;
+            set => WriteText("Appearance", value.ToString());
         }
 
         /// <summary>Keyboard fix: after fixing a word, switch the keyboard to its language.</summary>
