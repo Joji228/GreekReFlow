@@ -21,50 +21,74 @@ namespace GreekFlow
         public const string COPYRIGHT_NOTICE = "GreekFlow v1.0.1 - Copyright © 2026 Efstathios Tsasakos.\nLicensed Under GPLv3.";
 
         private const int WH_KEYBOARD_LL = 13;
+        private const int WH_MOUSE_LL = 14;
         private const int WM_KEYDOWN = 0x0100;
+        private const int WM_LBUTTONDOWN = 0x0201;
+        private const int WM_RBUTTONDOWN = 0x0204;
+        private const int WM_MBUTTONDOWN = 0x0207;
+
+        // Marks the key events GreekFlow sends itself, so the hook can ignore them.
+        private static readonly IntPtr InjectedMarker = new IntPtr(0x47464C57); // "GFLW"
 
         private static LowLevelKeyboardProc _proc = HookCallback;
+        private static LowLevelMouseProc _mouseProc = MouseHookCallback;
         private static IntPtr _hookID = IntPtr.Zero;
+        private static IntPtr _mouseHookID = IntPtr.Zero;
 
         private static bool _isEnabled = true;
-        private static bool _isInjecting = false;
-        private static StringBuilder _currentWord = new StringBuilder();
+        private static KeystrokeProcessor? _processor;
+        private static IntPtr _lastForegroundWindow = IntPtr.Zero;
 
         private static StatusOverlay? _overlay;
         private static TrayManager? _trayManager;
 
         private static GreeklishConverter? _converter;
 
+        public const string GETTING_STARTED_TEXT =
+            "GreekFlow is now running in your system tray (bottom-right).\n\n" +
+            "QUICK START:\n" +
+            "1. Set your Windows keyboard to English (US, UK…) and type Greeklish as usual.\n" +
+            "2. Press Space, Enter, or punctuation to convert words into accented Greek.\n" +
+            "3. Wrong word? Press Backspace right after it to get back what you typed.\n" +
+            "4. Common English terms (e.g., email, meeting, Google) are automatically preserved.\n" +
+            "5. Capitalize proper names (e.g., Maria, Stathi) for accurate accent placement.\n\n" +
+            "CONTROLS:\n" +
+            "• Shift + Space : Toggle ON / OFF\n" +
+            "• Alt + Shift : Switch to Greek (auto-pauses GreekFlow)\n" +
+            "• Tray Icon (Right-click) : Getting Started, Exit\n\n" +
+            "No user data is logged or transmitted. Hopefully, it will have been worth the weight.";
+
         [STAThread]
         static void Main()
         {
+            // Two copies would both convert every word.
+            using Mutex singleInstance = new Mutex(true, @"Local\GreekFlow.SingleInstance", out bool isFirstInstance);
+            if (!isFirstInstance)
+            {
+                MessageBox.Show("GreekFlow is already running. Look for its icon in the system tray.", "GreekFlow");
+                return;
+            }
+
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
             LoadConverter();
 
             _overlay = new StatusOverlay();
-            _trayManager = new TrayManager(_isEnabled, COPYRIGHT_NOTICE);
+            _trayManager = new TrayManager(_isEnabled, COPYRIGHT_NOTICE, GETTING_STARTED_TEXT);
             _trayManager.OnToggleRequested += ToggleAppState;
 
             _hookID = SetHook(_proc);
+            _mouseHookID = SetMouseHook(_mouseProc);
 
             PlayToggleSound(_isEnabled);
             _overlay.ShowStatus(_isEnabled);
-            string gettingStartedText =
-            "GreekFlow is now running in your system tray (bottom-right).\n\n" +
-            "QUICK START:\n" +
-            "1. Set your Windows keyboard to English (US) and type Greeklish as usual.\n" +
-            "2. Press Space, Enter, or punctuation to convert words into accented Greek.\n" +
-            "3. Common English terms (e.g., email, meeting, Google) are automatically preserved.\n" +
-            "4. Capitalize proper names (e.g., Maria, Stathi) for accurate accent placement.\n\n" +
-            "CONTROLS:\n" +
-            "• Shift + Space : Toggle ON / OFF\n" +
-            "• Alt + Shift : Switch to Greek (auto-pauses GreekFlow)\n" +
-            "• Tray Icon (Right-click) : Exit\n\n" +
-            "No user data is logged or transmitted. Hopefully, it will have been worth the weight.";
 
-            TrayManager.ShowCustomDialog("Getting Started", gettingStartedText);
+            if (TrayManager.IsFirstRun())
+            {
+                TrayManager.ShowCustomDialog("Getting Started", GETTING_STARTED_TEXT);
+                TrayManager.MarkFirstRunDone();
+            }
 
             GC.Collect();
             GC.WaitForPendingFinalizers();
@@ -73,24 +97,15 @@ namespace GreekFlow
             Application.Run();
 
             UnhookWindowsHookEx(_hookID);
+            UnhookWindowsHookEx(_mouseHookID);
             _trayManager.Dispose();
         }
-        private static void WriteDiagnosticLog(string message)
-        {
-            try
-            {
-                string logPath = Path.Combine(AppContext.BaseDirectory, "greekflow.log");
-                File.WriteAllText(logPath, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message}{Environment.NewLine}");
-            }
-            catch { /* Αγνοούμε αν ο φάκελος είναι read-only */ }
-        }
-
-
         private static void LoadConverter()
         {
             try
             {
                 _converter = GreeklishConverter.LoadEmbedded();
+                _processor = new KeystrokeProcessor(Convert);
             }
             catch (Exception ex)
             {
@@ -110,7 +125,7 @@ namespace GreekFlow
         private static void ToggleAppState()
         {
             _isEnabled = !_isEnabled;
-            _currentWord.Clear();
+            _processor?.Reset();
             PlayToggleSound(_isEnabled);
             _overlay?.ShowStatus(_isEnabled);
             _trayManager?.UpdateStatus(_isEnabled);
@@ -118,113 +133,151 @@ namespace GreekFlow
 
         private static IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
         {
-            if (nCode >= 0 && wParam == (IntPtr)WM_KEYDOWN && !_isInjecting)
+            if (nCode >= 0 && wParam == (IntPtr)WM_KEYDOWN)
             {
-                int vkCode = Marshal.ReadInt32(lParam);
-                Keys key = (Keys)vkCode;
+                KBDLLHOOKSTRUCT info = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
+                if (info.dwExtraInfo == InjectedMarker)
+                    return CallNextHookEx(_hookID, nCode, wParam, lParam);
 
-                bool shiftPressed = ((GetKeyState((int)Keys.LShiftKey) & 0x8000) != 0) ||
-                                    ((GetKeyState((int)Keys.RShiftKey) & 0x8000) != 0);
-                bool capsLockOn = Control.IsKeyLocked(Keys.CapsLock);
-                bool isUpperCase = shiftPressed ^ capsLockOn;
+                Keys key = (Keys)info.vkCode;
 
-                if (shiftPressed && key == Keys.Space)
+                // GetKeyState is not reliable inside a low-level hook; GetAsyncKeyState is.
+                bool shiftPressed = IsKeyDown(Keys.ShiftKey);
+                bool shortcutModifier = IsKeyDown(Keys.ControlKey) || IsKeyDown(Keys.Menu) || IsKeyDown(Keys.LWin) || IsKeyDown(Keys.RWin);
+
+                if (shiftPressed && !shortcutModifier && key == Keys.Space)
                 {
                     ToggleAppState();
                     return (IntPtr)1;
                 }
 
-                if (!_isEnabled || !IsTargetKeyboardLayoutActive())
+                if (_processor == null || !_isEnabled || !IsTargetKeyboardLayoutActive())
                 {
-                    _currentWord.Clear();
+                    _processor?.Reset();
                     return CallNextHookEx(_hookID, nCode, wParam, lParam);
                 }
 
-                bool isSpaceOrEnter = (key == Keys.Space || key == Keys.Enter);
-                bool isPunctuation = (key == Keys.OemPeriod || key == Keys.Oemcomma || key == Keys.Oem1 || key == Keys.OemQuestion ||
-                                     (shiftPressed && (key == Keys.D1 || key == Keys.Oem1 || key == Keys.OemQuestion)));
+                // Typing in another window: the word so far belongs to the previous one.
+                IntPtr foreground = GetForegroundWindow();
+                if (foreground != _lastForegroundWindow)
+                {
+                    _lastForegroundWindow = foreground;
+                    _processor.Reset();
+                }
 
-                if (isSpaceOrEnter || isPunctuation)
-                {
-                    if (_currentWord.Length > 0)
-                    {
-                        string typed = _currentWord.ToString();
-                        _currentWord.Clear();
+                KeyPress press = ToKeyPress(key, shiftPressed, shortcutModifier);
+                KeyAction action = _processor.Process(press);
 
-                        if (TryProcessAndReplace(typed, key == Keys.Enter, isPunctuation))
-                        {
-                            if (isSpaceOrEnter)
-                                return (IntPtr)1;
-                        }
-                    }
-                }
-                else if (key == Keys.Back && _currentWord.Length > 0)
+                if (action.Swallow)
                 {
-                    _currentWord.Length--;
-                }
-                else if ((key >= Keys.A && key <= Keys.Z) || (key >= Keys.D0 && key <= Keys.D9 && !shiftPressed))
-                {
-                    char c = (char)vkCode;
-                    _currentWord.Append(isUpperCase ? char.ToUpper(c) : char.ToLower(c));
-                }
-                else if (key != Keys.LShiftKey && key != Keys.RShiftKey && key != Keys.ShiftKey && key != Keys.Capital)
-                {
-                    _currentWord.Clear();
+                    if (SendReplacement(action.Backspaces, action.Text, action.PressEnter))
+                        return (IntPtr)1;
+
+                    // Nothing could be sent (e.g. into an app running as administrator):
+                    // let the key through unchanged rather than lose it.
+                    _processor.Reset();
                 }
             }
 
             return CallNextHookEx(_hookID, nCode, wParam, lParam);
         }
 
-
-        private static bool TryProcessAndReplace(string word, bool isEnter, bool isPunctuation = false)
+        /// <summary>Clicking can move the caret, so the word typed so far no longer ends at the caret.</summary>
+        private static IntPtr MouseHookCallback(int nCode, IntPtr wParam, IntPtr lParam)
         {
-            Conversion? conversion = _converter?.Convert(word);
-            if (conversion is null) return false;
-
-            if (conversion.Value.Source == ConversionSource.Transliteration)
-                Debug.WriteLine($"[GREEKFLOW DEBUG] Λέξη: '{word}' -> Αποτέλεσμα: '{conversion.Value.Text}' (Από fallback)");
-
-            InstantReplace(word.Length, conversion.Value.Text, isEnter, isPunctuation);
-            return true;
+            if (nCode >= 0 && (wParam == (IntPtr)WM_LBUTTONDOWN || wParam == (IntPtr)WM_RBUTTONDOWN || wParam == (IntPtr)WM_MBUTTONDOWN))
+                _processor?.Reset();
+            return CallNextHookEx(_mouseHookID, nCode, wParam, lParam);
         }
 
-        private static void InstantReplace(int charsToErase, string replacement, bool appendEnter, bool isPunctuation = false)
+        private static bool IsKeyDown(Keys key) => (GetAsyncKeyState(key) & 0x8000) != 0;
+
+        /// <summary>Translates a virtual key (English keyboard layout) into what the processor needs.</summary>
+        private static KeyPress ToKeyPress(Keys key, bool shiftPressed, bool shortcutModifier)
         {
-            _isInjecting = true;
+            if (key is Keys.ShiftKey or Keys.LShiftKey or Keys.RShiftKey or Keys.Capital
+                    or Keys.ControlKey or Keys.LControlKey or Keys.RControlKey
+                    or Keys.Menu or Keys.LMenu or Keys.RMenu or Keys.LWin or Keys.RWin)
+                return new KeyPress(KeyType.Modifier);
+
+            if (key >= Keys.A && key <= Keys.Z)
+            {
+                bool upperCase = shiftPressed ^ Control.IsKeyLocked(Keys.CapsLock);
+                char c = (char)key;
+                return new KeyPress(KeyType.WordChar, upperCase ? c : char.ToLowerInvariant(c), shortcutModifier);
+            }
+
+            if (key >= Keys.D0 && key <= Keys.D9 && !shiftPressed)
+                return new KeyPress(KeyType.WordChar, (char)key, shortcutModifier);
+
+            char? punctuation = (key, shiftPressed) switch
+            {
+                (Keys.OemPeriod, false) => '.',
+                (Keys.OemPeriod, true) => '>',
+                (Keys.Oemcomma, false) => ',',
+                (Keys.Oemcomma, true) => '<',
+                (Keys.Oem1, false) => ';',
+                (Keys.Oem1, true) => ':',
+                (Keys.OemQuestion, false) => '/',
+                (Keys.OemQuestion, true) => '?',
+                (Keys.D1, true) => '!',
+                _ => null,
+            };
+            if (punctuation != null)
+                return new KeyPress(KeyType.Punctuation, punctuation.Value, shortcutModifier);
+
+            return key switch
+            {
+                Keys.Back => new KeyPress(KeyType.Backspace, '\0', shortcutModifier),
+                Keys.Space => new KeyPress(KeyType.Space, ' ', shortcutModifier),
+                Keys.Enter => new KeyPress(KeyType.Enter, '\0', shortcutModifier),
+                _ => new KeyPress(KeyType.Other, '\0', shortcutModifier),
+            };
+        }
+
+        private static Conversion? Convert(string word)
+        {
+            Conversion? conversion = _converter?.Convert(word);
+            if (conversion?.Source == ConversionSource.Transliteration)
+                Debug.WriteLine($"[GREEKFLOW DEBUG] Λέξη: '{word}' -> Αποτέλεσμα: '{conversion.Value.Text}' (Από fallback)");
+            return conversion;
+        }
+
+        /// <summary>Erases the typed word and types the replacement. Returns false if Windows accepted none of it.</summary>
+        private static bool SendReplacement(int charsToErase, string replacement, bool appendEnter)
+        {
             List<INPUT> inputs = new List<INPUT>();
 
-            try
+            for (int i = 0; i < charsToErase; i++)
             {
-                for (int i = 0; i < charsToErase; i++)
-                {
-                    inputs.Add(CreateKeyInput(0x08, false));
-                    inputs.Add(CreateKeyInput(0x08, true));
-                }
+                inputs.Add(CreateKeyInput(0x08, false));
+                inputs.Add(CreateKeyInput(0x08, true));
+            }
 
-                foreach (char c in replacement)
+            foreach (char c in replacement)
+            {
+                if (c == ' ')
+                {
+                    // A real Space key press works in more applications than a Unicode space.
+                    inputs.Add(CreateKeyInput(0x20, false));
+                    inputs.Add(CreateKeyInput(0x20, true));
+                }
+                else
                 {
                     inputs.Add(CreateUnicodeInput(c, false));
                     inputs.Add(CreateUnicodeInput(c, true));
                 }
-
-                if (appendEnter)
-                {
-                    inputs.Add(CreateKeyInput(0x0D, false));
-                    inputs.Add(CreateKeyInput(0x0D, true));
-                }
-                else if (!isPunctuation)
-                {
-                    inputs.Add(CreateKeyInput(0x20, false));
-                    inputs.Add(CreateKeyInput(0x20, true));
-                }
-
-                SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf(typeof(INPUT)));
             }
-            finally
+
+            if (appendEnter)
             {
-                _isInjecting = false;
+                inputs.Add(CreateKeyInput(0x0D, false));
+                inputs.Add(CreateKeyInput(0x0D, true));
             }
+
+            if (inputs.Count == 0) return true;
+            uint sent = SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf(typeof(INPUT)));
+            return sent > 0;
         }
 
         private static INPUT CreateKeyInput(ushort vk, bool keyUp)
@@ -240,7 +293,7 @@ namespace GreekFlow
                         wScan = 0,
                         dwFlags = keyUp ? 0x0002u : 0x0000u,
                         time = 0,
-                        dwExtraInfo = IntPtr.Zero
+                        dwExtraInfo = InjectedMarker
                     }
                 }
             };
@@ -258,7 +311,7 @@ namespace GreekFlow
                         wScan = c,
                         dwFlags = 0x0004u | (keyUp ? 0x0002u : 0x0000u),
                         time = 0,
-                        dwExtraInfo = IntPtr.Zero
+                        dwExtraInfo = InjectedMarker
                     }
                 }
             };
@@ -319,6 +372,11 @@ namespace GreekFlow
 
         #region Win32 API Imports & Structs
         private delegate IntPtr LowLevelKeyboardProc(int nCode, IntPtr wParam, IntPtr lParam);
+        private delegate IntPtr LowLevelMouseProc(int nCode, IntPtr wParam, IntPtr lParam);
+        [StructLayout(LayoutKind.Sequential)]
+        struct KBDLLHOOKSTRUCT { public uint vkCode; public uint scanCode; public uint flags; public uint time; public IntPtr dwExtraInfo; }
+        [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true, EntryPoint = "SetWindowsHookEx")]
+        private static extern IntPtr SetWindowsHookExMouse(int idHook, LowLevelMouseProc lpfn, IntPtr hMod, uint dwThreadId);
         [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
         private static extern IntPtr SetWindowsHookEx(int idHook, LowLevelKeyboardProc lpfn, IntPtr hMod, uint dwThreadId);
         [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
@@ -355,8 +413,14 @@ namespace GreekFlow
                 return SetWindowsHookEx(WH_KEYBOARD_LL, proc, GetModuleHandle(curModule?.ModuleName ?? ""), 0);
             }
         }
-        [DllImport("user32.dll")]
-        private static extern short GetKeyState(int nVirtKey);
+        private static IntPtr SetMouseHook(LowLevelMouseProc proc)
+        {
+            using (Process curProcess = Process.GetCurrentProcess())
+            using (ProcessModule? curModule = curProcess.MainModule)
+            {
+                return SetWindowsHookExMouse(WH_MOUSE_LL, proc, GetModuleHandle(curModule?.ModuleName ?? ""), 0);
+            }
+        }
         [DllImport("user32.dll")]
         private static extern IntPtr GetForegroundWindow();
 
@@ -373,7 +437,9 @@ namespace GreekFlow
             IntPtr hkl = GetKeyboardLayout(threadId);
             int langId = (int)hkl & 0xFFFF;
 
-            return langId == 0x0409;
+            // Any English layout (US, UK, US-International…): the low 10 bits are the primary language.
+            const int LANG_ENGLISH = 0x09;
+            return (langId & 0x3FF) == LANG_ENGLISH;
         }
 
         #endregion

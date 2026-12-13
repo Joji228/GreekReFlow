@@ -1,0 +1,151 @@
+using System.Text;
+
+// GreekFlow - Real-time Greeklish-to-Greek typing assistant
+// Copyright (C) 2026 Efstathios Tsasakos
+// Licensed under the GNU General Public License v3.0 (GPLv3)
+
+namespace GreekFlow.Core
+{
+    public enum KeyType
+    {
+        /// <summary>A letter or digit that can be part of a word. Set <see cref="KeyPress.Char"/>.</summary>
+        WordChar,
+        Backspace,
+        Space,
+        Enter,
+        /// <summary>Punctuation that ends a word. Set <see cref="KeyPress.Char"/>.</summary>
+        Punctuation,
+        /// <summary>Shift, Caps Lock, or another key that changes nothing on its own.</summary>
+        Modifier,
+        /// <summary>Anything else: arrows, Tab, Delete, function keys…</summary>
+        Other,
+    }
+
+    /// <summary>
+    /// One key press, as the keyboard hook saw it.
+    /// <paramref name="WithShortcutModifier"/> is true while Ctrl, Alt or Windows is held (Ctrl+V, Alt+Tab…).
+    /// </summary>
+    public readonly record struct KeyPress(KeyType Type, char Char = '\0', bool WithShortcutModifier = false);
+
+    /// <summary>
+    /// What the hook should do with a key press.
+    /// If <see cref="Swallow"/> is false, the key goes through to the application unchanged.
+    /// Otherwise the hook blocks it, sends <see cref="Backspaces"/> backspaces, types <see cref="Text"/>,
+    /// and then presses Enter if <see cref="PressEnter"/> is set.
+    /// </summary>
+    public readonly record struct KeyAction(bool Swallow, int Backspaces = 0, string Text = "", bool PressEnter = false)
+    {
+        public static readonly KeyAction PassThrough = new KeyAction(false);
+    }
+
+    /// <summary>
+    /// Tracks the word being typed and decides when to replace it. Contains no Windows code,
+    /// so the keyboard behaviour is unit-tested; Program.cs only translates key codes and sends input.
+    /// </summary>
+    /// <remarks>
+    /// Pressing Backspace straight after a conversion undoes it: the Greek word is replaced with
+    /// what was typed, and that word is left alone when it is finished again.
+    /// </remarks>
+    public sealed class KeystrokeProcessor
+    {
+        private readonly Func<string, Conversion?> _convert;
+        private readonly StringBuilder _word = new StringBuilder();
+
+        // The last replacement, while Backspace can still undo it.
+        private (string Typed, string Output, string Boundary)? _undo;
+
+        // The word was restored by an undo and not edited since: don't convert it again when it is finished.
+        private bool _keepCurrentWord;
+
+        public KeystrokeProcessor(GreeklishConverter converter) : this(converter.Convert) { }
+
+        public KeystrokeProcessor(Func<string, Conversion?> convert)
+        {
+            _convert = convert;
+        }
+
+        /// <summary>The word typed so far (for diagnostics and tests).</summary>
+        public string CurrentWord => _word.ToString();
+
+        /// <summary>
+        /// Forget the current word: call when the caret may have moved without a key press
+        /// (mouse click, focus change) or when GreekFlow is switched off.
+        /// </summary>
+        public void Reset()
+        {
+            _word.Clear();
+            _undo = null;
+            _keepCurrentWord = false;
+        }
+
+        public KeyAction Process(KeyPress key)
+        {
+            if (key.Type == KeyType.Modifier) return KeyAction.PassThrough;
+
+            // Shortcuts (Ctrl+V, Ctrl+A, Alt+Tab…) can change the text or move the caret.
+            if (key.WithShortcutModifier)
+            {
+                Reset();
+                return KeyAction.PassThrough;
+            }
+
+            switch (key.Type)
+            {
+                case KeyType.WordChar:
+                    _undo = null;
+                    _keepCurrentWord = false;
+                    _word.Append(key.Char);
+                    return KeyAction.PassThrough;
+
+                case KeyType.Backspace:
+                    return Backspace();
+
+                case KeyType.Space:
+                    return EndWord(" ", pressEnter: false);
+
+                case KeyType.Enter:
+                    return EndWord("", pressEnter: true);
+
+                case KeyType.Punctuation:
+                    return EndWord(key.Char.ToString(), pressEnter: false);
+
+                default:
+                    Reset();
+                    return KeyAction.PassThrough;
+            }
+        }
+
+        private KeyAction Backspace()
+        {
+            if (_undo is var (typed, output, boundary))
+            {
+                // Put back what was typed, without the space or punctuation that ended it.
+                _undo = null;
+                _word.Clear().Append(typed);
+                _keepCurrentWord = true;
+                return new KeyAction(true, output.Length + boundary.Length, typed);
+            }
+
+            _keepCurrentWord = false;
+            if (_word.Length > 0) _word.Length--;
+            return KeyAction.PassThrough;
+        }
+
+        private KeyAction EndWord(string boundary, bool pressEnter)
+        {
+            string typed = _word.ToString();
+            bool keep = _keepCurrentWord;
+            Reset();
+
+            if (typed.Length == 0 || keep) return KeyAction.PassThrough;
+
+            Conversion? conversion = _convert(typed);
+            if (conversion is null) return KeyAction.PassThrough;
+
+            string output = conversion.Value.Text;
+            // After Enter the text may already have been sent (chat apps), so undo only after space or punctuation.
+            if (!pressEnter) _undo = (typed, output, boundary);
+            return new KeyAction(true, typed.Length, output + boundary, pressEnter);
+        }
+    }
+}

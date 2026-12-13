@@ -24,7 +24,7 @@ namespace GreekFlow
 
         public event Action? OnToggleRequested; // Ειδοποίηση του προγράμματος όταν ο χρήστης πατάει On/Off
 
-        public TrayManager(bool initialState, string copyrightText)
+        public TrayManager(bool initialState, string copyrightText, string gettingStartedText)
         {
             iconOn = LoadEmbeddedIcon();
             iconOff = CreateDisabledIcon(iconOn);
@@ -59,6 +59,11 @@ namespace GreekFlow
                 ShowCustomDialog("About GreekFlow", aboutText, iconOn);
             });
 
+            ToolStripMenuItem gettingStartedMenuItem = new ToolStripMenuItem("Getting Started", null, (s, e) =>
+            {
+                ShowCustomDialog("Getting Started", gettingStartedText, iconOn);
+            });
+
             ToolStripMenuItem exitMenuItem = new ToolStripMenuItem("Exit", null, (s, e) =>
             {
                 Application.Exit();
@@ -67,6 +72,7 @@ namespace GreekFlow
             contextMenu.Items.Add(_toggleMenuItem);
             contextMenu.Items.Add(new ToolStripSeparator());
             contextMenu.Items.Add(_startupMenuItem);
+            contextMenu.Items.Add(gettingStartedMenuItem);
             contextMenu.Items.Add(aboutMenuItem);
             contextMenu.Items.Add(new ToolStripSeparator());
             contextMenu.Items.Add(exitMenuItem);
@@ -197,6 +203,33 @@ namespace GreekFlow
 
         [DllImport("user32.dll", CharSet = CharSet.Auto)]
         private static extern bool DestroyIcon(IntPtr handle);
+
+        private const string SETTINGS_REGISTRY_KEY = @"SOFTWARE\GreekFlow";
+        private const string FIRST_RUN_VALUE = "GettingStartedShown";
+
+        /// <summary>True until the Getting Started dialog has been shown once.</summary>
+        public static bool IsFirstRun()
+        {
+            try
+            {
+                using RegistryKey? key = Registry.CurrentUser.OpenSubKey(SETTINGS_REGISTRY_KEY, false);
+                return key?.GetValue(FIRST_RUN_VALUE) == null;
+            }
+            catch
+            {
+                return true;
+            }
+        }
+
+        public static void MarkFirstRunDone()
+        {
+            try
+            {
+                using RegistryKey key = Registry.CurrentUser.CreateSubKey(SETTINGS_REGISTRY_KEY);
+                key.SetValue(FIRST_RUN_VALUE, 1, RegistryValueKind.DWord);
+            }
+            catch { /* Χωρίς πρόσβαση στο registry απλώς θα ξαναεμφανιστεί */ }
+        }
 
         private const string RUN_REGISTRY_KEY = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
         private const string APP_REGISTRY_NAME = "GreekFlow";
