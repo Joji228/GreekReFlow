@@ -195,7 +195,7 @@ namespace GreekFlow
             _updateTimer.Start();
         }
 
-        /// <summary>Help → Check for updates.</summary>
+        /// <summary>About → Check for updates, or Check now in the settings window.</summary>
         private static async void CheckForUpdatesNow()
         {
             UpdateInfo? update;
@@ -319,7 +319,7 @@ namespace GreekFlow
             ApplySettings();
         }
 
-        /// <summary>Settings → the other mode: load its engine and let go of this one's memory.</summary>
+        /// <summary>The settings window → the other mode: load its engine and let go of this one's memory.</summary>
         private static void ChangeMode(Mode mode)
         {
             if (mode == Settings.Mode && (mode == Mode.KeyboardFix ? _layoutFixer != null : _processor != null)) return;
@@ -806,6 +806,15 @@ namespace GreekFlow
                 inputs.Add(CreateKeyInput(firstKey, true));
             }
 
+            // Chrome's and Edge's address bar show a guess after the caret ("ti" + "tanic.com"), selected. The first
+            // Backspace would only remove that guess and leave a letter of the word ("tτι"). Delete removes the guess
+            // first; with no guess the caret is at the end, so it removes nothing.
+            if (charsToErase > 0 && TypingInBrowserBar())
+            {
+                inputs.Add(CreateKeyInput(0x2E, false, extended: true));
+                inputs.Add(CreateKeyInput(0x2E, true, extended: true));
+            }
+
             for (int i = 0; i < charsToErase; i++)
             {
                 inputs.Add(CreateKeyInput(0x08, false));
@@ -845,7 +854,27 @@ namespace GreekFlow
             return sent > 0;
         }
 
-        private static INPUT CreateKeyInput(ushort vk, bool keyUp)
+        /// <summary>
+        /// True when the keys go to a Chromium browser's own bar (Chrome, Edge, Brave… address bar or find bar), not to a
+        /// web page: a page has its own Chrome_RenderWidgetHostHWND window inside the browser window, and gets the keys there.
+        /// </summary>
+        private static bool TypingInBrowserBar()
+        {
+            try
+            {
+                GUITHREADINFO info = new GUITHREADINFO { cbSize = Marshal.SizeOf<GUITHREADINFO>() };
+                uint thread = GetWindowThreadProcessId(GetForegroundWindow(), out _);
+                if (thread == 0 || !GetGUIThreadInfo(thread, ref info) || info.hwndFocus == IntPtr.Zero) return false;
+                StringBuilder className = new StringBuilder(32);
+                return GetClassName(info.hwndFocus, className, className.Capacity) > 0 && className.ToString() == "Chrome_WidgetWin_1";
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static INPUT CreateKeyInput(ushort vk, bool keyUp, bool extended = false)
         {
             return new INPUT
             {
@@ -856,7 +885,7 @@ namespace GreekFlow
                     {
                         wVk = vk,
                         wScan = 0,
-                        dwFlags = keyUp ? 0x0002u : 0x0000u,
+                        dwFlags = (keyUp ? 0x0002u : 0x0000u) | (extended ? 0x0001u : 0x0000u),
                         time = 0,
                         dwExtraInfo = InjectedMarker
                     }
@@ -1012,6 +1041,19 @@ namespace GreekFlow
         // Unicode: the buffer holds two-byte characters (see LayoutKeyboard.ToUnicodeEx).
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         private static extern int GetClassName(IntPtr window, StringBuilder className, int maxCount);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct GUITHREADINFO
+        {
+            public int cbSize;
+            public uint flags;
+            public IntPtr hwndActive, hwndFocus, hwndCapture, hwndMenuOwner, hwndMoveSize, hwndCaret;
+            public int caretLeft, caretTop, caretRight, caretBottom;
+        }
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GetGUIThreadInfo(uint threadId, ref GUITHREADINFO info);
 
         private static bool IsTargetKeyboardLayoutActive()
         {

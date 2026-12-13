@@ -152,6 +152,46 @@ $cases = @(
 # A long, ordinary paragraph for measuring CPU while typing.
 $paragraph = 'kalhm;era sas, sas stelnv thn prosfor;a gia to project kai ua sas enhmer;vsv a;yrio gia to meeting. ' * 3
 
+# --- Chrome: a web page to visit. Its address is typed twice, so the address bar suggests it after "ti" ---
+$chromeExe = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe") |
+    Where-Object { Test-Path $_ } | Select-Object -First 1
+$chrome = $null
+if ($chromeExe) {
+    $web = Join-Path $env:TEMP 'e2e-web'
+    New-Item -ItemType Directory -Force $web | Out-Null
+    # A text box holding "!": a click puts the caret before it, so the fix happens in the middle of text.
+    Set-Content -Encoding utf8 (Join-Path $web 'index.html') '<!DOCTYPE html><meta charset="utf-8"><textarea style="width:90vw;height:70vh;font-size:24px" onmouseup="setTimeout(() => this.setSelectionRange(0, 0))">!</textarea>'
+    $server = Start-Process python -ArgumentList '-m', 'http.server', '8123', '--bind', '127.0.0.1' -WorkingDirectory $web -WindowStyle Hidden -PassThru
+    $chromeData = Join-Path $env:TEMP 'e2e-chrome'
+    Start-Process $chromeExe -ArgumentList "--user-data-dir=$chromeData", '--no-first-run', '--no-default-browser-check', '--disable-search-engine-choice-screen', '--start-maximized', 'about:blank' | Out-Null
+    Start-Sleep -Seconds 6
+    $chrome = (Get-Process chrome | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1).MainWindowHandle
+    foreach ($i in 1..2) {
+        [E2E]::SetForegroundWindow($chrome) | Out-Null
+        [E2E]::Ctrl(0x4C)   # Ctrl+L: the address bar
+        [E2E]::SetLayout($chrome, $EN)
+        [E2E]::Type("tiaxa.localhost:8123/`n")
+        Start-Sleep -Seconds 3
+    }
+    Shot 'chrome-page'
+} else { Say 'Chrome not found: the Chrome checks are skipped' }
+
+# Types into Chrome, then copies what the box holds (Ctrl+A, Ctrl+C) to check it.
+function ChromeCheck($name, $prepare, $keys, $expected) {
+    [E2E]::SetForegroundWindow($chrome) | Out-Null
+    Start-Sleep -Milliseconds 300
+    & $prepare
+    [E2E]::Type($keys)
+    Start-Sleep -Milliseconds 800
+    Set-Clipboard -Value 'nothing copied'
+    [E2E]::Ctrl(0x41); [E2E]::Ctrl(0x43)
+    Start-Sleep -Milliseconds 300
+    $text = (Get-Clipboard -Raw).TrimEnd()
+    $ok = $text -ceq $expected
+    if ($ok) { $script:passed++ } else { $script:failed++ }
+    Say ("{0} {1}: [{2}] -> [{3}] (expected [{4}])" -f ($(if ($ok) { 'PASS' } else { 'FAIL' })), $name, $keys, $text, $expected)
+}
+
 # --- Keyboard fix mode ---
 Set-GreekFlow 'KeyboardFix'
 $gf = Start-GreekFlow
@@ -173,6 +213,23 @@ Check $pad 'Mixed again, for the screenshot' $EN 'Ste;ile moy to report m;exri a
 Shot 'notepad-keyboard-fix'
 Say "PERF keyboard fix: idle: $(IdleCpu $gf 15)"
 Say "PERF keyboard fix: after 15 s idle: $(Memory $gf)"
+
+if ($chrome) {
+    # The address bar shows "ti" + a selected guess ("axa.localhost:8123/"): the fix must not leave the "t" ("tτι").
+    ChromeCheck 'Chrome address bar with a suggestion' {
+        [E2E]::Ctrl(0x4C); [E2E]::SetLayout($chrome, $EN)
+        [E2E]::Type('ti'); Start-Sleep -Milliseconds 800; Shot 'chrome-address-bar-suggestion'
+    } ' ' 'τι'
+    Shot 'chrome-address-bar-fixed'
+    # In a web page nothing changes: the "!" after the caret stays.
+    ChromeCheck 'Chrome web page, in the middle of text' {
+        [E2E]::Tap(0x1B, $false); [E2E]::Tap(0x1B, $false)   # Esc: leave the address bar as it was
+        [E2E]::ClickIn($chrome, 0.4, 0.5); [E2E]::SetLayout($chrome, $EN)
+    } 'ti ' 'τι !'
+    Shot 'chrome-web-page'
+    Get-Process chrome -ErrorAction SilentlyContinue | Stop-Process -Force
+    Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
+}
 Stop-GreekFlow $gf
 
 # --- Greeklish mode, for comparison ---

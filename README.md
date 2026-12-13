@@ -45,7 +45,7 @@ Accents, capitals, the Greek question mark and the 220 and 319 Greek keyboards a
 | <kbd>Backspace</kbd> × 2 | Optional, turn it on under **Settings**: undo a fix and leave that word alone from then on. |
 | <kbd>Shift</kbd>, <kbd>Shift</kbd> | Swap the last word to the other language (keyboard fix) |
 | Click the **α** in the tray | All settings in one window |
-| Right-click the **α** | Quick menu: on/off, keep off in an app, help, exit |
+| Right-click the **α** | Quick menu: on/off, keep off in an app, settings, help, exit |
 
 ## Why it feels right
 

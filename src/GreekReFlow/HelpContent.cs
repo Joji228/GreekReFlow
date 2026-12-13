@@ -34,7 +34,7 @@ namespace GreekFlow
             ("Greeklish on the English keyboard", "Type kalimera, get καλημέρα."),
         };
 
-        /// <summary>Help → How to use, for the mode in use.</summary>
+        /// <summary>How to use, for the mode in use.</summary>
         public static DialogContent Help(Mode mode) => mode == Mode.KeyboardFix
             ? new DialogContent(
                 Title: "How to use GreekReFlow",
@@ -67,7 +67,7 @@ namespace GreekFlow
                 ? shortcuts.Take(1).Append(("Backspace × 2", "Undo a fix and keep the word as typed")).Concat(shortcuts.Skip(1)).ToArray()
                 : shortcuts;
 
-        /// <summary>Help → About GreekReFlow: version, credits and license.</summary>
+        /// <summary>About GreekReFlow: version, credits and license.</summary>
         /// <param name="checkForUpdates">Run by the window's "Check for updates" button, after the window closes.</param>
         public static DialogContent About(Action checkForUpdates) => new DialogContent(
             Title: "GreekReFlow",

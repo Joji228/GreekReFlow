@@ -135,7 +135,7 @@ namespace GreekFlow
             left.Margin = Scale(new Padding(0, 0, 32, 0));
 
             _modeHeading = Heading(left, ModeHeading, first: true);
-            _keyboardFix = Radio(left, "Fix the keyboard language", "Greek keyboard, but you forget to switch it: kalhm;era becomes καλημέρα, ηελλο becomes hello.", first: true);
+            _keyboardFix = Radio(left, "Fix the keyboard language", "Greek keyboard, but you forget to switch it: kalhm;era becomes καλημέρα, ηελλο becomes hello. Missed a word? Press Shift twice to swap it.", first: true);
             _greeklish = Radio(left, "Greeklish → Greek", "Keep the English keyboard: type kalimera, get καλημέρα.", first: false);
             _keyboardFix.CheckedChanged += (s, e) => { if (!_loading && _keyboardFix.Checked) ChangeMode(Mode.KeyboardFix); };
             _greeklish.CheckedChanged += (s, e) => { if (!_loading && _greeklish.Checked) ChangeMode(Mode.Greeklish); };

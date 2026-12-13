@@ -20,7 +20,6 @@ namespace GreekFlow
     {
         private readonly ToolStripMenuItem _toggleMenuItem;
         private readonly ToolStripMenuItem _appMenuItem;
-        private readonly ToolStripMenuItem _startupMenuItem;
         private readonly ToolStripMenuItem _updateMenuItem;
         private readonly ToolStripSeparator _updateSeparator;
         private Action? _notificationClicked;
@@ -45,7 +44,7 @@ namespace GreekFlow
         /// <summary>The user clicked "Update to …".</summary>
         public event Action? UpdateRequested;
 
-        /// <summary>The user clicked Help → Check for updates.</summary>
+        /// <summary>The user clicked Check for updates (About, or Check now in the settings window).</summary>
         public event Action? CheckForUpdatesRequested;
 
         /// <summary>The user picked the other mode under Settings.</summary>
@@ -83,69 +82,9 @@ namespace GreekFlow
 
             _appMenuItem = new ToolStripMenuItem("", null, (s, e) => ToggleLastApp());
 
-            _startupMenuItem = new ToolStripMenuItem("Start with Windows", null, (s, e) => SetStartup(!IsStartupEnabled()));
-            ToolStripMenuItem soundsMenuItem = new ToolStripMenuItem("Sounds", null, (s, e) => Settings.Sounds = !Settings.Sounds);
-            ToolStripMenuItem questionMarkMenuItem = new ToolStripMenuItem("Greek question mark: ? becomes ;", null, (s, e) =>
-            {
-                Settings.GreekQuestionMark = !Settings.GreekQuestionMark;
-                SettingsChanged?.Invoke();
-            });
-            ToolStripMenuItem autoUpdateMenuItem = new ToolStripMenuItem("Check for updates daily", null, (s, e) => Settings.CheckForUpdates = !Settings.CheckForUpdates);
-            ToolStripMenuItem greeklishMenuItem = new ToolStripMenuItem("Greeklish → Greek", null, (s, e) => ModeChangeRequested?.Invoke(Mode.Greeklish));
-            ToolStripMenuItem keyboardFixMenuItem = new ToolStripMenuItem("Fix the keyboard language", null, (s, e) => ModeChangeRequested?.Invoke(Mode.KeyboardFix));
-            ToolStripMenuItem switchKeyboardMenuItem = new ToolStripMenuItem("Switch the keyboard after a fix", null, (s, e) =>
-            {
-                Settings.SwitchKeyboard = !Settings.SwitchKeyboard;
-                SettingsChanged?.Invoke();
-            });
-            ToolStripMenuItem undoMenuItem = new ToolStripMenuItem("Backspace twice undoes a fix and keeps the word", null, (s, e) =>
-            {
-                Settings.UndoWithBackspace = !Settings.UndoWithBackspace;
-                SettingsChanged?.Invoke();
-            });
-            ToolStripSeparator modeSeparator = new ToolStripSeparator();
-
-            ToolStripMenuItem settingsMenuItem = new ToolStripMenuItem("Settings");
-            settingsMenuItem.DropDownItems.AddRange(new ToolStripItem[]
-            {
-                keyboardFixMenuItem,
-                greeklishMenuItem,
-                modeSeparator,
-                _startupMenuItem,
-                soundsMenuItem,
-                questionMarkMenuItem,
-                switchKeyboardMenuItem,
-                undoMenuItem,
-                autoUpdateMenuItem,
-                new ToolStripSeparator(),
-                new ToolStripMenuItem("Words kept as typed…", null, (s, e) => OpenKeptWords()),
-                new ToolStripMenuItem("Apps where it's off…", null, (s, e) => OpenExcludedApps()),
-                new ToolStripSeparator(),
-                new ToolStripMenuItem("All settings…", null, (s, e) => ShowSettingsWindow()),
-            });
-            ToolStripDropDownMenu settingsMenu = StyleSubmenu(settingsMenuItem, contextMenu, showCheckMargin: true);
-            settingsMenu.Opening += (s, e) =>
-            {
-                _startupMenuItem.Checked = IsStartupEnabled();
-                soundsMenuItem.Checked = Settings.Sounds;
-                Mode mode = Settings.Mode;
-                greeklishMenuItem.Checked = mode == Mode.Greeklish;
-                keyboardFixMenuItem.Checked = mode == Mode.KeyboardFix;
-                questionMarkMenuItem.Visible = mode == Mode.Greeklish;
-                questionMarkMenuItem.Checked = Settings.GreekQuestionMark;
-                switchKeyboardMenuItem.Visible = mode == Mode.KeyboardFix;
-                switchKeyboardMenuItem.Checked = Settings.SwitchKeyboard;
-                undoMenuItem.Checked = Settings.UndoWithBackspace;
-                autoUpdateMenuItem.Checked = Settings.CheckForUpdates;
-            };
-
-            ToolStripMenuItem helpMenuItem = new ToolStripMenuItem("Help");
-            helpMenuItem.DropDownItems.AddRange(new ToolStripItem[]
-            {
-                new ToolStripMenuItem("How to use", null, (s, e) => ShowHelp()),
-                new ToolStripMenuItem("Check for updates", null, (s, e) => CheckForUpdates()),
-            });
-            ToolStripDropDownMenu helpMenu = StyleSubmenu(helpMenuItem, contextMenu, showCheckMargin: false);
+            // Every setting is in the settings window, so the menu keeps only quick actions: no submenus.
+            ToolStripMenuItem settingsMenuItem = new ToolStripMenuItem("Settings…", null, (s, e) => ShowSettingsWindow());
+            ToolStripMenuItem helpMenuItem = new ToolStripMenuItem("How to use", null, (s, e) => ShowHelp());
             // Where most apps put it: just above Exit, with its own "Check for updates" button.
             ToolStripMenuItem aboutMenuItem = new ToolStripMenuItem("About GreekReFlow", null, (s, e) => ShowAbout());
             ToolStripMenuItem exitMenuItem = new ToolStripMenuItem("Exit", null, (s, e) => Application.Exit());
@@ -165,7 +104,7 @@ namespace GreekFlow
             contextMenu.Items.Add(aboutMenuItem);
             contextMenu.Items.Add(exitMenuItem);
 
-            foreach (ToolStripItem item in contextMenu.Items.Cast<ToolStripItem>().Concat(settingsMenu.Items.Cast<ToolStripItem>()).Concat(helpMenu.Items.Cast<ToolStripItem>()))
+            foreach (ToolStripItem item in contextMenu.Items)
                 if (item is ToolStripMenuItem) item.Padding = new Padding(4, 5, 4, 5);
 
             contextMenu.Opening += (s, e) =>
@@ -203,17 +142,6 @@ namespace GreekFlow
         {
             _notificationClicked = onClick;
             notifyIcon.ShowBalloonTip(10_000, title, text, ToolTipIcon.None);
-        }
-
-        private static ToolStripDropDownMenu StyleSubmenu(ToolStripMenuItem item, ContextMenuStrip parent, bool showCheckMargin)
-        {
-            ToolStripDropDownMenu menu = (ToolStripDropDownMenu)item.DropDown;
-            menu.Renderer = parent.Renderer;
-            menu.Font = parent.Font;
-            menu.ShowImageMargin = false;
-            menu.ShowCheckMargin = showCheckMargin;
-            menu.Padding = parent.Padding;
-            return menu;
         }
 
         /// <summary>Opens the settings window, or brings it forward if it's already open.</summary>

@@ -94,6 +94,30 @@ public static class E2E
         return ((long)GetKeyboardLayout(thread) & 0xFFFF).ToString("X4");
     }
 
+    [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extra);
+    [StructLayout(LayoutKind.Sequential)] struct RECT { public int Left, Top, Right, Bottom; }
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+
+    /// <summary>Ctrl + a key, such as Ctrl+L (address bar), Ctrl+A, Ctrl+C.</summary>
+    public static void Ctrl(ushort vk)
+    {
+        Key(0xA2, false); Key(vk, false); Key(vk, true); Key(0xA2, true);
+        Thread.Sleep(150);
+    }
+
+    /// <summary>A left click at a point of the window, given as fractions of its width and height.</summary>
+    public static void ClickIn(IntPtr window, double x, double y)
+    {
+        RECT r;
+        GetWindowRect(window, out r);
+        SetCursorPos(r.Left + (int)((r.Right - r.Left) * x), r.Top + (int)((r.Bottom - r.Top) * y));
+        Thread.Sleep(100);
+        mouse_event(0x0002, 0, 0, 0, UIntPtr.Zero);
+        mouse_event(0x0004, 0, 0, 0, UIntPtr.Zero);
+        Thread.Sleep(300);
+    }
+
     public static void SetLayout(IntPtr window, string id)
     {
         IntPtr hkl = LoadKeyboardLayout(id, 0);

@@ -7,6 +7,11 @@
 
 Windows 10 or 11, 64-bit. Nothing else to install.
 
+### What's new in 1.2.4
+- **Fixed in Chrome's and Edge's address bar.** A fixed word no longer keeps its first letter there (`ti` gave `tτι`): the grey suggestion after what you type is cleared first.
+- **A shorter right-click menu**, with no submenus: on/off, keep off in an app, Settings…, How to use, About, Exit. Every setting is in the settings window.
+- **Double Shift is shown in the settings window:** missed a word? Press Shift twice to swap it.
+
 ### What's new in 1.2.3
 - **Light look by default**, with Dark or Like Windows under Settings → Look.
 - **A clearer on/off pill**, a quarter bigger and near the top of the screen: the logo, GreekReFlow and an ON or OFF badge.

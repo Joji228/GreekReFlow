@@ -19,7 +19,7 @@ USE
   Backspace twice      optional (Settings): undo a fix and keep the word
   Shift, Shift         keyboard fix: swap the last word to the other language
   Click the α          all settings in one window
-  Right-click the α    quick menu: on/off, keep off in an app, help, exit
+  Right-click the α    quick menu: on/off, keep off in an app, settings, help, exit
 
 PASSWORDS
   What you type into an empty box and end with Enter or Tab is left alone,
@@ -29,7 +29,7 @@ PASSWORDS
 PRIVATE
   Your typing never leaves your PC and nothing is logged. The only thing
   GreekReFlow goes online for is a daily look for a new version on GitHub
-  (Settings > Check for updates daily).
+  (click the α: Check for updates daily).
 
 UPDATE
   When a new version is out, click the α and choose "Update to ...".
