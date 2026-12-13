@@ -134,7 +134,8 @@ $cases = @(
     @('Contractions on the Greek keyboard', $GR, "I'm sure it's fine ", "I'm sure it's fine ", '0409'),
     @('Address left alone', $EN, 'nikos@site.gr ', 'nikos@site.gr ', '0409'),
     @('Password-like left alone', $EN, 'kalhmera123 ', 'kalhmera123 ', '0409'),
-    @('Undo with Backspace twice', $EN, "kalhm;era `b`b", 'kalhm;era', '0409'),
+    # Undo also keeps the word as typed from then on, so it gets a word no other check uses.
+    @('Undo with Backspace twice', $EN, "eyxarist;v `b`b", 'eyxarist;v', '0409'),
     @('Double Shift swaps', $EN, 'Tsasakow §', 'Τσασακος ', '0408'),
     @('Enter ends a line', $EN, "ti k;aneiwq`nkal;a ", "τι κάνεις;`r`nκαλά ", '0408'),
     @('Password with symbols', $EN, "k@limera2!`n", "k@limera2!`r`n", '0409'),
