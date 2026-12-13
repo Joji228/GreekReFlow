@@ -21,6 +21,9 @@ namespace GreekFlow.Core
 
     public readonly record struct Conversion(string Text, ConversionSource Source);
 
+    /// <summary>A dictionary word that fits the typed word, how far its spelling is from what was typed, and its frequency count.</summary>
+    internal readonly record struct Match(string Word, double Distance, int Count);
+
     /// <summary>
     /// Converts one Greeklish word into Greek. Has no Windows dependencies, so it can be tested anywhere.
     /// </summary>
@@ -38,6 +41,12 @@ namespace GreekFlow.Core
         /// </summary>
         public const double DefaultEditPenalty = 2.5;
 
+        /// <summary>A word from the English list becomes Greek only if it is among this many most common Greek words...</summary>
+        private const int EnglishOverrideMaxGreekRank = 1000;
+
+        /// <summary>...and ranks this many times higher in the Greek frequency list than in the English one.</summary>
+        private const int EnglishOverrideRankRatio = 20;
+
         /// <summary>Minimum frequency count given to the hand-picked core words.</summary>
         private const int CoreWordMinimumCount = 1000;
 
@@ -47,12 +56,15 @@ namespace GreekFlow.Core
         private readonly Dictionary<string, string> _names = new Dictionary<string, string>();
         private readonly Dictionary<string, List<string>> _nameHomophones = new Dictionary<string, List<string>>();
         private readonly Dictionary<string, int> _frequency = new Dictionary<string, int>();
-        private readonly HashSet<string> _english = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // Greek word → position in the frequency list (0 = most common).
+        private readonly Dictionary<string, int> _greekRank = new Dictionary<string, int>();
+        // English word → line in en.txt, which is ordered by frequency (0 = most common).
+        private readonly Dictionary<string, int> _englishRank = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
         public double EditPenalty { get; init; } = DefaultEditPenalty;
 
         public int GreekWordCount => _greek.Count;
-        public int EnglishWordCount => _english.Count;
+        public int EnglishWordCount => _englishRank.Count;
 
         private GreeklishConverter() { }
 
@@ -76,21 +88,23 @@ namespace GreekFlow.Core
             GreeklishConverter converter = new GreeklishConverter();
 
             string? line;
+            int englishLine = 0;
             while ((line = englishWords.ReadLine()) != null)
             {
-                string word = line.Trim().TrimStart('﻿');
+                string word = line.Trim().TrimStart('\uFEFF');
                 if ((word.Length > 1 || word.Equals("a", StringComparison.OrdinalIgnoreCase) || word.Equals("i", StringComparison.OrdinalIgnoreCase))
                     && !WordLists.FalseEnglish.Contains(word))
                 {
-                    converter._english.Add(word);
+                    converter._englishRank.TryAdd(word, englishLine);
                 }
+                englishLine++;
             }
 
             while ((line = greekFrequencies.ReadLine()) != null)
             {
                 string[] parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                if (parts.Length == 2 && int.TryParse(parts[1], out int count))
-                    converter._frequency.TryAdd(parts[0], count);
+                if (parts.Length == 2 && int.TryParse(parts[1], out int count) && converter._frequency.TryAdd(parts[0], count))
+                    converter._greekRank[parts[0]] = converter._greekRank.Count;
             }
 
             foreach (string coreWord in WordLists.CoreGreekWords)
@@ -108,7 +122,7 @@ namespace GreekFlow.Core
 
             while ((line = names.ReadLine()) != null)
             {
-                string name = line.Trim().TrimStart('﻿');
+                string name = line.Trim().TrimStart('\uFEFF');
                 if (name.Length == 0) continue;
                 AddWord(converter._names, converter._nameHomophones, name);
             }
@@ -143,17 +157,18 @@ namespace GreekFlow.Core
 
             if (char.IsUpper(typed[0]))
             {
-                string? name = BestMatch(candidates, _names, _nameHomophones);
+                Match? name = BestMatch(candidates, _names, _nameHomophones);
                 if (name != null)
-                    return new Conversion(GreekText.ApplyCasing(typed, name), ConversionSource.Name);
+                    return new Conversion(GreekText.ApplyCasing(typed, name.Value.Word), ConversionSource.Name);
             }
 
-            if (_english.Contains(typed) && !WordLists.IsCommonGreekShortWord(typed))
+            Match? greek = BestMatch(candidates, _greek, _greekHomophones);
+
+            if (IsEnglish(typed, greek))
                 return null;
 
-            string? word = BestMatch(candidates, _greek, _greekHomophones);
-            if (word != null)
-                return new Conversion(GreekText.ApplyCasing(typed, word), ConversionSource.Dictionary);
+            if (greek != null)
+                return new Conversion(GreekText.ApplyCasing(typed, greek.Value.Word), ConversionSource.Dictionary);
 
             string fallback = GreekText.ApplyCasing(typed, candidates[0].Text);
             if (fallback == typed) return null; // e.g. digits only: nothing to change
@@ -161,11 +176,41 @@ namespace GreekFlow.Core
         }
 
         /// <summary>
+        /// Whether to leave a word from the English list as typed. The list comes from English
+        /// subtitles, so it also holds names and foreign words such as "pare", "kata" and "kyrie".
+        /// Those are converted when the typed letters spell a very common Greek word exactly and
+        /// that word is far more common in Greek than in English. "file", "saw" and "repo" stay English.
+        /// </summary>
+        private bool IsEnglish(string typed, Match? greek)
+        {
+            if (!_englishRank.TryGetValue(typed, out int englishRank)) return false;
+            if (WordLists.IsCommonGreekShortWord(typed)) return false;
+            return greek is not Match match || !IsMuchMoreCommonInGreek(typed, englishRank, match);
+        }
+
+        private bool IsMuchMoreCommonInGreek(string typed, int englishRank, Match greek)
+        {
+            if (typed.Any(char.IsUpper)) return false; // "Brady", "Jana": names stay as typed
+            if (greek.Distance > 0) return false;      // only exact spellings: "pure" is not πήρε
+            if (!_greekRank.TryGetValue(greek.Word, out int greekRank)) return false;
+            return greekRank < EnglishOverrideMaxGreekRank && (long)greekRank * EnglishOverrideRankRatio < englishRank;
+        }
+
+        /// <summary>For tests: the best dictionary match and the English rank of a typed word.</summary>
+        internal (Match? Greek, int? EnglishRank) Inspect(string typed)
+        {
+            Match? greek = BestMatch(CandidateGenerator.Generate(typed.ToLowerInvariant()), _greek, _greekHomophones);
+            return (greek, _englishRank.TryGetValue(typed, out int rank) ? rank : null);
+        }
+
+        internal int? GreekRank(string word) => _greekRank.TryGetValue(word, out int rank) ? rank : null;
+
+        /// <summary>
         /// The highest-scoring word that sounds like one of the candidates:
         /// ln(1 + frequency) − EditPenalty × (letters differing from the typed spelling + reading cost).
         /// Ties go to the word found first.
         /// </summary>
-        private string? BestMatch(List<Candidate> candidates, Dictionary<string, string> words, Dictionary<string, List<string>> homophones)
+        private Match? BestMatch(List<Candidate> candidates, Dictionary<string, string> words, Dictionary<string, List<string>> homophones)
         {
             // For each phonetic key, the candidate spellings that produce it.
             Dictionary<string, List<Candidate>> byKey = new Dictionary<string, List<Candidate>>();
@@ -182,7 +227,7 @@ namespace GreekFlow.Core
                 list.Add(candidate with { Text = candidate.Text.Replace('ς', 'σ') });
             }
 
-            string? best = null;
+            Match? best = null;
             double bestScore = double.NegativeInfinity;
             foreach (string key in keyOrder)
             {
@@ -193,11 +238,12 @@ namespace GreekFlow.Core
                     foreach (Candidate candidate in byKey[key])
                         distance = Math.Min(distance, GreekText.SpellingDistance(candidate.Text, spelling) + candidate.Cost);
 
-                    double score = Math.Log(1 + _frequency.GetValueOrDefault(word)) - EditPenalty * distance;
+                    int count = _frequency.GetValueOrDefault(word);
+                    double score = Math.Log(1 + count) - EditPenalty * distance;
                     if (score > bestScore)
                     {
                         bestScore = score;
-                        best = word;
+                        best = new Match(word, distance, count);
                     }
                 }
             }

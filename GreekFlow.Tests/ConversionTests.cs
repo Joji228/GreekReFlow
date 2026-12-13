@@ -148,6 +148,34 @@ public class ConversionTests : IClassFixture<ConverterFixture>
         Assert.Null(_fixture.Converter.Convert(typed));
     }
 
+    /// <summary>Greeklish words that also appear (rarely) in the English subtitle list.</summary>
+    [Theory]
+    [InlineData("pare", "πάρε")]
+    [InlineData("kata", "κατά")]
+    [InlineData("fora", "φορά")]
+    [InlineData("pali", "πάλι")]
+    [InlineData("mena", "μένα")]
+    [InlineData("nea", "νέα")]
+    [InlineData("kyrie", "κύριε")]
+    [InlineData("ute", "ούτε")]
+    public void RareEnglishWordsThatAreCommonGreekAreConverted(string typed, string expected)
+    {
+        Assert.Equal(expected, _fixture.Convert(typed));
+    }
+
+    [Theory]
+    [InlineData("file")]   // also φίλε, but common in English
+    [InlineData("saw")]
+    [InlineData("pure")]   // πήρε is spelled differently
+    [InlineData("repo")]
+    [InlineData("bash")]
+    [InlineData("thesis")]
+    [InlineData("Pare")]   // capitalized: could be a name
+    public void CommonEnglishWordsStayEnglish(string typed)
+    {
+        Assert.Null(_fixture.Converter.Convert(typed));
+    }
+
     [Fact]
     public void UnknownWordsAreTransliterated()
     {
