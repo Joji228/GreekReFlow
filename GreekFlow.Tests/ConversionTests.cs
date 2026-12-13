@@ -144,6 +144,19 @@ public class ConversionTests : IClassFixture<ConverterFixture>
     }
 
     [Theory]
+    [InlineData("A8hna", "Αθήνα")]        // the city, not the name Αθηνά
+    [InlineData("Athina", "Αθήνα")]
+    [InlineData("Savvato", "Σάββατο")]    // only listed capitalized
+    [InlineData("savvato", "σάββατο")]
+    [InlineData("kyriakh", "κυριακή")]
+    [InlineData("xari", "χάρη")]          // an ordinary word beats Χάρι (Harry)
+    [InlineData("mpainei", "μπαίνει")]
+    public void PlacesDaysAndOrdinaryWordsGetTheRightSpelling(string typed, string expected)
+    {
+        Assert.Equal(expected, _fixture.Convert(typed));
+    }
+
+    [Theory]
     [InlineData("Giorgos", "Γιώργος")]
     [InlineData("Maria", "Μαρία")]
     [InlineData("Nikos", "Νίκος")]

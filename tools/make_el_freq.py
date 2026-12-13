@@ -6,7 +6,8 @@ Source: hermitdave/FrequencyWords, content/2018/el/el_50k.txt (OpenSubtitles 201
 licensed CC BY-SA 4.0: https://github.com/hermitdave/FrequencyWords
 
 Only words that also appear in el.txt are kept, which drops the subtitle typos and
-unaccented spellings (e.g. "ειναι", "απο") that the raw list contains.
+unaccented spellings (e.g. "ειναι", "απο") that the raw list contains. Words that el.txt
+only has capitalized (days, months, places: "Σάββατο", "Αθήνα") count too, in lowercase.
 
 Usage: python3 tools/make_el_freq.py path/to/el_50k.txt
 """
@@ -14,7 +15,11 @@ import pathlib
 import sys
 
 data = pathlib.Path(__file__).resolve().parent.parent / "GreekFlow.Core" / "Data"
-dictionary = {line.split("/")[0].strip() for line in open(data / "el.txt", encoding="utf-8")}
+dictionary = set()
+for line in open(data / "el.txt", encoding="utf-8"):
+    word = line.split("/")[0].strip()
+    dictionary.add(word)
+    dictionary.add(word.lower())
 
 kept = 0
 with open(data / "el_freq.txt", "w", encoding="utf-8", newline="\n") as out:

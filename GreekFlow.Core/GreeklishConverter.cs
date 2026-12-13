@@ -56,6 +56,7 @@ namespace GreekFlow.Core
         // Phonetic key → words that sound like that.
         private PhoneticIndex _greek = null!;
         private PhoneticIndex _names = null!;
+        private PhoneticIndex _capitalizedOnly = null!;
         private readonly Dictionary<string, int> _frequency = new Dictionary<string, int>();
         // Greek word → position in the frequency list (0 = most common).
         private readonly Dictionary<string, int> _greekRank = new Dictionary<string, int>();
@@ -135,6 +136,7 @@ namespace GreekFlow.Core
 
             // Among words that sound the same, earlier ones win ties, so the core words go first.
             List<string> greek = new List<string>(850_000);
+            List<string> capitalizedOnly = new List<string>();
             foreach (string coreWord in WordLists.CoreGreekWords)
             {
                 greek.Add(coreWord);
@@ -145,10 +147,21 @@ namespace GreekFlow.Core
             {
                 int slash = line.IndexOf('/');
                 string word = (slash >= 0 ? line.Substring(0, slash) : line).Trim();
-                if (word.Length < 2 || !char.IsLetter(word[0]) || char.IsUpper(word[0])) continue;
+                if (word.Length < 2 || !char.IsLetter(word[0])) continue;
+                if (char.IsUpper(word[0]))
+                {
+                    // Days, months and places are only listed capitalized ("Σάββατο", "Αθήνα").
+                    // The common ones are kept, in lowercase, for words nothing else matches.
+                    string lower = word.ToLowerInvariant();
+                    if (converter._frequency.ContainsKey(lower)) capitalizedOnly.Add(lower);
+                    continue;
+                }
                 greek.Add(word);
             }
             converter._greek = PhoneticIndex.Build(greek);
+            // Only where no ordinary word sounds the same: "xari" stays χάρη, not Χάρι (Harry).
+            converter._capitalizedOnly = PhoneticIndex.Build(
+                capitalizedOnly.Where(w => !converter._greek.ContainsKey(GreekText.ToPhoneticKey(w))).ToList());
 
             List<string> nameList = new List<string>();
             while ((line = names.ReadLine()) != null)
@@ -197,7 +210,7 @@ namespace GreekFlow.Core
                     return new Conversion(GreekText.ApplyCasing(typed, name.Value.Word), ConversionSource.Name);
             }
 
-            Match? greek = BestMatch(candidates, _greek);
+            Match? greek = BestMatch(candidates, _greek) ?? BestMatch(candidates, _capitalizedOnly);
 
             if (IsEnglish(typed, greek))
                 return null;
@@ -251,6 +264,9 @@ namespace GreekFlow.Core
         /// ln(1 + frequency) − EditPenalty × (letters differing from the typed spelling + reading cost).
         /// Ties go to the word found first.
         /// </summary>
+        /// <summary>True for a word of the main dictionary, as opposed to a name or a capitalized-only word.</summary>
+        internal bool IsDictionaryWord(string word) => _greek.WordsFor(GreekText.ToPhoneticKey(word)).Contains(word);
+
         private Match? BestMatch(List<Candidate> candidates, PhoneticIndex words)
         {
             // For each phonetic key, the candidate spellings that produce it.
@@ -279,7 +295,9 @@ namespace GreekFlow.Core
                     foreach (Candidate candidate in byKey[key])
                         distance = Math.Min(distance, GreekText.SpellingDistance(candidate.Text, spelling) + candidate.Cost);
 
+                    // Names are capitalized; their counts are kept in lowercase ("Αθήνα" over "Αθηνά").
                     int count = _frequency.GetValueOrDefault(word);
+                    if (count == 0 && char.IsUpper(word[0])) count = _frequency.GetValueOrDefault(word.ToLowerInvariant());
                     double score = Math.Log(1 + count) - EditPenalty * distance;
                     if (score > bestScore)
                     {

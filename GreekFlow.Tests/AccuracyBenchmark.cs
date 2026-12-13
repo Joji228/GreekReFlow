@@ -36,7 +36,7 @@ public class AccuracyBenchmark : IClassFixture<ConverterFixture>
         List<string> misses = new List<string>();
         Stopwatch stopwatch = Stopwatch.StartNew();
 
-        foreach (string word in MostCommonWords(WordCount))
+        foreach (string word in MostCommonWords(WordCount, _fixture.Converter))
         {
             string? typed = GreeklishWriter.Write(word, style);
             if (typed == null) continue;
@@ -77,7 +77,8 @@ public class AccuracyBenchmark : IClassFixture<ConverterFixture>
         }
     }
 
-    private static IEnumerable<string> MostCommonWords(int count)
+    // Names and other capitalized words ("Τζακ", "Αθήνα") are left out: their counts are only there to rank them.
+    private static IEnumerable<string> MostCommonWords(int count, GreeklishConverter converter)
     {
         using Stream stream = typeof(GreeklishConverter).Assembly.GetManifestResourceStream("GreekFlow.Core.el_freq.txt")!;
         using StreamReader reader = new StreamReader(stream, Encoding.UTF8);
@@ -86,7 +87,7 @@ public class AccuracyBenchmark : IClassFixture<ConverterFixture>
         while (returned < count && (line = reader.ReadLine()) != null)
         {
             string word = line.Split(' ')[0];
-            if (word.Length < 2) continue;
+            if (word.Length < 2 || !converter.IsDictionaryWord(word)) continue;
             returned++;
             yield return word;
         }
