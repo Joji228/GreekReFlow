@@ -18,8 +18,6 @@ namespace GreekFlow
 {
     static class Program
     {
-        public const string COPYRIGHT_NOTICE = "GreekFlow v1.0.1 - Copyright © 2026 Efstathios Tsasakos.\nLicensed Under GPLv3.";
-
         private const int WH_KEYBOARD_LL = 13;
         private const int WH_MOUSE_LL = 14;
         private const int WM_KEYDOWN = 0x0100;
@@ -52,50 +50,49 @@ namespace GreekFlow
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GreekFlow", "excluded-apps.txt");
         private static readonly ExcludedApps _excludedApps = new ExcludedApps(ExcludedAppsPath);
         private static bool _foregroundAppExcluded;
-
-        public const string GETTING_STARTED_TEXT =
-            "GreekFlow is now running in your system tray (bottom-right).\n\n" +
-            "QUICK START:\n" +
-            "1. Set your Windows keyboard to English (US, UK…) and type Greeklish as usual.\n" +
-            "2. Press Space, Enter, or punctuation to convert words into accented Greek.\n" +
-            "3. Wrong word? Press Backspace twice right after it (the first deletes the space) to get back what you typed. Finish it with Space and GreekFlow leaves that word alone from then on.\n" +
-            "4. Common English terms (e.g., email, meeting, Google) are automatically preserved.\n" +
-            "5. Capitalize proper names (e.g., Maria, Stathi) for accurate accent placement.\n\n" +
-            "CONTROLS:\n" +
-            "• Shift + Space : Toggle ON / OFF\n" +
-            "• Alt + Shift : Switch to Greek (auto-pauses GreekFlow)\n" +
-            "• Tray Icon (Right-click) : Getting Started, Exit\n\n" +
-            "No user data is logged or transmitted. Hopefully, it will have been worth the weight.";
+        private static string? _lastAppName; // the program the user last typed in, for "Keep off in…"
+        private static DateTime _keptWordsStamp; // when kept-words.txt was last read or written by us
 
         [STAThread]
         static void Main()
         {
             // Two copies would both convert every word.
+            // Starting it again (e.g. double-clicking the exe) just shows that the running copy is there.
+            using EventWaitHandle showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\GreekFlow.Show");
             using Mutex singleInstance = new Mutex(true, @"Local\GreekFlow.SingleInstance", out bool isFirstInstance);
             if (!isFirstInstance)
             {
-                MessageBox.Show("GreekFlow is already running. Look for its icon in the system tray.", "GreekFlow");
+                showSignal.Set();
                 return;
             }
 
+            Application.SetHighDpiMode(HighDpiMode.SystemAware);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
-            LoadConverter();
+            if (!LoadConverter()) return;
+
+            bool startedByWindows = Environment.GetCommandLineArgs().Contains(TrayManager.StartupArgument);
 
             _overlay = new StatusOverlay();
-            _trayManager = new TrayManager(_isEnabled, COPYRIGHT_NOTICE, GETTING_STARTED_TEXT, KeptWordsPath, ExcludedAppsPath);
+            _trayManager = new TrayManager(_isEnabled, KeptWordsPath, ExcludedAppsPath, _excludedApps, () => _lastAppName);
             _trayManager.OnToggleRequested += ToggleAppState;
+            _trayManager.ExcludedAppsChanged += () => _lastForegroundWindow = IntPtr.Zero; // re-check on the next key
 
             _hookID = SetHook(_proc);
             _mouseHookID = SetMouseHook(_mouseProc);
 
-            PlayToggleSound(_isEnabled);
+            if (!startedByWindows) PlayToggleSound(_isEnabled);
             _overlay.ShowStatus(_isEnabled);
+
+            ThreadPool.RegisterWaitForSingleObject(showSignal, (state, timedOut) =>
+                _overlay.BeginInvoke(() => _overlay.ShowMessage("GreekFlow", _isEnabled ? "is already running" : "is running, but off", _isEnabled ? Theme.Accent : Theme.Off)),
+                null, Timeout.Infinite, false);
 
             if (TrayManager.IsFirstRun())
             {
-                TrayManager.ShowCustomDialog("Getting Started", GETTING_STARTED_TEXT);
+                bool startWithWindows = InfoDialog.Show(HelpContent.GettingStarted(firstRun: true), _trayManager.AppIcon);
+                _trayManager.SetStartup(startWithWindows);
                 TrayManager.MarkFirstRunDone();
             }
 
@@ -109,38 +106,46 @@ namespace GreekFlow
             UnhookWindowsHookEx(_mouseHookID);
             _trayManager.Dispose();
         }
-        private static void LoadConverter()
+        /// <returns>False if GreekFlow can't work, after telling the user why.</returns>
+        private static bool LoadConverter()
         {
+            string? problem;
             try
             {
                 _converter = GreeklishConverter.LoadEmbedded();
                 _processor = new KeystrokeProcessor(Convert);
                 _processor.WordKeptAsTyped += RememberKeptWord;
-                LoadKeptWords();
+                ReloadKeptWordsIfEdited();
+                problem = _converter.GreekWordCount == 0 || _converter.EnglishWordCount == 0 ? "The dictionaries inside GreekFlow.exe are empty." : null;
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"ΠΡΟΣΟΧΗ: Δεν φορτώθηκαν τα λεξικά!\n{ex.Message}", "GreekFlow Error");
-                return;
+                problem = ex.Message;
             }
 
-            if (_converter.GreekWordCount == 0 || _converter.EnglishWordCount == 0)
-            {
-                MessageBox.Show(
-                    $"ΠΡΟΣΟΧΗ: Δεν φορτώθηκαν τα λεξικά!\nΕλληνικά: {_converter.GreekWordCount}\nΑγγλικά: {_converter.EnglishWordCount}",
-                    "GreekFlow Error"
-                );
-            }
+            if (problem == null) return true;
+            MessageBox.Show($"GreekFlow couldn't load its dictionaries, so it can't run.\n\n{problem}\n\nTry downloading GreekFlow.exe again.",
+                "GreekFlow", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return false;
         }
 
-        private static void LoadKeptWords()
+        /// <summary>Loads kept-words.txt at start, and again whenever the user has edited it.</summary>
+        private static void ReloadKeptWordsIfEdited()
         {
+            // Called from the keyboard hook, so never wait: if a word is being saved right now, check next time.
+            if (_converter == null || !Monitor.TryEnter(KeptWordsFileLock)) return;
             try
             {
-                foreach (string word in UserListFile.Read(KeptWordsPath))
-                    _converter?.KeepAsTyped(word);
+                DateTime stamp = File.Exists(KeptWordsPath) ? File.GetLastWriteTimeUtc(KeptWordsPath) : DateTime.MinValue;
+                if (stamp == _keptWordsStamp) return;
+                _keptWordsStamp = stamp;
+                _converter.ReplaceKeptWords(UserListFile.Read(KeptWordsPath).ToList());
             }
             catch { /* Αν δεν διαβάζεται το αρχείο, συνεχίζουμε χωρίς αυτό */ }
+            finally
+            {
+                Monitor.Exit(KeptWordsFileLock);
+            }
         }
 
         /// <summary>The user undid a conversion and kept the word as typed: leave it alone from now on.</summary>
@@ -150,7 +155,14 @@ namespace GreekFlow
             // Write in the background: the keyboard hook must return quickly.
             Task.Run(() =>
             {
-                try { lock (KeptWordsFileLock) UserListFile.Append(KeptWordsPath, word, UserListFile.KeptWordsHeader); }
+                try
+                {
+                    lock (KeptWordsFileLock)
+                    {
+                        UserListFile.Append(KeptWordsPath, word, UserListFile.KeptWordsHeader);
+                        _keptWordsStamp = File.GetLastWriteTimeUtc(KeptWordsPath); // our own change: nothing to reload
+                    }
+                }
                 catch { /* Αγνοούμε αν ο φάκελος είναι read-only */ }
             });
         }
@@ -197,6 +209,7 @@ namespace GreekFlow
                     _lastForegroundWindow = foreground;
                     _processor.Reset();
                     _foregroundAppExcluded = IsExcludedApp(foreground);
+                    ReloadKeptWordsIfEdited();
                 }
 
                 if (_foregroundAppExcluded)
@@ -234,6 +247,7 @@ namespace GreekFlow
                     if (_processNames.Count > 500) _processNames.Clear();
                     _processNames[processId] = name;
                 }
+                if (processId != Environment.ProcessId) _lastAppName = name;
                 return _excludedApps.Contains(name);
             }
             catch

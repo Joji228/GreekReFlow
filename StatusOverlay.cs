@@ -1,7 +1,7 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Drawing.Text;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 // GreekFlow - Real-time Greeklish-to-Greek typing assistant
@@ -11,66 +11,39 @@ using System.Windows.Forms;
 
 namespace GreekFlow
 {
+    /// <summary>
+    /// A small pill at the bottom of the screen, like the Windows volume indicator: "● GreekFlow on".
+    /// It never takes the focus, fades in and out, and disappears when clicked.
+    /// </summary>
     public class StatusOverlay : Form
     {
-        private System.Windows.Forms.Timer _holdTimer;
-        private System.Windows.Forms.Timer _fadeTimer;
+        private const double MaxOpacity = 0.96;
+        private const int HoldMs = 1400;
+        private const int TickMs = 15;
 
-        private bool _currentState = true;
-        private const string APP_NAME = "GreekFlow:";
-        private const double MAX_OPACITY = 0.92;
+        private readonly System.Windows.Forms.Timer _timer = new System.Windows.Forms.Timer { Interval = TickMs };
+        private readonly Font _titleFont = new Font("Segoe UI Semibold", 10f);
+        private readonly Font _stateFont = new Font("Segoe UI", 10f);
+
+        private string _title = "GreekFlow";
+        private string _state = "on";
+        private Color _dot = Theme.Accent;
+        private int _holdTicksLeft;
+        private bool _fadingIn;
 
         public StatusOverlay()
         {
-            this.FormBorderStyle = FormBorderStyle.None;
-            this.TopMost = true;
-            this.ShowInTaskbar = false;
-            this.StartPosition = FormStartPosition.Manual;
-            this.Size = new Size(195, 44);
-            this.BackColor = Color.FromArgb(32, 32, 36); // Σκούρο γκρι
-            this.DoubleBuffered = true; // Αποτρέπει το flickering
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            TopMost = true;
+            StartPosition = FormStartPosition.Manual;
+            DoubleBuffered = true;
+            Opacity = 0;
 
-            ApplyRoundedCorners(14);
-
-            _fadeTimer = new System.Windows.Forms.Timer();
-            _fadeTimer.Interval = 30; // Μετρίως αργό fade out
-            _fadeTimer.Tick += (s, e) =>
-            {
-                if (this.Opacity > 0.04)
-                {
-                    this.Opacity -= 0.04;
-                }
-                else
-                {
-                    _fadeTimer.Stop();
-                    this.Hide();
-                    this.Opacity = MAX_OPACITY;
-                }
-            };
-
-            _holdTimer = new System.Windows.Forms.Timer();
-            _holdTimer.Interval = 2000; // 2 δευτερόλεπτα αναμονή
-            _holdTimer.Tick += (s, e) =>
-            {
-                _holdTimer.Stop();
-                _fadeTimer.Start();
-            };
+            _timer.Tick += (s, e) => Step();
+            MouseDown += (s, e) => { _timer.Stop(); Hide(); };
         }
 
-        // Στρογγυλεμένες γωνίες (καλείται 1 φορά)
-        private void ApplyRoundedCorners(int radius)
-        {
-            GraphicsPath path = new GraphicsPath();
-            int d = radius * 2;
-            path.AddArc(0, 0, d, d, 180, 90);
-            path.AddArc(this.Width - d, 0, d, d, 270, 90);
-            path.AddArc(this.Width - d, this.Height - d, d, d, 0, 90);
-            path.AddArc(0, this.Height - d, d, d, 90, 90);
-            path.CloseFigure();
-            this.Region = new Region(path);
-        }
-
-        // Εμποδίζει το παράθυρο να κλέψει το focus όταν εμφανίζεται
         protected override bool ShowWithoutActivation => true;
 
         protected override CreateParams CreateParams
@@ -78,42 +51,108 @@ namespace GreekFlow
             get
             {
                 CreateParams cp = base.CreateParams;
-                cp.ExStyle |= 0x08000000; // ΜΟΝΟ WS_EX_NOACTIVATE (WS_EX_TRANSPARENT χαλάει το Opacity)
+                cp.ExStyle |= 0x08000000 | 0x00000080; // WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW (never in Alt+Tab)
+                cp.ClassStyle |= 0x00020000;          // CS_DROPSHADOW
                 return cp;
             }
         }
 
-        // Ζωγραφίζουμε καθαρά το κείμενο απευθείας πάνω στο γκρι πλαίσιο
-        protected override void OnPaint(PaintEventArgs e)
+        public void ShowStatus(bool isEnabled) =>
+            ShowMessage("GreekFlow", isEnabled ? "on" : "off", isEnabled ? Theme.Accent : Theme.Off);
+
+        /// <summary>Shows "● title state" for a moment, e.g. "● GreekFlow on".</summary>
+        public void ShowMessage(string title, string state, Color dot)
         {
-            base.OnPaint(e);
-            e.Graphics.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+            Theme.Refresh();
+            _title = title;
+            _state = state;
+            _dot = dot;
 
-            using (Font font = new Font("Segoe UI", 11, FontStyle.Bold))
-            using (Brush nameBrush = new SolidBrush(Color.WhiteSmoke))
-            using (Brush statusBrush = new SolidBrush(_currentState ? Color.Cyan : Color.Orange))
+            LayOut();
+            _holdTicksLeft = HoldMs / TickMs;
+            _fadingIn = true;
+            if (!Visible) { Opacity = 0; Show(); }
+            Invalidate();
+            _timer.Start();
+        }
+
+        /// <summary>Sizes the pill around its text and centers it above the taskbar of the screen being typed on.</summary>
+        private void LayOut()
+        {
+            float scale = DeviceDpi / 96f;
+            int pad = (int)(18 * scale), dot = (int)(8 * scale), gap = (int)(10 * scale), space = (int)(5 * scale);
+            Size title = TextRenderer.MeasureText(_title, _titleFont, Size.Empty, TextFormatFlags.NoPadding);
+            Size state = TextRenderer.MeasureText(_state, _stateFont, Size.Empty, TextFormatFlags.NoPadding);
+            int height = (int)(40 * scale);
+            int width = pad + dot + gap + title.Width + space + state.Width + pad;
+
+            Screen screen = Screen.FromHandle(GetForegroundWindow());
+            Rectangle area = screen.WorkingArea;
+            Bounds = new Rectangle(area.Left + (area.Width - width) / 2, area.Bottom - height - (int)(56 * scale), width, height);
+
+            using GraphicsPath shape = Theme.RoundedRectangle(new RectangleF(0, 0, width, height), height / 2f);
+            Region?.Dispose();
+            Region = new Region(shape);
+        }
+
+        private void Step()
+        {
+            if (_fadingIn)
             {
-                // Ζωγραφίζουμε το "GreekFlow:"
-                e.Graphics.DrawString(APP_NAME, font, nameBrush, new PointF(16, 11));
-
-                // Ζωγραφίζουμε δίπλα το "ON" ή "OFF"
-                string statusText = _currentState ? "ON" : "OFF";
-                e.Graphics.DrawString(statusText, font, statusBrush, new PointF(118, 11));
+                Opacity = Math.Min(MaxOpacity, Opacity + 0.16);
+                if (Opacity >= MaxOpacity) _fadingIn = false;
+            }
+            else if (_holdTicksLeft > 0)
+            {
+                _holdTicksLeft--;
+            }
+            else if (Opacity > 0.06)
+            {
+                Opacity -= 0.06;
+            }
+            else
+            {
+                _timer.Stop();
+                Hide();
             }
         }
 
-        public void ShowStatus(bool isEnabled)
+        protected override void OnPaint(PaintEventArgs e)
         {
-            _holdTimer.Stop();
-            _fadeTimer.Stop();
+            float scale = DeviceDpi / 96f;
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
 
-            _currentState = isEnabled;
-            this.Location = new Point(25, 25); // Πάνω αριστερά
-            this.Opacity = MAX_OPACITY;
+            // The window shape is a hard-edged region; a 1px border drawn just inside it softens the curve.
+            g.Clear(Theme.Border);
+            using (GraphicsPath inner = Theme.RoundedRectangle(new RectangleF(1, 1, Width - 2, Height - 2), (Height - 2) / 2f))
+            using (SolidBrush fill = new SolidBrush(Theme.Background))
+                g.FillPath(fill, inner);
 
-            this.Invalidate(); // Αναγκάζει το παράθυρο να ξαναζωγραφίσει το νέο κείμενο (ON/OFF)
-            this.Show();
-            _holdTimer.Start();
+            int pad = (int)(18 * scale), dot = (int)(8 * scale), gap = (int)(10 * scale), space = (int)(5 * scale);
+            using (SolidBrush dotBrush = new SolidBrush(_dot))
+                g.FillEllipse(dotBrush, pad, (Height - dot) / 2f, dot, dot);
+
+            int x = pad + dot + gap;
+            Rectangle line = new Rectangle(x, 0, Width - x, Height);
+            const TextFormatFlags flags = TextFormatFlags.NoPadding | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine;
+            TextRenderer.DrawText(g, _title, _titleFont, line, Theme.Text, flags);
+            line.X += TextRenderer.MeasureText(_title, _titleFont, Size.Empty, TextFormatFlags.NoPadding).Width + space;
+            TextRenderer.DrawText(g, _state, _stateFont, line, Theme.MutedText, flags);
         }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                _timer.Dispose();
+                _titleFont.Dispose();
+                _stateFont.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
     }
 }

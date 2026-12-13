@@ -15,11 +15,11 @@ namespace GreekFlow.Core
         public const string KeptWordsHeader =
             "# Words GreekFlow leaves as typed, one per line.\n" +
             "# GreekFlow adds a word here when you press Backspace right after it was converted.\n" +
-            "# Delete a line to let GreekFlow convert that word again (takes effect after a restart).\n";
+            "# Delete a line to let GreekFlow convert that word again.\n";
 
         public const string ExcludedAppsHeader =
             "# Apps where GreekFlow stays off, one program name per line (with or without .exe).\n" +
-            "# Changes take effect the next time you switch to that app. For example:\n" +
+            "# You can also use \"Keep off in…\" in the tray menu. Changes apply when you switch apps. For example:\n" +
             "# WindowsTerminal\n" +
             "# Code\n" +
             "# KeePassXC\n";
@@ -38,6 +38,24 @@ namespace GreekFlow.Core
         {
             EnsureExists(path, header);
             File.AppendAllText(path, entry.Trim() + "\n", Encoding.UTF8);
+        }
+
+        /// <summary>Deletes every line that is this entry (ignoring case and a trailing .exe), keeping comments and the rest.</summary>
+        public static void Remove(string path, string entry)
+        {
+            if (!File.Exists(path)) return;
+            string target = Normalize(entry);
+            string[] kept = File.ReadAllLines(path, Encoding.UTF8)
+                .Where(line => line.TrimStart().StartsWith('#') || Normalize(line) != target)
+                .ToArray();
+            File.WriteAllText(path, string.Join("\n", kept) + "\n", Encoding.UTF8);
+        }
+
+        private static string Normalize(string entry)
+        {
+            entry = entry.Trim();
+            if (entry.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) entry = entry[..^4];
+            return entry.ToLowerInvariant();
         }
 
         /// <summary>Creates the file with its explanatory header if it does not exist yet.</summary>

@@ -6,6 +6,7 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
+using GreekFlow.Core;
 using Microsoft.Win32; // Προσθήκη Προγράμματος στο Startup των Windows
 
 // GreekFlow - Real-time Greeklish-to-Greek typing assistant
@@ -18,16 +19,30 @@ namespace GreekFlow
     public class TrayManager : IDisposable
     {
         private readonly ToolStripMenuItem _toggleMenuItem;
+        private readonly ToolStripMenuItem _appMenuItem;
         private readonly ToolStripMenuItem _startupMenuItem;
         private readonly NotifyIcon notifyIcon;
+        private readonly Icon appIcon;
         private readonly Icon iconOn;
         private readonly Icon iconOff;
+        private readonly Func<string?> _lastApp;
+        private readonly ExcludedApps _excludedApps;
+        private readonly string _excludedAppsPath;
 
         public event Action? OnToggleRequested; // Ειδοποίηση του προγράμματος όταν ο χρήστης πατάει On/Off
 
-        public TrayManager(bool initialState, string copyrightText, string gettingStartedText, string keptWordsPath, string excludedAppsPath)
+        /// <summary>The user turned GreekFlow off or back on for one app from the menu.</summary>
+        public event Action? ExcludedAppsChanged;
+
+        /// <param name="lastApp">The program name of the app the user last typed in, if known.</param>
+        public TrayManager(bool initialState, string keptWordsPath, string excludedAppsPath, ExcludedApps excludedApps, Func<string?> lastApp)
         {
-            iconOn = LoadEmbeddedIcon();
+            _lastApp = lastApp;
+            _excludedApps = excludedApps;
+            _excludedAppsPath = excludedAppsPath;
+
+            appIcon = LoadAppIcon();
+            iconOn = new Icon(appIcon, SystemInformation.SmallIconSize);
             iconOff = CreateDisabledIcon(iconOn);
             notifyIcon = new NotifyIcon
             {
@@ -35,61 +50,113 @@ namespace GreekFlow
                 Visible = true
             };
 
-            ContextMenuStrip contextMenu = new ContextMenuStrip();
-
-            _toggleMenuItem = new ToolStripMenuItem("Turn OFF", null, (s, e) =>
+            ContextMenuStrip contextMenu = new ContextMenuStrip
             {
-                OnToggleRequested?.Invoke();
-            });
+                Renderer = new MenuRenderer(),
+                Font = new Font("Segoe UI", 9.5f),
+                ShowImageMargin = false,
+                ShowCheckMargin = true,
+                Padding = new Padding(0, 4, 0, 4),
+            };
 
-            _startupMenuItem = new ToolStripMenuItem("Start with Windows", null, ToggleStartup)
+            // Double-clicking the tray icon does the same: shown in bold, as Windows does for a default action.
+            _toggleMenuItem = new ToolStripMenuItem("Turn off", null, (s, e) => OnToggleRequested?.Invoke())
+            {
+                ShortcutKeyDisplayString = "Shift+Space",
+            };
+            _toggleMenuItem.Font = new Font(contextMenu.Font, FontStyle.Bold);
+
+            _appMenuItem = new ToolStripMenuItem("", null, (s, e) => ToggleLastApp());
+
+            _startupMenuItem = new ToolStripMenuItem("Start with Windows", null, (s, e) => SetStartup(!IsStartupEnabled()))
             {
                 Checked = IsStartupEnabled()
             };
 
-            ToolStripMenuItem aboutMenuItem = new ToolStripMenuItem("About", null, (s, e) =>
-            {
-                string aboutText =
-                    $"{copyrightText}\n\n" +
-                    "GreekFlow is the fastest, 100% local (offline) Greeklish-to-Greek conversion tool. " +
-                    "It runs entirely on your device with zero latency, zero cloud dependencies, and complete privacy—your keystrokes never leave your PC.\n\n" +
-                    "Note on Accuracy:\n" +
-                    "Because Greeklish lacks standardized grammar or spelling rules - and because GreekFlow operates purely through fast local phonetic matching without using heavy AI or cloud models—occasional conversion mistakes are natural. This intentional design guarantees instant response times and total data privacy.\n\n" +
-                    "Thank you for your trust.";
+            ToolStripMenuItem keptWordsMenuItem = new ToolStripMenuItem("Words kept as typed…", null,
+                (s, e) => OpenUserList(keptWordsPath, UserListFile.KeptWordsHeader));
 
-                ShowCustomDialog("About GreekFlow", aboutText, iconOn);
-            });
+            ToolStripMenuItem excludedAppsMenuItem = new ToolStripMenuItem("Apps where it's off…", null,
+                (s, e) => OpenUserList(excludedAppsPath, UserListFile.ExcludedAppsHeader));
 
-            ToolStripMenuItem gettingStartedMenuItem = new ToolStripMenuItem("Getting Started", null, (s, e) =>
-            {
-                ShowCustomDialog("Getting Started", gettingStartedText, iconOn);
-            });
-
-            ToolStripMenuItem keptWordsMenuItem = new ToolStripMenuItem("Words Kept as Typed…", null,
-                (s, e) => OpenUserList(keptWordsPath, GreekFlow.Core.UserListFile.KeptWordsHeader));
-
-            ToolStripMenuItem excludedAppsMenuItem = new ToolStripMenuItem("Apps Where GreekFlow Is Off…", null,
-                (s, e) => OpenUserList(excludedAppsPath, GreekFlow.Core.UserListFile.ExcludedAppsHeader));
-
-            ToolStripMenuItem exitMenuItem = new ToolStripMenuItem("Exit", null, (s, e) =>
-            {
-                Application.Exit();
-            });
+            ToolStripMenuItem helpMenuItem = new ToolStripMenuItem("How to use", null, (s, e) => InfoDialog.Show(HelpContent.GettingStarted(), appIcon));
+            ToolStripMenuItem aboutMenuItem = new ToolStripMenuItem("About", null, (s, e) => InfoDialog.Show(HelpContent.About(), appIcon));
+            ToolStripMenuItem exitMenuItem = new ToolStripMenuItem("Exit", null, (s, e) => Application.Exit());
 
             contextMenu.Items.Add(_toggleMenuItem);
+            contextMenu.Items.Add(_appMenuItem);
             contextMenu.Items.Add(new ToolStripSeparator());
             contextMenu.Items.Add(_startupMenuItem);
             contextMenu.Items.Add(keptWordsMenuItem);
             contextMenu.Items.Add(excludedAppsMenuItem);
-            contextMenu.Items.Add(gettingStartedMenuItem);
-            contextMenu.Items.Add(aboutMenuItem);
             contextMenu.Items.Add(new ToolStripSeparator());
+            contextMenu.Items.Add(helpMenuItem);
+            contextMenu.Items.Add(aboutMenuItem);
             contextMenu.Items.Add(exitMenuItem);
+
+            foreach (ToolStripItem item in contextMenu.Items)
+                if (item is ToolStripMenuItem) item.Padding = new Padding(4, 5, 4, 5);
+
+            contextMenu.Opening += (s, e) =>
+            {
+                Theme.Refresh();
+                UpdateAppMenuItem();
+            };
 
             notifyIcon.ContextMenuStrip = contextMenu;
             notifyIcon.DoubleClick += (s, e) => OnToggleRequested?.Invoke();
 
+            RefreshStartupPath();
             UpdateStatus(initialState);
+        }
+
+        public Icon AppIcon => appIcon;
+
+        /// <summary>"Keep off in Visual Studio Code": one click to stop GreekFlow in the app the user was just typing in.</summary>
+        private void UpdateAppMenuItem()
+        {
+            string? app = _lastApp();
+            _appMenuItem.Visible = app != null;
+            if (app == null) return;
+
+            _appMenuItem.Text = $"Keep off in {FriendlyAppName(app)}";
+            _appMenuItem.Checked = _excludedApps.Contains(app);
+        }
+
+        private void ToggleLastApp()
+        {
+            string? app = _lastApp();
+            if (app == null) return;
+            try
+            {
+                if (_excludedApps.Contains(app)) UserListFile.Remove(_excludedAppsPath, app);
+                else UserListFile.Append(_excludedAppsPath, app, UserListFile.ExcludedAppsHeader);
+                ExcludedAppsChanged?.Invoke();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Couldn't update the list of apps.\n{ex.Message}", "GreekFlow");
+            }
+        }
+
+        /// <summary>"Code" → "Visual Studio Code", from the program's own description when Windows lets us read it.</summary>
+        private static string FriendlyAppName(string processName)
+        {
+            try
+            {
+                Process[] processes = Process.GetProcessesByName(processName);
+                try
+                {
+                    string? description = processes.Length > 0 ? processes[0].MainModule?.FileVersionInfo.FileDescription : null;
+                    if (!string.IsNullOrWhiteSpace(description) && description.Length <= 40) return description.Trim();
+                }
+                finally
+                {
+                    foreach (Process process in processes) process.Dispose();
+                }
+            }
+            catch { /* e.g. an app running as administrator */ }
+            return processName;
         }
 
         /// <summary>Opens one of the user's list files in the default text editor, creating it first if needed.</summary>
@@ -97,95 +164,27 @@ namespace GreekFlow
         {
             try
             {
-                GreekFlow.Core.UserListFile.EnsureExists(path, header);
+                UserListFile.EnsureExists(path, header);
                 Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Could not open {path}\n{ex.Message}", "GreekFlow");
+                MessageBox.Show($"Couldn't open {path}\n{ex.Message}", "GreekFlow");
             }
         }
 
         public void UpdateStatus(bool isEnabled)
         {
-            if (isEnabled)
-            {
-                notifyIcon.Icon = iconOn;
-                notifyIcon.Text = "GreekFlow : ON (Shift+Space)";
-                _toggleMenuItem.Text = "Turn OFF";
-            }
-            else
-            {
-                notifyIcon.Icon = iconOff;
-                notifyIcon.Text = "GreekFlow : OFF (Shift+Space)";
-                _toggleMenuItem.Text = "Turn ON";
-            }
+            notifyIcon.Icon = isEnabled ? iconOn : iconOff;
+            notifyIcon.Text = isEnabled ? "GreekFlow is on\nShift+Space to pause" : "GreekFlow is off\nShift+Space to turn on";
+            _toggleMenuItem.Text = isEnabled ? "Turn off" : "Turn on";
         }
 
-            public static void ShowCustomDialog(string title, string message, Icon? customIcon = null)
+        /// <summary>The app icon with all its sizes, so each place can pick a sharp one.</summary>
+        private static Icon LoadAppIcon()
         {
-            Icon dialogIcon = customIcon ?? LoadEmbeddedIcon();
-
-            using Form dialogForm = new Form
-            {
-                Text = title,
-                Icon = dialogIcon,
-                FormBorderStyle = FormBorderStyle.FixedDialog,
-                StartPosition = FormStartPosition.CenterScreen,
-                MaximizeBox = false,
-                MinimizeBox = false,
-                BackColor = Color.White,
-                TopMost = true
-            };
-
-            PictureBox logoBox = new PictureBox
-            {
-                Image = dialogIcon.ToBitmap(),
-                SizeMode = PictureBoxSizeMode.Zoom,
-                Location = new Point(22, 24),
-                Size = new Size(64, 64)
-            };
-
-            // Το AutoSize = true + MaximumSize υπολογίζει αυτόματα το ακριβές ύψος για κάθε οθόνη/DPI
-            Label infoLabel = new Label
-            {
-                Text = message,
-                Location = new Point(105, 22),
-                AutoSize = true,
-                MaximumSize = new Size(355, 0),
-                Font = new Font("Segoe UI", 9.5f),
-                ForeColor = Color.FromArgb(30, 30, 35)
-            };
-
-            dialogForm.Controls.Add(logoBox);
-            dialogForm.Controls.Add(infoLabel);
-
-            int textBottom = infoLabel.Location.Y + infoLabel.PreferredHeight;
-            int contentBottom = Math.Max(textBottom, logoBox.Bottom);
-
-            Button okButton = new Button
-            {
-                Text = "OK",
-                DialogResult = DialogResult.OK,
-                Size = new Size(80, 28),
-                Location = new Point(380, contentBottom + 20),
-                Font = new Font("Segoe UI", 9.5f)
-            };
-
-            dialogForm.Controls.Add(okButton);
-            dialogForm.ClientSize = new Size(482, okButton.Bottom + 18);
-            dialogForm.AcceptButton = okButton;
-
-            dialogForm.ShowDialog();
-        }
-
-
-        private static Icon LoadEmbeddedIcon()
-        {
-            var assembly = Assembly.GetExecutingAssembly();
-            using Stream? iconStream = assembly.GetManifestResourceStream("GreekFlow.app.ico");
-            using Icon baseIcon = iconStream != null ? new Icon(iconStream) : SystemIcons.Application;
-            return new Icon(baseIcon, new Size(64, 64));
+            using Stream? iconStream = Assembly.GetExecutingAssembly().GetManifestResourceStream("GreekFlow.app.ico");
+            return iconStream != null ? new Icon(iconStream) : (Icon)SystemIcons.Application.Clone();
         }
 
         private static Icon CreateDisabledIcon(Icon originalIcon)
@@ -257,34 +256,56 @@ namespace GreekFlow
         private const string RUN_REGISTRY_KEY = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
         private const string APP_REGISTRY_NAME = "GreekFlow";
 
-        private bool IsStartupEnabled()
+        /// <summary>Passed when Windows starts GreekFlow at sign-in, so it can start quietly.</summary>
+        public const string StartupArgument = "--startup";
+
+        private static string StartupCommand => $"\"{Environment.ProcessPath ?? Application.ExecutablePath}\" {StartupArgument}";
+
+        private static bool IsStartupEnabled()
         {
-            using RegistryKey? key = Registry.CurrentUser.OpenSubKey(RUN_REGISTRY_KEY, false);
-            return key?.GetValue(APP_REGISTRY_NAME) != null;
+            try
+            {
+                using RegistryKey? key = Registry.CurrentUser.OpenSubKey(RUN_REGISTRY_KEY, false);
+                return key?.GetValue(APP_REGISTRY_NAME) != null;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
-        private void ToggleStartup(object? sender, EventArgs e)
+        public void SetStartup(bool enabled)
         {
-            using RegistryKey? key = Registry.CurrentUser.OpenSubKey(RUN_REGISTRY_KEY, true);
-            if (key == null) return;
+            try
+            {
+                using RegistryKey key = Registry.CurrentUser.CreateSubKey(RUN_REGISTRY_KEY);
+                if (enabled) key.SetValue(APP_REGISTRY_NAME, StartupCommand);
+                else key.DeleteValue(APP_REGISTRY_NAME, false);
+                _startupMenuItem.Checked = enabled;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Couldn't change the Windows startup setting.\n{ex.Message}", "GreekFlow");
+            }
+        }
 
-            if (_startupMenuItem.Checked)
+        /// <summary>If GreekFlow.exe was moved, point the startup entry at where it is now.</summary>
+        private static void RefreshStartupPath()
+        {
+            try
             {
-                key.DeleteValue(APP_REGISTRY_NAME, false);
-                _startupMenuItem.Checked = false;
+                using RegistryKey? key = Registry.CurrentUser.OpenSubKey(RUN_REGISTRY_KEY, true);
+                if (key?.GetValue(APP_REGISTRY_NAME) is string current && current != StartupCommand)
+                    key.SetValue(APP_REGISTRY_NAME, StartupCommand);
             }
-            else
-            {
-                string exePath = Environment.ProcessPath ?? Application.ExecutablePath;
-                key.SetValue(APP_REGISTRY_NAME, $"\"{exePath}\"");
-                _startupMenuItem.Checked = true;
-            }
+            catch { /* leave it as it is */ }
         }
 
         public void Dispose()
         {
             notifyIcon.Visible = false;
             notifyIcon.Dispose();
+            appIcon.Dispose();
             iconOn.Dispose();
             iconOff.Dispose();
         }

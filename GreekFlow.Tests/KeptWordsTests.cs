@@ -97,4 +97,30 @@ public class KeptWordsTests : IDisposable
         Assert.True(apps.Contains("keepassxc.exe"));
         Assert.False(apps.Contains("notepad"));
     }
+
+    [Fact]
+    public void RemovingAnAppKeepsCommentsAndOtherApps()
+    {
+        UserListFile.EnsureExists(FilePath, UserListFile.ExcludedAppsHeader);
+        UserListFile.Append(FilePath, "Code.exe", UserListFile.ExcludedAppsHeader);
+        UserListFile.Append(FilePath, "KeePassXC", UserListFile.ExcludedAppsHeader);
+
+        UserListFile.Remove(FilePath, "code");
+
+        Assert.Equal(new[] { "KeePassXC" }, UserListFile.Read(FilePath));
+        Assert.StartsWith("#", File.ReadAllText(FilePath));
+    }
+
+    [Fact]
+    public void EditedKeptWordsReplaceTheOldOnes()
+    {
+        GreeklishConverter converter = GreeklishConverter.LoadEmbedded();
+        converter.KeepAsTyped("kalimera");
+        Assert.Null(converter.Convert("kalimera"));
+
+        converter.ReplaceKeptWords(new[] { "nai" });
+
+        Assert.Equal("καλημέρα", converter.Convert("kalimera")?.Text);
+        Assert.Null(converter.Convert("nai"));
+    }
 }

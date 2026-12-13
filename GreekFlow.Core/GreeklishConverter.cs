@@ -76,6 +76,13 @@ namespace GreekFlow.Core
             if (!string.IsNullOrWhiteSpace(word)) _keptWords.Add(word.Trim());
         }
 
+        /// <summary>Replaces the kept words, e.g. after the user edited their list.</summary>
+        public void ReplaceKeptWords(IEnumerable<string> words)
+        {
+            _keptWords.Clear();
+            foreach (string word in words) KeepAsTyped(word);
+        }
+
         public IReadOnlyCollection<string> KeptWords => _keptWords;
 
         private GreeklishConverter() { }
