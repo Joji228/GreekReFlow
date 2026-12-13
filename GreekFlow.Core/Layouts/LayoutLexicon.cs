@@ -1,0 +1,251 @@
+using System.Globalization;
+using System.Reflection;
+using System.Text;
+
+// GreekFlow - Real-time Greeklish-to-Greek typing assistant
+// Copyright (C) 2026 Efstathios Tsasakos and contributors
+// Licensed under the GNU General Public License v3.0 (GPLv3)
+
+namespace GreekFlow.Core.Layouts
+{
+    /// <summary>Which language a typed word belongs to.</summary>
+    public enum WordKind
+    {
+        /// <summary>Can't be judged: digits, symbols, an unfinished accent.</summary>
+        Invalid,
+        Greek,
+        English,
+        /// <summary>A real word in both languages (to/το, me/με): the words around it decide.</summary>
+        Ambiguous,
+        /// <summary>A word in neither list, such as a name or a typo: left alone.</summary>
+        Unknown,
+    }
+
+    /// <summary>
+    /// The word lists the keyboard-language fix needs: every Greek word (for "is this Greek?"), and how
+    /// common the short words are in each language (to settle words that are real in both).
+    /// Loads in a fraction of the time and memory of the Greeklish engine.
+    /// </summary>
+    public sealed class LayoutLexicon
+    {
+        /// <summary>
+        /// A word real in both languages counts as one of them when it is this many times more common
+        /// there (by frequency rank): "kai" (rank 6,516 in English) is και (rank 6 in Greek).
+        /// </summary>
+        public const int DominanceRatio = 20;
+
+        private const int UnrankedGreek = 60_000;
+
+        private readonly CompactWordSet _greek = new CompactWordSet();
+        // The common words without accents, for capitals (ΚΑΛΗΜΕΡΑ) and a forgotten accent (καλημερα).
+        private readonly CompactWordSet _greekUnaccented = new CompactWordSet();
+        private readonly Dictionary<string, int> _greekRank = new Dictionary<string, int>();
+        // Ranks of the common words without accents, for short words in capitals (ΚΑΙ, ΕΝΑ).
+        private readonly Dictionary<string, int> _greekUnaccentedRank = new Dictionary<string, int>();
+        private readonly Dictionary<string, int> _englishRank = new Dictionary<string, int>();
+
+        public int GreekWordCount => _greek.Count;
+        public int EnglishWordCount => _englishRank.Count;
+
+        /// <summary>Approximate bytes held, for the benchmark.</summary>
+        public long MemoryBytes => _greek.MemoryBytes + _greekUnaccented.MemoryBytes + (_greekRank.Count + _englishRank.Count) * 64L;
+
+        public static LayoutLexicon LoadEmbedded()
+        {
+            Assembly assembly = typeof(LayoutLexicon).Assembly;
+            using TextReader greek = Open(assembly, "GreekFlow.Core.el.txt");
+            using TextReader frequencies = Open(assembly, "GreekFlow.Core.el_freq.txt");
+            using TextReader english = Open(assembly, "GreekFlow.Core.en.txt");
+            return Load(greek, frequencies, english);
+        }
+
+        /// <param name="greekWords">One word per line (anything after a '/' is ignored).</param>
+        /// <param name="greekFrequencies">"word count" per line, most common first.</param>
+        /// <param name="englishWords">One word per line, most common first.</param>
+        public static LayoutLexicon Load(TextReader greekWords, TextReader greekFrequencies, TextReader englishWords)
+        {
+            LayoutLexicon lexicon = new LayoutLexicon();
+            string? line;
+
+            while ((line = greekFrequencies.ReadLine()) != null)
+            {
+                int space = line.IndexOf(' ');
+                string word = Lower(space > 0 ? line.Substring(0, space) : line);
+                if (word.Length == 0) continue;
+                lexicon._greekRank.TryAdd(word, lexicon._greekRank.Count + 1);
+                lexicon._greek.Add(word);
+                string bare = WithoutAccents(word);
+                if (bare != word)
+                {
+                    lexicon._greekUnaccented.Add(bare);
+                    if (bare.Length <= MaxAbbreviationLength && lexicon._greekRank.Count <= CommonRank) lexicon._greekUnaccentedRank.TryAdd(bare, lexicon._greekRank.Count);
+                }
+            }
+
+            foreach (string word in WordLists.CoreGreekWords) lexicon._greek.Add(Lower(word));
+            foreach (string word in GreekAbbreviations)
+            {
+                lexicon._greek.Add(word);
+                lexicon._greekRank.TryAdd(word, CommonRank);
+            }
+
+            while ((line = greekWords.ReadLine()) != null)
+            {
+                int slash = line.IndexOf('/');
+                ReadOnlySpan<char> word = (slash >= 0 ? line.AsSpan(0, slash) : line.AsSpan()).Trim();
+                if (word.Length == 0 || !char.IsLetter(word[0])) continue;
+                // Short words only from the frequency list: the full list has hundreds of rare two-letter ones (αλ, ιλ).
+                if (word.Length <= 3) continue;
+                lexicon._greek.Add(Lower(word.ToString()));
+            }
+            lexicon._greek.TrimExcess();
+
+            int rank = 0;
+            while ((line = englishWords.ReadLine()) != null)
+            {
+                rank++;
+                string word = line.Trim().TrimStart('﻿').ToLowerInvariant();
+                if (word.Length > 0 && word.All(c => c is >= 'a' and <= 'z')) lexicon._englishRank.TryAdd(word, rank);
+            }
+            // Chat and computer words count as common, whatever their place in the list.
+            foreach (string word in WordLists.ExtraEnglish)
+            {
+                string lower = word.ToLowerInvariant();
+                lexicon._englishRank[lower] = Math.Min(lexicon._englishRank.GetValueOrDefault(lower, int.MaxValue), CommonRank);
+            }
+            return lexicon;
+        }
+
+        /// <summary>Whether the word is in the Greek list, with or without its accents.</summary>
+        public bool IsGreekWord(string word)
+        {
+            string lower = Lower(word);
+            return _greek.Contains(lower) || _greekUnaccented.Contains(lower);
+        }
+
+        /// <summary>Whether the word is in the English list at all, however rare.</summary>
+        public bool IsEnglishWord(string word) => _englishRank.ContainsKey(word.ToLowerInvariant());
+
+        /// <summary>Greek words in lowercase, with a final σ written ς, as the word lists have them.</summary>
+        public static string Lower(string word)
+        {
+            string lower = word.ToLowerInvariant();
+            return lower.Length > 1 && lower[^1] == 'σ' ? lower[..^1] + "ς" : lower;
+        }
+
+        /// <summary>
+        /// Judges a word on its own: is it Greek, English, either or neither?
+        /// </summary>
+        /// <param name="greek">The word as the Greek layout types it, without punctuation at the end; null if it can't be typed.</param>
+        /// <param name="latin">The word as the English layout types it, letters only; null if it has anything else.</param>
+        /// <param name="accented">Whether an accent key put an accent on a letter: only Greek is typed that way.</param>
+        public (WordKind Kind, Dominance Dominance) Judge(string? greek, string? latin, bool accented)
+        {
+            // Only punctuation in Greek (the ; and : on the Q key): not a word in either language.
+            if (greek != null && !greek.Any(char.IsLetter)) return (WordKind.Invalid, Dominance.Even);
+            string? greekWord = greek != null && greek.All(char.IsLetter) ? greek : null;
+            if (greekWord == null && latin == null) return (WordKind.Invalid, Dominance.Even);
+
+            string? greekLower = greekWord != null && LooksTypedInGreek(greekWord) ? Lower(greekWord) : null;
+
+            // An accent key typed inside a word: no English word is spelled that way ("kal;hm;era", ";h").
+            if (accented && greekWord != null) return (WordKind.Greek, Dominance.Greek);
+
+            // Short words in capitals are mostly abbreviations (ΕΕ, ΣΕΒ, AP, DPR): only very common words are changed (ΚΑΙ, PM).
+            string shown = latin ?? greekWord!;
+            bool capitals = shown.Length >= 2 && shown.All(char.IsUpper);
+            if (capitals && shown.Length <= MaxAbbreviationLength)
+            {
+                int greekCapsRank = greekLower == null ? 0 : _greekRank.GetValueOrDefault(greekLower)
+                    is int exact and > 0 ? exact : _greekUnaccentedRank.GetValueOrDefault(greekLower);
+                int englishCapsRank = latin != null && _englishRank.TryGetValue(latin.ToLowerInvariant(), out int er) ? er : 0;
+                if (greekCapsRank is > 0 and <= CommonRank && englishCapsRank == 0) return (WordKind.Greek, Dominance.Greek);
+                if (englishCapsRank is > 0 and <= CommonEnglishAbbreviationRank && greekCapsRank == 0) return (WordKind.English, Dominance.English);
+                return (WordKind.Unknown, Dominance.Even);
+            }
+
+            bool isGreek = greekLower != null && _greek.Contains(greekLower);
+            // Without its accent (ΚΑΛΗΜΕΡΑ, καλημερα): fine in capitals, which drop accents; otherwise the words around decide.
+            bool isGreekUnaccented = !isGreek && greekLower != null && !accented && _greekUnaccented.Contains(greekLower);
+            int englishRank = latin != null && _englishRank.TryGetValue(latin.ToLowerInvariant(), out int r) ? r : 0;
+            // Short English words count only if they are common: "Al", "Mit" and "ua" are names and noise in the list.
+            bool isEnglish = englishRank > 0 && englishRank <= MaxEnglishRank(latin!.Length);
+
+            if (isGreekUnaccented)
+            {
+                if (!isEnglish && capitals) return (WordKind.Greek, Dominance.Greek);
+                return (WordKind.Ambiguous, Dominance.Even);
+            }
+            if (isGreek && !isEnglish) return (WordKind.Greek, Dominance.Greek);
+            if (isEnglish && !isGreek) return (WordKind.English, Dominance.English);
+            if (!isGreek) return (WordKind.Unknown, Dominance.Even);
+
+            int greekRank = _greekRank.GetValueOrDefault(greekLower!, UnrankedGreek);
+            Dominance dominance = englishRank >= greekRank * (long)DominanceRatio ? Dominance.Greek
+                : greekRank >= englishRank * (long)DominanceRatio ? Dominance.English
+                : Dominance.Even;
+            return (WordKind.Ambiguous, dominance);
+        }
+
+        /// <summary>A short word in capitals is changed only if it is among this many most common words of its language.</summary>
+        private const int CommonRank = 1_000;
+        // PM (4,843), AM: English words in capitals are more often what they look like.
+        private const int CommonEnglishAbbreviationRank = 5_000;
+
+        /// <summary>Capital words up to this long are left alone, as abbreviations.</summary>
+        public const int MaxAbbreviationLength = 3;
+
+        /// <summary>How common (by rank) an English word this long must be to count: one letter "I" and "a", two letters top 1,000…</summary>
+        private static int MaxEnglishRank(int length) => length switch
+        {
+            1 => 10,
+            2 => 1_000,
+            3 => 10_000,
+            _ => int.MaxValue,
+        };
+
+        /// <summary>
+        /// On a Greek keyboard ς is only typed at the end of a word and σ never is (except alone, as in σ'),
+        /// so "ασ" (as) and "ςιλδςοοδ" (Wildwood) were not typed by someone writing Greek.
+        /// </summary>
+        /// <summary>Common abbreviations, lowercase: in capitals at work (ΦΠΑ, ΑΦΜ) or written short (κλπ, τηλ).</summary>
+        private static readonly string[] GreekAbbreviations =
+        {
+            "ηπα", "οηε", "φπα", "αφμ", "δου", "αμκα", "εφκα", "ικα", "κτεο", "κτελ", "οασα", "δεη", "οτε", "ερτ",
+            "επε", "ικε", "κκε", "πασοκ", "συριζα", "ελας", "εαμ", "ενφια", "εοπυυ", "οαεδ", "δυπα", "ταχυδρομειο",
+            "κλπ", "χλμ", "τηλ", "δηλ", "κεφ", "σελ", "αρ", "τμ", "ευρω",
+        };
+
+        private static bool LooksTypedInGreek(string word)
+        {
+            if (Array.IndexOf(GreekAbbreviations, Lower(word)) >= 0) return true;
+            int final = word.IndexOf('ς');
+            if (final >= 0 && final != word.Length - 1) return false;
+            if (word.Length >= 2 && word[^1] == 'σ') return false;
+            // Every Greek word has a vowel ("πμ" is pm), and the only one-letter words are vowels (ο, η, α, ω).
+            string bare = WithoutAccents(word.ToLowerInvariant());
+            if (word.Length == 1) return bare is "α" or "η" or "ο" or "ω";
+            return bare.AsSpan().IndexOfAny("αεηιουω") >= 0;
+        }
+
+        /// <summary>καλημέρα → καλημερα, ϊ → ι.</summary>
+        public static string WithoutAccents(string word)
+        {
+            string decomposed = word.Normalize(NormalizationForm.FormD);
+            StringBuilder bare = new StringBuilder(decomposed.Length);
+            foreach (char c in decomposed)
+                if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) bare.Append(c);
+            return bare.ToString().Normalize(NormalizationForm.FormC);
+        }
+
+        private static TextReader Open(Assembly assembly, string name)
+        {
+            Stream stream = assembly.GetManifestResourceStream(name)
+                ?? throw new InvalidOperationException($"Embedded dictionary '{name}' is missing.");
+            return new StreamReader(stream, Encoding.UTF8);
+        }
+    }
+
+    /// <summary>For a word real in both languages: the one where it is far more common, if any.</summary>
+    public enum Dominance { Even, Greek, English }
+}
