@@ -25,18 +25,48 @@ public class KeptWordsTests : IDisposable
         Assert.Equal("λοιπόν", converter.Convert("loipon")?.Text);
     }
 
-    [Fact]
-    public void UndoingAConversionReportsTheTypedWord()
+    private static (KeystrokeProcessor Processor, List<string> Kept) NewProcessor()
     {
-        List<string> undone = new List<string>();
+        List<string> kept = new List<string>();
         KeystrokeProcessor processor = new KeystrokeProcessor(w => w == "kali" ? new Conversion("καλή", ConversionSource.Dictionary) : null);
-        processor.ConversionUndone += undone.Add;
+        processor.WordKeptAsTyped += kept.Add;
+        return (processor, kept);
+    }
 
-        foreach (char c in "kali") processor.Process(new KeyPress(KeyType.WordChar, c));
-        processor.Process(new KeyPress(KeyType.Space));
-        processor.Process(new KeyPress(KeyType.Backspace));
+    private static void Keys(KeystrokeProcessor processor, string text)
+    {
+        // '_' stands for Space, '<' for Backspace, ',' for a comma; letters are typed.
+        foreach (char c in text)
+        {
+            KeyPress key = c switch
+            {
+                '_' => new KeyPress(KeyType.Space, ' '),
+                '<' => new KeyPress(KeyType.Backspace),
+                ',' => new KeyPress(KeyType.Punctuation, ','),
+                _ => new KeyPress(KeyType.WordChar, c),
+            };
+            processor.Process(key);
+        }
+    }
 
-        Assert.Equal(new[] { "kali" }, undone);
+    [Fact]
+    public void AWordIsRememberedWhenTheRestoredWordIsFinishedUnchanged()
+    {
+        var (processor, kept) = NewProcessor();
+        Keys(processor, "kali_<<_");   // convert, delete space, undo, finish as typed
+        Assert.Equal(new[] { "kali" }, kept);
+    }
+
+    [Theory]
+    [InlineData("kali_<,")]       // deleted the space to add a comma
+    [InlineData("kali_<<")]       // undid, but did not finish the word yet
+    [InlineData("kali_<<<i_")]    // undid, then edited the word
+    [InlineData("kali_")]         // no undo at all
+    public void NothingIsRememberedWithoutAClearUndo(string keys)
+    {
+        var (processor, kept) = NewProcessor();
+        Keys(processor, keys);
+        Assert.Empty(kept);
     }
 
     [Fact]

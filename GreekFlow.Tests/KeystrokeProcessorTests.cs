@@ -108,11 +108,22 @@ public class KeystrokeProcessorTests
     }
 
     [Fact]
-    public void BackspaceRightAfterAConversionUndoesIt()
+    public void FirstBackspaceAfterAConversionOnlyDeletesTheSpace()
+    {
+        // e.g. "geia " then Backspace to add a comma: must give "γεια," not undo the word.
+        Type("kali");
+        Press(KeyType.Space);                                            // screen: "καλή "
+        Assert.Equal(KeyAction.PassThrough, Press(KeyType.Backspace));   // screen: "καλή"
+        Assert.Equal(KeyAction.PassThrough, Press(KeyType.Punctuation, ',')); // screen: "καλή,"
+    }
+
+    [Fact]
+    public void SecondBackspaceRestoresWhatWasTyped()
     {
         Type("kali");
-        Press(KeyType.Space);                  // screen: "καλή "
-        Assert.Equal(new KeyAction(true, 5, "kali"), Press(KeyType.Backspace)); // screen: "kali"
+        Press(KeyType.Space);                                            // screen: "καλή "
+        Press(KeyType.Backspace);                                        // screen: "καλή"
+        Assert.Equal(new KeyAction(true, 4, "kali"), Press(KeyType.Backspace)); // screen: "kali"
         Assert.Equal("kali", _processor.CurrentWord);
 
         // Finishing the restored word again leaves it as typed.
@@ -120,11 +131,12 @@ public class KeystrokeProcessorTests
     }
 
     [Fact]
-    public void UndoAfterPunctuationRemovesThePunctuationToo()
+    public void UndoWorksTheSameAfterPunctuation()
     {
         Type("kali");
-        Press(KeyType.Punctuation, ',');       // screen: "καλή,"
-        Assert.Equal(new KeyAction(true, 5, "kali"), Press(KeyType.Backspace));
+        Press(KeyType.Punctuation, '?');                                 // screen: "καλή?"
+        Assert.Equal(KeyAction.PassThrough, Press(KeyType.Backspace));   // screen: "καλή"
+        Assert.Equal(new KeyAction(true, 4, "kali"), Press(KeyType.Backspace));
     }
 
     [Fact]
@@ -132,6 +144,7 @@ public class KeystrokeProcessorTests
     {
         Type("kali");
         Press(KeyType.Space);
+        Press(KeyType.Backspace);              // delete the space
         Press(KeyType.Backspace);              // undo → "kali"
         Press(KeyType.Backspace);              // "kal"
         Type("i");                             // "kali", edited
@@ -145,6 +158,7 @@ public class KeystrokeProcessorTests
         Press(KeyType.Space);
         Type("x");
         Assert.Equal(KeyAction.PassThrough, Press(KeyType.Backspace));
+        Assert.Equal(KeyAction.PassThrough, Press(KeyType.Backspace));
         Assert.Equal("", _processor.CurrentWord);
     }
 
@@ -154,6 +168,7 @@ public class KeystrokeProcessorTests
         // In chat apps Enter may already have sent the message.
         Type("nai");
         Press(KeyType.Enter);
+        Assert.Equal(KeyAction.PassThrough, Press(KeyType.Backspace));
         Assert.Equal(KeyAction.PassThrough, Press(KeyType.Backspace));
     }
 

@@ -58,7 +58,7 @@ namespace GreekFlow
             "QUICK START:\n" +
             "1. Set your Windows keyboard to English (US, UK…) and type Greeklish as usual.\n" +
             "2. Press Space, Enter, or punctuation to convert words into accented Greek.\n" +
-            "3. Wrong word? Press Backspace right after it to get back what you typed. GreekFlow remembers it and leaves that word alone from then on.\n" +
+            "3. Wrong word? Press Backspace twice right after it (the first deletes the space) to get back what you typed. Finish it with Space and GreekFlow leaves that word alone from then on.\n" +
             "4. Common English terms (e.g., email, meeting, Google) are automatically preserved.\n" +
             "5. Capitalize proper names (e.g., Maria, Stathi) for accurate accent placement.\n\n" +
             "CONTROLS:\n" +
@@ -115,7 +115,7 @@ namespace GreekFlow
             {
                 _converter = GreeklishConverter.LoadEmbedded();
                 _processor = new KeystrokeProcessor(Convert);
-                _processor.ConversionUndone += RememberKeptWord;
+                _processor.WordKeptAsTyped += RememberKeptWord;
                 LoadKeptWords();
             }
             catch (Exception ex)
@@ -143,7 +143,7 @@ namespace GreekFlow
             catch { /* Αν δεν διαβάζεται το αρχείο, συνεχίζουμε χωρίς αυτό */ }
         }
 
-        /// <summary>The user undid a conversion: leave this word alone from now on.</summary>
+        /// <summary>The user undid a conversion and kept the word as typed: leave it alone from now on.</summary>
         private static void RememberKeptWord(string word)
         {
             _converter?.KeepAsTyped(word);

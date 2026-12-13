@@ -43,8 +43,10 @@ namespace GreekFlow.Core
     /// so the keyboard behaviour is unit-tested; Program.cs only translates key codes and sends input.
     /// </summary>
     /// <remarks>
-    /// Pressing Backspace straight after a conversion undoes it: the Greek word is replaced with
-    /// what was typed, and that word is left alone when it is finished again.
+    /// Undo: after a word is converted, the first Backspace deletes the space or punctuation that
+    /// ended it, as usual. A Backspace with the caret right after the converted word then puts back
+    /// what was typed. If that restored word is finished again unchanged, it is left as typed and
+    /// <see cref="WordKeptAsTyped"/> is raised, so GreekFlow can remember it.
     /// </remarks>
     public sealed class KeystrokeProcessor
     {
@@ -52,12 +54,13 @@ namespace GreekFlow.Core
         private readonly StringBuilder _word = new StringBuilder();
 
         /// <summary>
-        /// Raised when Backspace undoes a conversion, with the word as typed. GreekFlow uses it to
-        /// learn words the user wants left alone.
+        /// Raised when the user undoes a conversion and then finishes the restored word unchanged,
+        /// with the word as typed. GreekFlow uses it to learn words the user wants left alone.
         /// </summary>
-        public event Action<string>? ConversionUndone;
+        public event Action<string>? WordKeptAsTyped;
 
-        // The last replacement, while Backspace can still undo it.
+        // The last replacement, while Backspace can still undo it. Boundary is the space or
+        // punctuation still after it ("" once a Backspace has deleted it).
         private (string Typed, string Output, string Boundary)? _undo;
 
         // The word was restored by an undo and not edited since: don't convert it again when it is finished.
@@ -125,12 +128,19 @@ namespace GreekFlow.Core
         {
             if (_undo is var (typed, output, boundary))
             {
-                // Put back what was typed, without the space or punctuation that ended it.
+                if (boundary.Length > 0)
+                {
+                    // An ordinary Backspace: delete the space or punctuation (e.g. to add a comma).
+                    // The caret is now right after the converted word, so undo stays possible.
+                    _undo = (typed, output, "");
+                    return KeyAction.PassThrough;
+                }
+
+                // Caret right after the converted word: put back what was typed.
                 _undo = null;
                 _word.Clear().Append(typed);
                 _keepCurrentWord = true;
-                ConversionUndone?.Invoke(typed);
-                return new KeyAction(true, output.Length + boundary.Length, typed);
+                return new KeyAction(true, output.Length, typed);
             }
 
             _keepCurrentWord = false;
@@ -144,7 +154,13 @@ namespace GreekFlow.Core
             bool keep = _keepCurrentWord;
             Reset();
 
-            if (typed.Length == 0 || keep) return KeyAction.PassThrough;
+            if (typed.Length == 0) return KeyAction.PassThrough;
+            if (keep)
+            {
+                // The user undid the conversion and finished the word as typed: they mean it.
+                WordKeptAsTyped?.Invoke(typed);
+                return KeyAction.PassThrough;
+            }
 
             Conversion? conversion = _convert(typed);
             if (conversion is null) return KeyAction.PassThrough;
