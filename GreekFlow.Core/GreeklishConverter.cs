@@ -62,6 +62,9 @@ namespace GreekFlow.Core
         // English word → line in en.txt, which is ordered by frequency (0 = most common).
         private readonly Dictionary<string, int> _englishRank = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
+        // English words that WordLists.FalseEnglish turns into Greek anyway.
+        private readonly HashSet<string> _forcedFromEnglish = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
         public double EditPenalty { get; init; } = DefaultEditPenalty;
 
         public int GreekWordCount => _greek.KeyCount;
@@ -111,10 +114,10 @@ namespace GreekFlow.Core
             while ((line = englishWords.ReadLine()) != null)
             {
                 string word = line.Trim().TrimStart('\uFEFF');
-                if ((word.Length > 1 || word.Equals("a", StringComparison.OrdinalIgnoreCase) || word.Equals("i", StringComparison.OrdinalIgnoreCase))
-                    && !WordLists.FalseEnglish.Contains(word))
+                if (word.Length > 1 || word.Equals("a", StringComparison.OrdinalIgnoreCase) || word.Equals("i", StringComparison.OrdinalIgnoreCase))
                 {
-                    converter._englishRank.TryAdd(word, englishLine);
+                    if (WordLists.FalseEnglish.Contains(word)) converter._forcedFromEnglish.Add(word);
+                    else converter._englishRank.TryAdd(word, englishLine);
                 }
                 englishLine++;
             }
@@ -202,6 +205,10 @@ namespace GreekFlow.Core
             if (greek != null)
                 return new Conversion(GreekText.ApplyCasing(typed, greek.Value.Word), ConversionSource.Dictionary);
 
+            // An English word on the always-convert list that has no Greek match ("kappa", "lambda"):
+            // a letter-by-letter guess would only be garbage.
+            if (_forcedFromEnglish.Contains(typed)) return null;
+
             string fallback = GreekText.ApplyCasing(typed, candidates[0].Text);
             if (fallback == typed) return null; // e.g. digits only: nothing to change
             return new Conversion(fallback, ConversionSource.Transliteration);
@@ -223,9 +230,11 @@ namespace GreekFlow.Core
         private bool IsMuchMoreCommonInGreek(string typed, int englishRank, Match greek)
         {
             if (typed.Length > 1 && typed.All(char.IsUpper)) return false; // "NEA": acronyms stay as typed
-            if (greek.Distance > 0) return false;      // only exact spellings: "pure" is not πήρε
-            if (!_greekRank.TryGetValue(greek.Word, out int greekRank)) return false;
-            return greekRank < EnglishOverrideMaxGreekRank && (long)greekRank * EnglishOverrideRankRatio < englishRank;
+            if (greek.Distance > 1 || (greek.Distance == 1 && typed.Length < 4)) return false; // short words are too easily one letter off
+            if (!_greekRank.TryGetValue(greek.Word, out int greekRank) || greekRank >= EnglishOverrideMaxGreekRank) return false;
+            // An exact spelling needs a clear lead; one letter off ("kita" → κοίτα) needs a huge one, so "pure" stays pure.
+            int ratio = greek.Distance == 0 ? EnglishOverrideRankRatio : EnglishOverrideRankRatio * 5;
+            return (long)greekRank * ratio < englishRank;
         }
 
         /// <summary>For tests: the best dictionary match and the English rank of a typed word.</summary>

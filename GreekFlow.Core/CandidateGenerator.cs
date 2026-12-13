@@ -26,6 +26,7 @@ namespace GreekFlow.Core
         {
             ["th"] = new[] { new Option("θ", 0), new Option("τη", 1) },   // "thlefwno" → τηλέφωνο
             ["ch"] = new[] { new Option("χ", 0), new Option("χη", 1) },
+            ["ph"] = new[] { new Option("πη", 0), new Option("φ", 0.5), new Option("πχ", 1) }, // "phga" → πήγα, "alpha" → άλφα
             ["ps"] = new[] { new Option("ψ", 0), new Option("πσ", 1) },
             ["ks"] = new[] { new Option("ξ", 0) },
             ["ou"] = new[] { new Option("ου", 0) },
@@ -43,7 +44,7 @@ namespace GreekFlow.Core
             ['w'] = new[] { new Option("ω", 0), new Option("ς", 1) },                      // ς: Greek keyboard layout
             ['x'] = new[] { new Option("χ", 0), new Option("ξ", 0) },
             ['j'] = new[] { new Option("ξ", 0) },
-            ['c'] = new[] { new Option("ψ", 0) },
+            ['c'] = new[] { new Option("ψ", 0), new Option("κ", 1) },                      // ψ: Greek keyboard; κ: "cosmos"
             ['b'] = new[] { new Option("β", 0), new Option("μπ", 0) },
             ['d'] = new[] { new Option("δ", 0), new Option("ντ", 0.5) },
             ['h'] = new[] { new Option("η", 0), new Option("χ", 1) },                      // "ehw" → έχω

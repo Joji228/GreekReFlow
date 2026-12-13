@@ -15,6 +15,11 @@ namespace GreekFlow.Core
         Enter,
         /// <summary>Punctuation that ends a word. Set <see cref="KeyPress.Char"/>.</summary>
         Punctuation,
+        /// <summary>
+        /// Another key that ends a word: ) ( " ' - [ ] Tab and the like. GreekFlow doesn't type it itself;
+        /// after converting the word it sends the same key again, so every keyboard layout keeps its own character.
+        /// </summary>
+        WordEnd,
         /// <summary>Shift, Caps Lock, or another key that changes nothing on its own.</summary>
         Modifier,
         /// <summary>Anything else: arrows, Tab, Delete, function keys…</summary>
@@ -33,7 +38,8 @@ namespace GreekFlow.Core
     /// Otherwise the hook blocks it, sends <see cref="Backspaces"/> backspaces, types <see cref="Text"/>,
     /// and then presses Enter if <see cref="PressEnter"/> is set.
     /// </summary>
-    public readonly record struct KeyAction(bool Swallow, int Backspaces = 0, string Text = "", bool PressEnter = false)
+    /// <param name="ReplayKey">After the text, send the key that was pressed (for <see cref="KeyType.WordEnd"/>).</param>
+    public readonly record struct KeyAction(bool Swallow, int Backspaces = 0, string Text = "", bool PressEnter = false, bool ReplayKey = false)
     {
         public static readonly KeyAction PassThrough = new KeyAction(false);
     }
@@ -75,6 +81,15 @@ namespace GreekFlow.Core
 
         /// <summary>The word typed so far (for diagnostics and tests).</summary>
         public string CurrentWord => _word.ToString();
+
+        /// <summary>Type the Greek question mark (;) instead of ? after a word that became Greek.</summary>
+        public bool GreekQuestionMark { get; set; }
+
+        /// <summary>Short words cut before an apostrophe: "s'agapw" → σ'αγαπώ, "m'aresei" → μ'αρέσει.</summary>
+        private static readonly Dictionary<string, string> Elisions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["s"] = "σ", ["m"] = "μ", ["t"] = "τ", ["th"] = "θ", ["8"] = "θ", ["n"] = "ν", ["ap"] = "απ", ["g"] = "γ",
+        };
 
         /// <summary>
         /// Forget the current word: call when the caret may have moved without a key press
@@ -118,6 +133,9 @@ namespace GreekFlow.Core
                 case KeyType.Punctuation:
                     return EndWord(key.Char.ToString(), pressEnter: false);
 
+                case KeyType.WordEnd:
+                    return EndWord("", pressEnter: false, replayed: key.Char == '\0' ? '\u0001' : key.Char);
+
                 default:
                     Reset();
                     return KeyAction.PassThrough;
@@ -148,7 +166,8 @@ namespace GreekFlow.Core
             return KeyAction.PassThrough;
         }
 
-        private KeyAction EndWord(string boundary, bool pressEnter)
+        /// <param name="replayed">For <see cref="KeyType.WordEnd"/>: the key's character if known, otherwise \u0001.</param>
+        private KeyAction EndWord(string boundary, bool pressEnter, char replayed = '\0')
         {
             string typed = _word.ToString();
             bool keep = _keepCurrentWord;
@@ -162,13 +181,17 @@ namespace GreekFlow.Core
                 return KeyAction.PassThrough;
             }
 
-            Conversion? conversion = _convert(typed);
-            if (conversion is null) return KeyAction.PassThrough;
+            bool replay = replayed != '\0';
+            string? output = replayed == '\'' && Elisions.TryGetValue(typed, out string? elided)
+                ? GreekText.ApplyCasing(typed, elided)
+                : _convert(typed)?.Text;
+            if (output is null) return KeyAction.PassThrough;
 
-            string output = conversion.Value.Text;
+            if (boundary == "?" && GreekQuestionMark) boundary = ";";
             // After Enter the text may already have been sent (chat apps), so undo only after space or punctuation.
-            if (!pressEnter) _undo = (typed, output, boundary);
-            return new KeyAction(true, typed.Length, output + boundary, pressEnter);
+            // A replayed key counts as one character typed after the word.
+            if (!pressEnter) _undo = (typed, output, replay ? replayed.ToString() : boundary);
+            return new KeyAction(true, typed.Length, output + boundary, pressEnter, replay);
         }
     }
 }

@@ -40,6 +40,51 @@ public class KeystrokeProcessorTests
     }
 
     [Fact]
+    public void OtherWordEndingKeysConvertTheWordThenReplayTheKey()
+    {
+        // "(kali)": the ) key is replayed rather than typed, so any keyboard layout gives its own character.
+        Type("kali");
+        Assert.Equal(new KeyAction(true, 4, "καλή", ReplayKey: true), Press(KeyType.WordEnd, ')'));
+
+        Type("nai");
+        Assert.Equal(new KeyAction(true, 3, "ναι", ReplayKey: true), Press(KeyType.WordEnd)); // Tab: no character
+    }
+
+    [Fact]
+    public void AReplayedKeyIsDeletedByTheFirstBackspaceOfAnUndo()
+    {
+        Type("kali");
+        Press(KeyType.WordEnd, '-');
+        Assert.Equal(KeyAction.PassThrough, Press(KeyType.Backspace));                // deletes the -
+        Assert.Equal(new KeyAction(true, 4, "kali"), Press(KeyType.Backspace));      // undoes the word
+    }
+
+    [Theory]
+    [InlineData("s", "σ")]
+    [InlineData("M", "Μ")]
+    [InlineData("8", "θ")]
+    [InlineData("ap", "απ")]
+    public void ElisionsBeforeAnApostropheBecomeGreek(string typed, string expected)
+    {
+        Type(typed);
+        Assert.Equal(new KeyAction(true, typed.Length, expected, ReplayKey: true), Press(KeyType.WordEnd, '\''));
+    }
+
+    [Fact]
+    public void GreekQuestionMarkIsOptional()
+    {
+        Type("nai");
+        Assert.Equal(new KeyAction(true, 3, "ναι?"), Press(KeyType.Punctuation, '?'));
+
+        _processor.GreekQuestionMark = true;
+        Type("nai");
+        Assert.Equal(new KeyAction(true, 3, "ναι;"), Press(KeyType.Punctuation, '?'));
+
+        Type("ok"); // not converted: the ? stays
+        Assert.Equal(KeyAction.PassThrough, Press(KeyType.Punctuation, '?'));
+    }
+
+    [Fact]
     public void PunctuationIsSwallowedAndTypedAfterTheReplacement()
     {
         // Letting the original '.' through would put it before the injected backspaces,

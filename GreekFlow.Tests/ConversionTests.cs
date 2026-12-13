@@ -177,13 +177,21 @@ public class ConversionTests : IClassFixture<ConverterFixture>
     [InlineData("ute", "ούτε")]
     [InlineData("Pali", "Πάλι")]   // start of a sentence
     [InlineData("Kata", "Κατά")]
+    [InlineData("file", "φίλε")]    // far more common as Greeklish than as English
+    [InlineData("kita", "κοίτα")]   // one letter off, but a very rare English word
+    [InlineData("alpha", "άλφα")]   // ph → φ
+    [InlineData("philos", "φίλος")]
+    [InlineData("cosmos", "κόσμος")] // c → κ
+    [InlineData("phga", "πήγα")]    // ph is still π + η here
     public void RareEnglishWordsThatAreCommonGreekAreConverted(string typed, string expected)
     {
         Assert.Equal(expected, _fixture.Convert(typed));
     }
 
     [Theory]
-    [InlineData("file")]   // also φίλε, but common in English
+    [InlineData("care")]   // one letter from κάρε, but common in English
+    [InlineData("like")]
+    [InlineData("kappa")]  // on the always-convert list, but no Greek match: leave it rather than guess
     [InlineData("saw")]
     [InlineData("pure")]   // πήρε is spelled differently
     [InlineData("repo")]
