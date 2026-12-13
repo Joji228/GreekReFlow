@@ -57,13 +57,18 @@ namespace GreekFlow
         private static KeyboardLanguage? _switchedTo;
         private static uint _switchedThread;
         private static long _switchedUntil;
+        // After a word that ended on an accent key, the switch waits a moment (see Perform); keys typed
+        // meanwhile are held and replayed once the keyboard has switched, so they land in the new language.
+        private static IntPtr _deferredSwitchWindow, _deferredSwitchLayout;
+        private static readonly List<KBDLLHOOKSTRUCT> _deferredKeys = new List<KBDLLHOOKSTRUCT>();
+        private static System.Windows.Forms.Timer? _switchTimer;
 
         private static readonly string KeptWordsPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GreekFlow", "kept-words.txt");
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GreekReFlow", "kept-words.txt");
         private static readonly object KeptWordsFileLock = new object();
 
         private static readonly string ExcludedAppsPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GreekFlow", "excluded-apps.txt");
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GreekReFlow", "excluded-apps.txt");
         private static readonly ExcludedApps _excludedApps = new ExcludedApps(ExcludedAppsPath);
         private static bool _foregroundAppExcluded;
         private static string? _lastAppName; // the program the user last typed in, for "Keep off in…"
@@ -95,6 +100,7 @@ namespace GreekFlow
                 return;
             }
 
+            Settings.BringOverFromOldName();
             Application.ThreadException += (_, e) => ErrorLog.Write(e.Exception);
             AppDomain.CurrentDomain.UnhandledException += (_, e) => { if (e.ExceptionObject is Exception ex) ErrorLog.Write(ex, wait: true); };
 
@@ -105,6 +111,8 @@ namespace GreekFlow
             _startedByWindows = args.Contains(TrayManager.StartupArgument);
             Updater.CleanUp();
 
+            _switchTimer = new System.Windows.Forms.Timer { Interval = 60 };
+            _switchTimer.Tick += (_, _) => FinishDeferredSwitch();
             _overlay = new StatusOverlay();
             _trayManager = new TrayManager(_isEnabled, KeptWordsPath, ExcludedAppsPath, _excludedApps, () => _lastAppName);
             _trayManager.OnToggleRequested += ToggleAppState;
@@ -134,7 +142,7 @@ namespace GreekFlow
             _hookID = SetHook(_proc);
             _mouseHookID = SetMouseHook(_mouseProc);
 
-            if (justUpdated) _overlay.ShowMessage("GreekFlow", $"updated to {Updater.Current}", Theme.Accent);
+            if (justUpdated) _overlay.ShowMessage("GreekReFlow", $"updated to {Updater.Current}", Theme.Accent);
             else
             {
                 if (!_startedByWindows && !firstRun) PlayToggleSound(_isEnabled);
@@ -142,7 +150,7 @@ namespace GreekFlow
             }
 
             ThreadPool.RegisterWaitForSingleObject(showSignal, (state, timedOut) =>
-                _overlay.BeginInvoke(() => _overlay.ShowMessage("GreekFlow", _isEnabled ? "is already running" : "is running, but off", _isEnabled ? Theme.Accent : Theme.Off)),
+                _overlay.BeginInvoke(() => _overlay.ShowMessage("GreekReFlow", _isEnabled ? "is already running" : "is running, but off", _isEnabled ? Theme.Accent : Theme.Off)),
                 null, Timeout.Infinite, false);
 
             _trayManager.SettingsChanged += ApplySettings;
@@ -190,19 +198,19 @@ namespace GreekFlow
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Couldn't reach GitHub to check for updates.\n\n{ex.Message}", "GreekFlow", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show($"Couldn't reach GitHub to check for updates.\n\n{ex.Message}", "GreekReFlow", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
             if (update == null)
             {
-                MessageBox.Show($"You have the latest version, {Updater.Current}.", "GreekFlow");
+                MessageBox.Show($"You have the latest version, {Updater.Current}.", "GreekReFlow");
                 return;
             }
 
             OfferUpdate(update, announce: false);
-            if (MessageBox.Show($"GreekFlow {update.Version} is out. You have {Updater.Current}.\n\nUpdate now? It takes a few seconds, then GreekFlow restarts.",
-                    "GreekFlow", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+            if (MessageBox.Show($"GreekReFlow {update.Version} is out. You have {Updater.Current}.\n\nUpdate now? It takes a few seconds, then GreekReFlow restarts.",
+                    "GreekReFlow", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                 InstallUpdate();
         }
 
@@ -215,7 +223,7 @@ namespace GreekFlow
             if (announce && Settings.AnnouncedVersion != version)
             {
                 Settings.AnnouncedVersion = version;
-                _trayManager?.ShowNotification($"GreekFlow {version} is out", "Click here, or click the α and choose Update.", InstallUpdate);
+                _trayManager?.ShowNotification($"GreekReFlow {version} is out", "Click here, or click the α and choose Update.", InstallUpdate);
             }
         }
 
@@ -223,7 +231,7 @@ namespace GreekFlow
         {
             if (_update == null || _updating) return;
             _updating = true;
-            _overlay?.ShowMessage("GreekFlow", $"updating to {_update.Version}…", Theme.Accent);
+            _overlay?.ShowMessage("GreekReFlow", $"updating to {_update.Version}…", Theme.Accent);
             try
             {
                 await Updater.InstallAsync(_update);
@@ -231,8 +239,8 @@ namespace GreekFlow
             catch (Exception ex)
             {
                 _updating = false;
-                if (MessageBox.Show($"GreekFlow couldn't update itself.\n\n{ex.Message}\n\nOpen the download page to update by hand?",
-                        "GreekFlow", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+                if (MessageBox.Show($"GreekReFlow couldn't update itself.\n\n{ex.Message}\n\nOpen the download page to update by hand?",
+                        "GreekReFlow", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
                     Updater.OpenInBrowser(_update.PageUrl);
                 return;
             }
@@ -269,14 +277,14 @@ namespace GreekFlow
                     _layoutLexicon = LayoutLexicon.LoadEmbedded();
                     _englishLayout = LayoutKeyboard.InstalledLayout(KeyboardLanguage.English);
                     UseGreekLayout(LayoutKeyboard.InstalledLayout(KeyboardLanguage.Greek));
-                    problem = _layoutLexicon.GreekWordCount == 0 || _layoutLexicon.EnglishWordCount == 0 ? "The dictionaries inside GreekFlow.exe are empty." : null;
+                    problem = _layoutLexicon.GreekWordCount == 0 || _layoutLexicon.EnglishWordCount == 0 ? "The dictionaries inside GreekReFlow.exe are empty." : null;
                 }
                 else
                 {
                     _converter = GreeklishConverter.LoadEmbedded();
                     _processor = new KeystrokeProcessor(Convert);
                     _processor.WordKeptAsTyped += RememberKeptWord;
-                    problem = _converter.GreekWordCount == 0 || _converter.EnglishWordCount == 0 ? "The dictionaries inside GreekFlow.exe are empty." : null;
+                    problem = _converter.GreekWordCount == 0 || _converter.EnglishWordCount == 0 ? "The dictionaries inside GreekReFlow.exe are empty." : null;
                 }
                 ApplySettings();
                 ReloadKeptWordsIfEdited();
@@ -287,8 +295,8 @@ namespace GreekFlow
             }
 
             if (problem == null) return true;
-            MessageBox.Show($"GreekFlow couldn't load its dictionaries, so it can't run.\n\n{problem}\n\nTry downloading GreekFlow.exe again.",
-                "GreekFlow", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show($"GreekReFlow couldn't load its dictionaries, so it can't run.\n\n{problem}\n\nTry downloading GreekReFlow.exe again.",
+                "GreekReFlow", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return false;
         }
 
@@ -319,7 +327,7 @@ namespace GreekFlow
             }
             ReleaseLoadingMemory();
             _trayManager?.UpdateStatus(_isEnabled);
-            _overlay?.ShowMessage("GreekFlow", Settings.Mode == Mode.KeyboardFix ? "fixes the keyboard language" : "turns Greeklish into Greek", Theme.Accent);
+            _overlay?.ShowMessage("GreekReFlow", Settings.Mode == Mode.KeyboardFix ? "fixes the keyboard language" : "turns Greeklish into Greek", Theme.Accent);
         }
 
         private static void ApplySettings()
@@ -333,6 +341,9 @@ namespace GreekFlow
             _processor?.Reset();
             _layoutFixer?.Reset();
             _doubleShift.Reset();
+            // A click may be on the language bar: believe what Windows reports from now on.
+            FinishDeferredSwitch();
+            _switchedTo = null;
         }
 
         /// <summary>Loads kept-words.txt at start, and again whenever the user has edited it.</summary>
@@ -410,7 +421,18 @@ namespace GreekFlow
             if (info.dwExtraInfo == InjectedMarker || !(keyDown || keyUp))
                 return CallNextHookEx(_hookID, nCode, wParam, lParam);
 
+            if (_deferredSwitchLayout != IntPtr.Zero)
+            {
+                _deferredKeys.Add(info);
+                if (_deferredKeys.Count >= 64) FinishDeferredSwitch();
+                return (IntPtr)1;
+            }
+
             Keys key = (Keys)info.vkCode;
+            // Ctrl, Alt or Win: maybe the user switching the keyboard back. Believe Windows from now on.
+            if (keyDown && key is Keys.ControlKey or Keys.LControlKey or Keys.RControlKey or Keys.Menu or Keys.LMenu
+                    or Keys.RMenu or Keys.LWin or Keys.RWin)
+                _switchedTo = null;
             if (_layoutFixer != null)
             {
                 // Double Shift is watched on both key down and key up; it changes nothing by itself.
@@ -541,15 +563,55 @@ namespace GreekFlow
                     _switchedTo = target;
                     _switchedThread = GetWindowThreadProcessId(window, out _);
                     _switchedUntil = Environment.TickCount64 + 500;
-                    if (action.SendKeyFirst)
+                    if (action.SendKeyFirst && _switchTimer != null)
                     {
-                        // Let the window finish the accent key with the old keyboard before switching.
-                        Task.Delay(60).ContinueWith(_ => LayoutKeyboard.Switch(window, layout));
+                        // Windows reads a switch request before keys already waiting, so switching now would
+                        // turn the accent key's Space English. Let the window finish it with the old keyboard.
+                        FinishDeferredSwitch();
+                        _deferredSwitchWindow = window;
+                        _deferredSwitchLayout = layout;
+                        _switchedUntil += _switchTimer.Interval;
+                        _switchTimer.Start();
                     }
                     else LayoutKeyboard.Switch(window, layout);
                 }
             }
             return true;
+        }
+
+        /// <summary>Switches the keyboard that was waiting, then types the keys held meanwhile, in order.</summary>
+        private static void FinishDeferredSwitch()
+        {
+            if (_deferredSwitchLayout == IntPtr.Zero) return;
+            _switchTimer?.Stop();
+            LayoutKeyboard.Switch(_deferredSwitchWindow, _deferredSwitchLayout);
+            _deferredSwitchWindow = _deferredSwitchLayout = IntPtr.Zero;
+            if (_deferredKeys.Count == 0) return;
+
+            INPUT[] inputs = new INPUT[_deferredKeys.Count];
+            for (int i = 0; i < inputs.Length; i++)
+            {
+                KBDLLHOOKSTRUCT held = _deferredKeys[i];
+                const uint LLKHF_EXTENDED = 0x01, LLKHF_UP = 0x80, KEYEVENTF_EXTENDEDKEY = 0x01, KEYEVENTF_KEYUP = 0x02;
+                inputs[i] = new INPUT
+                {
+                    type = 1,
+                    u = new InputUnion
+                    {
+                        ki = new KEYBDINPUT
+                        {
+                            wVk = (ushort)held.vkCode,
+                            wScan = (ushort)held.scanCode,
+                            dwFlags = ((held.flags & LLKHF_EXTENDED) != 0 ? KEYEVENTF_EXTENDEDKEY : 0)
+                                | ((held.flags & LLKHF_UP) != 0 ? KEYEVENTF_KEYUP : 0),
+                            // Not marked as GreekFlow's own: the hook handles them as the user's keys.
+                            dwExtraInfo = IntPtr.Zero
+                        }
+                    }
+                };
+            }
+            _deferredKeys.Clear();
+            SendInput((uint)inputs.Length, inputs, Marshal.SizeOf(typeof(INPUT)));
         }
 
         private static readonly Dictionary<uint, string> _processNames = new Dictionary<uint, string>();

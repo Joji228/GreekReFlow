@@ -18,12 +18,12 @@ namespace GreekFlow
         private static readonly object FileLock = new object();
 
         public static readonly string FilePath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GreekFlow", "errors.txt");
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GreekReFlow", "errors.txt");
 
         /// <summary>Writes in the background (the keyboard hook must not wait), or right away when closing.</summary>
         public static void Write(Exception error, bool wait = false)
         {
-            string entry = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} GreekFlow {Updater.Current}: {error.GetType().FullName}{Environment.NewLine}{error.StackTrace}{Environment.NewLine}{Environment.NewLine}";
+            string entry = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} GreekReFlow {Updater.Current}: {error.GetType().FullName}{Environment.NewLine}{error.StackTrace}{Environment.NewLine}{Environment.NewLine}";
             if (wait) Append(entry);
             else Task.Run(() => Append(entry));
         }

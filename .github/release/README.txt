@@ -1,24 +1,33 @@
-GreekFlow — Greeklish in. Greek out.
-====================================
+GreekReFlow — Greek typing, fixed as you go.
+============================================
 
 START
-  Double-click GreekFlow.exe. That's it: no installer, no account.
+  Double-click GreekReFlow.exe. That's it: no installer, no account.
   A blue α appears in the tray (bottom-right, maybe under the ^ arrow).
+  The first window asks how you type Greek:
+
+    Greeklish on the English keyboard   kalimera becomes καλημέρα
+    Greek keyboard, but I forget to     kalhm;era becomes καλημέρα,
+    switch it                           ηελλο becomes hello, and the
+                                        keyboard switches for you
 
   Windows may say "Windows protected your PC" because the exe isn't
   code-signed. Click "More info", then "Run anyway". You only do this once.
 
 USE
-  Keep your keyboard on English and type. Each word turns Greek when you
-  finish it.
-
   Shift + Space        on / off
-  Backspace twice      undo a word (GreekFlow then leaves it alone)
+  Backspace twice      undo a word (GreekReFlow then leaves it alone)
+  Shift, Shift         keyboard fix: swap the last word to the other language
   Click the α          settings, help, updates, exit
+
+PASSWORDS
+  What you type into an empty box and end with Enter or Tab is left alone,
+  and so are words with numbers and e-mail or web addresses. To be sure,
+  press Shift + Space before a password.
 
 PRIVATE
   Your typing never leaves your PC and nothing is logged. The only thing
-  GreekFlow goes online for is a daily look for a new version on GitHub
+  GreekReFlow goes online for is a daily look for a new version on GitHub
   (Settings > Check for updates daily).
 
 UPDATE
@@ -26,7 +35,8 @@ UPDATE
 
 REMOVE
   1. Click the α and turn off "Start with Windows", then Exit.
-  2. Delete GreekFlow.exe.
-  3. Optional: delete the folder %AppData%\GreekFlow (your word lists).
+  2. Delete GreekReFlow.exe.
+  3. Optional: delete the folder %AppData%\GreekReFlow (your word lists).
 
 Source and license (GPLv3): https://github.com/Joji228/GreekReFlow
+Built on GreekFlow by Efstathios Tsasakos: https://github.com/Tsasa2002/GreekFlow

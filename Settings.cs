@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Microsoft.Win32;
 
 // GreekFlow - Real-time Greeklish-to-Greek typing assistant
@@ -19,7 +20,7 @@ namespace GreekFlow
     /// <summary>The user's choices, kept under HKEY_CURRENT_USER\Software\GreekFlow.</summary>
     internal static class Settings
     {
-        private const string KeyPath = @"SOFTWARE\GreekFlow";
+        private const string KeyPath = @"SOFTWARE\GreekReFlow";
 
         public static Mode Mode
         {
@@ -73,6 +74,53 @@ namespace GreekFlow
         public static bool IsFirstRun => !Read("GettingStartedShown", false);
 
         public static void MarkFirstRunDone() => Write("GettingStartedShown", true);
+
+        /// <summary>
+        /// Up to version 1.1 the app was called GreekFlow. Once, at the first start under the new name: copy its
+        /// settings and word lists, and move its "Start with Windows" entry if it starts this same exe.
+        /// </summary>
+        public static void BringOverFromOldName()
+        {
+            const string OldName = "GreekFlow", NewName = "GreekReFlow";
+            try
+            {
+                using RegistryKey? old = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\" + OldName, false);
+                using RegistryKey? current = Registry.CurrentUser.OpenSubKey(KeyPath, false);
+                if (old != null && current == null)
+                {
+                    using RegistryKey key = Registry.CurrentUser.CreateSubKey(KeyPath);
+                    foreach (string name in old.GetValueNames())
+                        if (old.GetValue(name) is object value) key.SetValue(name, value, old.GetValueKind(name));
+                }
+            }
+            catch { /* start with the defaults */ }
+
+            try
+            {
+                string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+                string oldFolder = Path.Combine(appData, OldName), newFolder = Path.Combine(appData, NewName);
+                if (Directory.Exists(oldFolder) && !Directory.Exists(newFolder))
+                {
+                    Directory.CreateDirectory(newFolder);
+                    foreach (string file in new[] { "kept-words.txt", "excluded-apps.txt" })
+                        if (File.Exists(Path.Combine(oldFolder, file)))
+                            File.Copy(Path.Combine(oldFolder, file), Path.Combine(newFolder, file));
+                }
+            }
+            catch { /* start with empty lists */ }
+
+            try
+            {
+                using RegistryKey? run = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", true);
+                string? exe = Environment.ProcessPath;
+                if (run?.GetValue(OldName) is string command && exe != null && command.Contains(exe, StringComparison.OrdinalIgnoreCase))
+                {
+                    run.SetValue(NewName, command);
+                    run.DeleteValue(OldName, false);
+                }
+            }
+            catch { /* the user can turn it on again in Settings */ }
+        }
 
         private static bool Read(string name, bool fallback)
         {

@@ -8,9 +8,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationIcon>app.ico</ApplicationIcon>
 
-    <AssemblyName>GreekFlow</AssemblyName>
-    <Product>GreekFlow - Real-Time Greeklish and Keyboard Language Autocorrect</Product>
-    <Description>Local real-time Greeklish to Greek typing assistant</Description>
+    <AssemblyName>GreekReFlow</AssemblyName>
+    <RootNamespace>GreekFlow</RootNamespace>
+    <Product>GreekReFlow - Real-Time Greeklish and Keyboard Language Autocorrect</Product>
+    <Description>Greeklish to Greek, and words typed with the wrong keyboard language fixed, as you type</Description>
     <Authors>Efstathios Tsasakos</Authors>
     <Company>Efstathios Tsasakos</Company>
     <Copyright>Copyright (c) 2026 Efstathios Tsasakos. Licensed Under GPLv3.</Copyright>

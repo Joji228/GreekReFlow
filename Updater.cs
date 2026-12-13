@@ -29,9 +29,9 @@ namespace GreekFlow
         public const string Repository = "Joji228/GreekReFlow";
         public const string ProjectUrl = "https://github.com/" + Repository;
         public const string ReleasesUrl = ProjectUrl + "/releases/latest";
-        private const string ZipName = "GreekFlow-win-x64.zip";
+        private const string ZipName = "GreekReFlow-win-x64.zip";
         private const string ChecksumsName = "SHA256SUMS.txt";
-        private const string ExeName = "GreekFlow.exe";
+        private const string ExeName = "GreekReFlow.exe";
 
         /// <summary>Passed to the new copy after an update: it waits for the old one to close.</summary>
         public const string UpdatedArgument = "--updated";
@@ -88,7 +88,7 @@ namespace GreekFlow
             string zipHash = ExpectedHash(checksums, ZipName);
             string exeHash = ExpectedHash(checksums, ExeName);
 
-            string folder = Path.Combine(Path.GetTempPath(), "GreekFlow-update");
+            string folder = Path.Combine(Path.GetTempPath(), "GreekReFlow-update");
             Directory.CreateDirectory(folder);
             string zipPath = Path.Combine(folder, ZipName);
             try
@@ -103,7 +103,7 @@ namespace GreekFlow
                 using (ZipArchive archive = ZipFile.OpenRead(zipPath))
                 {
                     ZipArchiveEntry entry = archive.Entries.FirstOrDefault(e => e.Name.Equals(ExeName, StringComparison.OrdinalIgnoreCase))
-                        ?? throw new InvalidDataException("The download has no GreekFlow.exe in it.");
+                        ?? throw new InvalidDataException("The download has no GreekReFlow.exe in it.");
                     entry.ExtractToFile(NewExePath, overwrite: true);
                 }
             }
@@ -115,7 +115,7 @@ namespace GreekFlow
             if (Hash(NewExePath) != exeHash)
             {
                 TryDelete(NewExePath);
-                throw new InvalidDataException("The new GreekFlow.exe doesn't match its checksum.");
+                throw new InvalidDataException("The new GreekReFlow.exe doesn't match its checksum.");
             }
 
             // Windows lets a running exe be renamed but not overwritten.
@@ -163,7 +163,7 @@ namespace GreekFlow
         private static HttpClient NewClient(TimeSpan timeout)
         {
             HttpClient client = new HttpClient { Timeout = timeout };
-            client.DefaultRequestHeaders.UserAgent.ParseAdd($"GreekFlow/{Current}");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd($"GreekReFlow/{Current}");
             return client;
         }
 

@@ -11,7 +11,7 @@ namespace GreekFlow
 
         /// <summary>The first launch: says it's ready, asks how the user types Greek and a few choices.</summary>
         public static DialogContent Welcome() => new DialogContent(
-            Title: "GreekFlow is ready",
+            Title: "GreekReFlow is ready",
             Subtitle: "Greek typing, fixed as you go.",
             Paragraphs: new[] { "How do you type Greek?" },
             Options: ModeOptions,
@@ -35,7 +35,7 @@ namespace GreekFlow
         /// <summary>Help → How to use, for the mode in use.</summary>
         public static DialogContent Help(Mode mode) => mode == Mode.KeyboardFix
             ? new DialogContent(
-                Title: "How to use GreekFlow",
+                Title: "How to use GreekReFlow",
                 Subtitle: $"Version {Version} · fixing the keyboard language",
                 Paragraphs: new[]
                 {
@@ -47,10 +47,10 @@ namespace GreekFlow
                     ("Backspace × 2", "Undo a fix and keep the word as typed"),
                     ("Shift, Shift", "Swap the last word to the other language"),
                 },
-                Footnote: "Words with numbers, e-mail and web addresses are left alone. Add your password manager under Settings → Apps where it's off.\n" +
+                Footnote: "Passwords: what you type into an empty box and end with Enter or Tab is left alone, and so are words with numbers and e-mail or web addresses. To be sure, press Shift + Space first.\n" +
                           "Your typing never leaves your PC.")
             : new DialogContent(
-                Title: "How to use GreekFlow",
+                Title: "How to use GreekReFlow",
                 Subtitle: $"Version {Version} · Greeklish",
                 Paragraphs: new[]
                 {
@@ -60,14 +60,14 @@ namespace GreekFlow
                 {
                     ("Shift + Space", "Turn on or off"),
                     ("Backspace × 2", "Undo a word and keep it as typed"),
-                    ("Alt + Shift", "Greek keyboard (GreekFlow pauses)"),
+                    ("Alt + Shift", "Greek keyboard (GreekReFlow pauses)"),
                 },
                 Footnote: "English words and names are left alone. Your typing never leaves your PC.\n" +
                           "Settings: click the α in the tray.");
 
         /// <summary>Help → About GreekFlow: version, credits and license.</summary>
         public static DialogContent About() => new DialogContent(
-            Title: "GreekFlow",
+            Title: "GreekReFlow",
             Subtitle: $"Version {Version}",
             Paragraphs: new[]
             {

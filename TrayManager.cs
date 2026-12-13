@@ -136,7 +136,7 @@ namespace GreekFlow
                 new ToolStripMenuItem("How to use", null, (s, e) => InfoDialog.Show(HelpContent.Help(Settings.Mode), appIcon)),
                 new ToolStripMenuItem("Check for updates", null, (s, e) => CheckForUpdatesRequested?.Invoke()),
                 new ToolStripSeparator(),
-                new ToolStripMenuItem("About GreekFlow", null, (s, e) => InfoDialog.Show(HelpContent.About(), appIcon)),
+                new ToolStripMenuItem("About GreekReFlow", null, (s, e) => InfoDialog.Show(HelpContent.About(), appIcon)),
             });
             ToolStripDropDownMenu helpMenu = StyleSubmenu(helpMenuItem, contextMenu, showCheckMargin: false);
             ToolStripMenuItem exitMenuItem = new ToolStripMenuItem("Exit", null, (s, e) => Application.Exit());
@@ -233,7 +233,7 @@ namespace GreekFlow
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Couldn't update the list of apps.\n{ex.Message}", "GreekFlow");
+                MessageBox.Show($"Couldn't update the list of apps.\n{ex.Message}", "GreekReFlow");
             }
         }
 
@@ -267,7 +267,7 @@ namespace GreekFlow
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Couldn't open {path}\n{ex.Message}", "GreekFlow");
+                MessageBox.Show($"Couldn't open {path}\n{ex.Message}", "GreekReFlow");
             }
         }
 
@@ -276,7 +276,7 @@ namespace GreekFlow
             notifyIcon.Icon = isEnabled ? iconOn : iconOff;
             // NotifyIcon throws past 127 characters; keep it short.
             string mode = Settings.Mode == Mode.KeyboardFix ? "keyboard fix" : "Greeklish";
-            string text = isEnabled ? $"GreekFlow is on: {mode}\nShift+Space to pause" : $"GreekFlow is off ({mode})\nShift+Space to turn on";
+            string text = isEnabled ? $"GreekReFlow is on: {mode}\nShift+Space to pause" : $"GreekReFlow is off ({mode})\nShift+Space to turn on";
             notifyIcon.Text = text.Length <= 127 ? text : text[..127];
             _toggleMenuItem.Text = isEnabled ? "Turn off" : "Turn on";
         }
@@ -328,7 +328,7 @@ namespace GreekFlow
         private static extern bool DestroyIcon(IntPtr handle);
 
         private const string RUN_REGISTRY_KEY = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
-        private const string APP_REGISTRY_NAME = "GreekFlow";
+        private const string APP_REGISTRY_NAME = "GreekReFlow";
 
         /// <summary>Passed when Windows starts GreekFlow at sign-in, so it can start quietly.</summary>
         public const string StartupArgument = "--startup";
@@ -358,7 +358,7 @@ namespace GreekFlow
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Couldn't change the Windows startup setting.\n{ex.Message}", "GreekFlow");
+                MessageBox.Show($"Couldn't change the Windows startup setting.\n{ex.Message}", "GreekReFlow");
             }
         }
 

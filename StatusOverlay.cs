@@ -12,7 +12,7 @@ using System.Windows.Forms;
 namespace GreekFlow
 {
     /// <summary>
-    /// A small pill at the bottom of the screen, like the Windows volume indicator: "● GreekFlow on".
+    /// A small pill at the bottom of the screen, like the Windows volume indicator: "● GreekReFlow on".
     /// It never takes the focus, fades in and out, and disappears when clicked.
     /// </summary>
     public class StatusOverlay : Form
@@ -25,7 +25,7 @@ namespace GreekFlow
         private readonly Font _titleFont = new Font("Segoe UI Semibold", 10f);
         private readonly Font _stateFont = new Font("Segoe UI", 10f);
 
-        private string _title = "GreekFlow";
+        private string _title = "GreekReFlow";
         private string _state = "on";
         private Color _dot = Theme.Accent;
         private int _holdTicksLeft;
@@ -58,9 +58,9 @@ namespace GreekFlow
         }
 
         public void ShowStatus(bool isEnabled) =>
-            ShowMessage("GreekFlow", isEnabled ? "on" : "off", isEnabled ? Theme.Accent : Theme.Off);
+            ShowMessage("GreekReFlow", isEnabled ? "on" : "off", isEnabled ? Theme.Accent : Theme.Off);
 
-        /// <summary>Shows "● title state" for a moment, e.g. "● GreekFlow on".</summary>
+        /// <summary>Shows "● title state" for a moment, e.g. "● GreekReFlow on".</summary>
         public void ShowMessage(string title, string state, Color dot)
         {
             Theme.Refresh();

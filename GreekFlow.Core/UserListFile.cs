@@ -13,12 +13,12 @@ namespace GreekFlow.Core
     public static class UserListFile
     {
         public const string KeptWordsHeader =
-            "# Words GreekFlow leaves as typed, one per line.\n" +
-            "# GreekFlow adds a word here when you press Backspace right after it was converted.\n" +
-            "# Delete a line to let GreekFlow convert that word again.\n";
+            "# Words GreekReFlow leaves as typed, one per line.\n" +
+            "# GreekReFlow adds a word here when you press Backspace right after it was converted.\n" +
+            "# Delete a line to let GreekReFlow convert that word again.\n";
 
         public const string ExcludedAppsHeader =
-            "# Apps where GreekFlow stays off, one program name per line (with or without .exe).\n" +
+            "# Apps where GreekReFlow stays off, one program name per line (with or without .exe).\n" +
             "# You can also use \"Keep off in…\" in the tray menu. Changes apply when you switch apps. For example:\n" +
             "# WindowsTerminal\n" +
             "# Code\n" +
