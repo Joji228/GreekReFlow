@@ -362,7 +362,7 @@ namespace GreekFlow
             }
         }
 
-        /// <summary>If GreekFlow.exe was moved, point the startup entry at where it is now.</summary>
+        /// <summary>If GreekReFlow.exe was moved, point the startup entry at where it is now.</summary>
         private static void RefreshStartupPath()
         {
             try

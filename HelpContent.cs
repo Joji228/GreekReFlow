@@ -68,13 +68,13 @@ namespace GreekFlow
                 Footnote: "English words and names are left alone. Your typing never leaves your PC.\n" +
                           "Settings: click the α in the tray.");
 
-        /// <summary>Help → About GreekFlow: version, credits and license.</summary>
+        /// <summary>Help → About GreekReFlow: version, credits and license.</summary>
         public static DialogContent About() => new DialogContent(
             Title: "GreekReFlow",
             Subtitle: $"Version {Version}",
             Paragraphs: new[]
             {
-                "Greeklish in, Greek out, and words typed with the keyboard on the wrong language fixed, as you type, right on your PC.",
+                "Fixes words typed with the keyboard on the wrong language (Greek or English), and can turn Greeklish into Greek. Everything happens on your PC.",
             },
             Footnote: "Made by Joji228, building on GreekFlow by Efstathios Tsasakos.\n" +
                       "Word frequencies: FrequencyWords by Hermit Dave (CC BY-SA 4.0).\n\n" +

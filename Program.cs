@@ -699,13 +699,7 @@ namespace GreekFlow
             };
         }
 
-        private static Conversion? Convert(string word)
-        {
-            Conversion? conversion = _converter?.Convert(word);
-            if (conversion?.Source == ConversionSource.Transliteration)
-                Debug.WriteLine($"[GREEKFLOW DEBUG] Λέξη: '{word}' -> Αποτέλεσμα: '{conversion.Value.Text}' (Από fallback)");
-            return conversion;
-        }
+        private static Conversion? Convert(string word) => _converter?.Convert(word);
 
         /// <summary>Erases the typed word and types the replacement. Returns false if Windows accepted none of it.</summary>
         /// <param name="replayKey">A virtual key to press after the text (0 for none), e.g. the ) that ended the word.</param>

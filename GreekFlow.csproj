@@ -12,9 +12,9 @@
     <RootNamespace>GreekFlow</RootNamespace>
     <Product>GreekReFlow - Real-Time Greeklish and Keyboard Language Autocorrect</Product>
     <Description>Greeklish to Greek, and words typed with the wrong keyboard language fixed, as you type</Description>
-    <Authors>Efstathios Tsasakos</Authors>
-    <Company>Efstathios Tsasakos</Company>
-    <Copyright>Copyright (c) 2026 Efstathios Tsasakos. Licensed Under GPLv3.</Copyright>
+    <Authors>Joji228, building on GreekFlow by Efstathios Tsasakos</Authors>
+    <Company>Joji228</Company>
+    <Copyright>Copyright (c) 2026 Efstathios Tsasakos and contributors. Licensed under GPLv3.</Copyright>
     <Version>1.2.0.0</Version>
     <FileVersion>1.2.0.0</FileVersion>
 

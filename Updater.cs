@@ -110,6 +110,7 @@ namespace GreekFlow
             finally
             {
                 TryDelete(zipPath);
+                try { Directory.Delete(folder); } catch { /* not empty or in use: Windows cleans its temp folder */ }
             }
 
             if (Hash(NewExePath) != exeHash)

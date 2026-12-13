@@ -9,8 +9,8 @@ using System.Threading.Tasks;
 namespace GreekFlow
 {
     /// <summary>
-    /// Notes unexpected errors in %APPDATA%\GreekFlow\errors.txt, for a bug report. Only the kind of error and
-    /// where in GreekFlow it happened: never the message, which could quote what was typed.
+    /// Notes unexpected errors in %APPDATA%\GreekReFlow\errors.txt, for a bug report. Only the kind of error and
+    /// where in the app it happened: never the message, which could quote what was typed.
     /// </summary>
     internal static class ErrorLog
     {

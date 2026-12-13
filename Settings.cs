@@ -17,7 +17,7 @@ namespace GreekFlow
         KeyboardFix,
     }
 
-    /// <summary>The user's choices, kept under HKEY_CURRENT_USER\Software\GreekFlow.</summary>
+    /// <summary>The user's choices, kept under HKEY_CURRENT_USER\Software\GreekReFlow.</summary>
     internal static class Settings
     {
         private const string KeyPath = @"SOFTWARE\GreekReFlow";

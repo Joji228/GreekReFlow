@@ -1,0 +1,36 @@
+name: Windows end-to-end
+
+# Run by hand: Actions → Windows end-to-end → Run workflow.
+# Types into Notepad on a clean Windows machine with real key presses and checks the results.
+# The report (e2e.txt) and screenshots are saved as the run's "e2e-results" download.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: Type into Notepad
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Publish as released
+        run: dotnet publish GreekFlow.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+      - name: Type into Notepad
+        shell: pwsh
+        run: ./tools/e2e/e2e.ps1
+      - name: Save the results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-results
+          path: results/
+      - name: Fail if any check failed
+        shell: pwsh
+        run: |
+          Get-Content results/e2e.txt -Tail 3
+          if (-not (Select-String -Path results/e2e.txt -Pattern 'Passed \d+, failed 0\b' -Quiet)) { exit 1 }
