@@ -13,7 +13,7 @@ Built on low-level Win32 keyboard hooks and in-memory lexical lookup tables, it 
 * Zero Latency: Input processing happens entirely in RAM. There are no network requests, no external API calls, and no perceptible delay between keystroke and output.
 * Privacy by Architecture: Your keystrokes stay on your machine. GreekFlow has no telemetry, no analytics, and no network stack.
 * Context-Aware Preservation: Common English terminology (e.g., commit, email, meeting, server) and proper nouns are automatically identified and preserved, eliminating the constant Alt + Shift context-switching tax.
-* Easy to Undo: If a word comes out wrong, press Backspace right after it to get back exactly what you typed. GreekFlow then leaves that word alone.
+* Easy to Undo, Learns From It: If a word comes out wrong, press Backspace right after it to get back exactly what you typed. GreekFlow remembers that word and leaves it alone from then on. The list lives in %AppData%\GreekFlow\kept-words.txt; open it from the tray menu (Words Kept as Typed…) to remove entries.
 * Get Out of the Way: No bloated Electron wrappers or intrusive windows. GreekFlow lives quietly in the Windows System Tray and stays out of your workflow until needed.
 
 

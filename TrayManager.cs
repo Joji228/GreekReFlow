@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
@@ -24,7 +25,7 @@ namespace GreekFlow
 
         public event Action? OnToggleRequested; // Ειδοποίηση του προγράμματος όταν ο χρήστης πατάει On/Off
 
-        public TrayManager(bool initialState, string copyrightText, string gettingStartedText)
+        public TrayManager(bool initialState, string copyrightText, string gettingStartedText, string keptWordsPath)
         {
             iconOn = LoadEmbeddedIcon();
             iconOff = CreateDisabledIcon(iconOn);
@@ -64,6 +65,19 @@ namespace GreekFlow
                 ShowCustomDialog("Getting Started", gettingStartedText, iconOn);
             });
 
+            ToolStripMenuItem keptWordsMenuItem = new ToolStripMenuItem("Words Kept as Typed…", null, (s, e) =>
+            {
+                try
+                {
+                    GreekFlow.Core.KeptWordsFile.EnsureExists(keptWordsPath);
+                    Process.Start(new ProcessStartInfo(keptWordsPath) { UseShellExecute = true });
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Could not open {keptWordsPath}\n{ex.Message}", "GreekFlow");
+                }
+            });
+
             ToolStripMenuItem exitMenuItem = new ToolStripMenuItem("Exit", null, (s, e) =>
             {
                 Application.Exit();
@@ -72,6 +86,7 @@ namespace GreekFlow
             contextMenu.Items.Add(_toggleMenuItem);
             contextMenu.Items.Add(new ToolStripSeparator());
             contextMenu.Items.Add(_startupMenuItem);
+            contextMenu.Items.Add(keptWordsMenuItem);
             contextMenu.Items.Add(gettingStartedMenuItem);
             contextMenu.Items.Add(aboutMenuItem);
             contextMenu.Items.Add(new ToolStripSeparator());

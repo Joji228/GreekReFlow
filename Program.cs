@@ -44,12 +44,16 @@ namespace GreekFlow
 
         private static GreeklishConverter? _converter;
 
+        private static readonly string KeptWordsPath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GreekFlow", "kept-words.txt");
+        private static readonly object KeptWordsFileLock = new object();
+
         public const string GETTING_STARTED_TEXT =
             "GreekFlow is now running in your system tray (bottom-right).\n\n" +
             "QUICK START:\n" +
             "1. Set your Windows keyboard to English (US, UK…) and type Greeklish as usual.\n" +
             "2. Press Space, Enter, or punctuation to convert words into accented Greek.\n" +
-            "3. Wrong word? Press Backspace right after it to get back what you typed.\n" +
+            "3. Wrong word? Press Backspace right after it to get back what you typed. GreekFlow remembers it and leaves that word alone from then on.\n" +
             "4. Common English terms (e.g., email, meeting, Google) are automatically preserved.\n" +
             "5. Capitalize proper names (e.g., Maria, Stathi) for accurate accent placement.\n\n" +
             "CONTROLS:\n" +
@@ -75,7 +79,7 @@ namespace GreekFlow
             LoadConverter();
 
             _overlay = new StatusOverlay();
-            _trayManager = new TrayManager(_isEnabled, COPYRIGHT_NOTICE, GETTING_STARTED_TEXT);
+            _trayManager = new TrayManager(_isEnabled, COPYRIGHT_NOTICE, GETTING_STARTED_TEXT, KeptWordsPath);
             _trayManager.OnToggleRequested += ToggleAppState;
 
             _hookID = SetHook(_proc);
@@ -106,6 +110,8 @@ namespace GreekFlow
             {
                 _converter = GreeklishConverter.LoadEmbedded();
                 _processor = new KeystrokeProcessor(Convert);
+                _processor.ConversionUndone += RememberKeptWord;
+                LoadKeptWords();
             }
             catch (Exception ex)
             {
@@ -120,6 +126,28 @@ namespace GreekFlow
                     "GreekFlow Error"
                 );
             }
+        }
+
+        private static void LoadKeptWords()
+        {
+            try
+            {
+                foreach (string word in KeptWordsFile.Read(KeptWordsPath))
+                    _converter?.KeepAsTyped(word);
+            }
+            catch { /* Αν δεν διαβάζεται το αρχείο, συνεχίζουμε χωρίς αυτό */ }
+        }
+
+        /// <summary>The user undid a conversion: leave this word alone from now on.</summary>
+        private static void RememberKeptWord(string word)
+        {
+            _converter?.KeepAsTyped(word);
+            // Write in the background: the keyboard hook must return quickly.
+            Task.Run(() =>
+            {
+                try { lock (KeptWordsFileLock) KeptWordsFile.Append(KeptWordsPath, word); }
+                catch { /* Αγνοούμε αν ο φάκελος είναι read-only */ }
+            });
         }
 
         private static void ToggleAppState()

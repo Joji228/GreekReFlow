@@ -51,6 +51,12 @@ namespace GreekFlow.Core
         private readonly Func<string, Conversion?> _convert;
         private readonly StringBuilder _word = new StringBuilder();
 
+        /// <summary>
+        /// Raised when Backspace undoes a conversion, with the word as typed. GreekFlow uses it to
+        /// learn words the user wants left alone.
+        /// </summary>
+        public event Action<string>? ConversionUndone;
+
         // The last replacement, while Backspace can still undo it.
         private (string Typed, string Output, string Boundary)? _undo;
 
@@ -123,6 +129,7 @@ namespace GreekFlow.Core
                 _undo = null;
                 _word.Clear().Append(typed);
                 _keepCurrentWord = true;
+                ConversionUndone?.Invoke(typed);
                 return new KeyAction(true, output.Length + boundary.Length, typed);
             }
 

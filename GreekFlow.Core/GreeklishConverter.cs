@@ -64,6 +64,17 @@ namespace GreekFlow.Core
         public int GreekWordCount => _greek.KeyCount;
         public int EnglishWordCount => _englishRank.Count;
 
+        // Words the user asked to keep as typed (by undoing their conversion).
+        private readonly HashSet<string> _keptWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Never convert this word again (case-insensitive).</summary>
+        public void KeepAsTyped(string word)
+        {
+            if (!string.IsNullOrWhiteSpace(word)) _keptWords.Add(word.Trim());
+        }
+
+        public IReadOnlyCollection<string> KeptWords => _keptWords;
+
         private GreeklishConverter() { }
 
         /// <summary>Loads the dictionaries embedded in this assembly.</summary>
@@ -140,6 +151,7 @@ namespace GreekFlow.Core
         public Conversion? Convert(string typed)
         {
             if (string.IsNullOrEmpty(typed)) return null;
+            if (_keptWords.Contains(typed)) return null;
 
             // Numbers like "2024" stay numbers; digits only stand for letters (8 → θ) inside words.
             if (!typed.Any(char.IsLetter)) return null;
