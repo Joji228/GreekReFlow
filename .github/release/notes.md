@@ -30,7 +30,7 @@ Windows 10 ή 11, 64-bit. Δεν χρειάζεται τίποτα άλλο.
 - **Right-click the α** for the quick menu, the same as before. It also has **All settings…** under Settings.
 
 ### What's new in 1.2.1
-- **"Keep off in…" names the right app at once.** Click into an app, then the α: it offers that app straight away, without typing there first, and names it correctly (the Claude app and Claude Code are no longer mixed up).
+- **"Keep off in…" names the right app at once.** Click into an app, then the α: it offers that app straight away, without typing there first, and names it correctly.
 - **Backspace just deletes.** Undoing a fix with Backspace twice is now an option under Settings, off by default, so deleting text never adds words to your list of words to leave alone.
 - **About GreekReFlow** is now in the main menu, just above Exit, with a **Check for updates** button.
 
