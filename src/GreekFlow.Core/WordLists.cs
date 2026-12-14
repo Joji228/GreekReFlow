@@ -194,6 +194,36 @@ namespace GreekFlow.Core
             "email", "covid", "crypto", "bitcoin", "emoji", "selfie", "link", "post", "story", "like", "likes", "chat", "cv",
         };
 
+        /// <summary>
+        /// English words Greeks write in Latin letters in the middle of Greek ("Είδες το post;", "Κάνε unmute"): work,
+        /// phone and social words, shops and games. Typed on the Greek keyboard they come out as English even where
+        /// a rare Greek spelling of the same loanword exists (ποστ, μονιτορ, σαλε).
+        /// </summary>
+        public static readonly string[] EverydayEnglish =
+        {
+            // work
+            "post", "posts", "sale", "sales", "monitor", "hackathon", "mute", "unmute", "meeting", "meetings", "call",
+            "calls", "standup", "sprint", "deadline", "deadlines", "task", "tasks", "bug", "bugs", "feature", "release",
+            "deploy", "build", "branch", "merge", "commit", "push", "pull", "request", "review", "code", "coding",
+            "developer", "designer", "manager", "team", "lead", "startup", "business", "marketing", "budget", "offer",
+            "deal", "client", "report", "reports", "presentation", "slides", "drive", "cloud", "upload", "upgrade",
+            "install", "profile", "settings", "site", "website", "blog", "vlog", "remote", "hybrid", "freelance",
+            "freelancer", "intern", "internship", "onboarding", "workshop", "webinar", "brainstorming", "laptop",
+            // phone and devices
+            "router", "modem", "bluetooth", "charger", "cable", "keyboard", "screen", "tablet", "smartphone",
+            "smartwatch", "airpods", "headphones", "mic", "webcam", "gadget", "playstation", "xbox", "nintendo",
+            // social
+            "video", "videos", "reel", "reels", "stories", "follow", "followers", "unfollow", "block", "unblock",
+            "tag", "hashtag", "trending", "viral", "influencer", "playlist", "podcast", "stream", "streamer",
+            "giveaway", "gaming", "gamer", "lag", "ping", "meme", "memes", "crush", "ghosting", "cringe", "vibe",
+            "vibes", "mood", "chill",
+            // shops, food, going out
+            "shop", "shopping", "delivery", "order", "cart", "checkout", "discount", "coupon", "voucher", "brand",
+            "outfit", "fashion", "makeup", "brunch", "latte", "cappuccino", "espresso", "freddo", "croissant",
+            "burger", "sushi", "party", "club", "gym", "fitness", "pilates", "crossfit", "cardio", "workout",
+            "weekend", "booking", "airbnb", "uber", "wolt", "efood", "ikea", "lidl", "zara", "fifa", "top",
+        };
+
         public static bool IsCommonGreekShortWord(string word)
         {
             return word.ToLowerInvariant() switch

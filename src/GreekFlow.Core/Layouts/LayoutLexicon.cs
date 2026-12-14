@@ -68,15 +68,21 @@ namespace GreekFlow.Core.Layouts
             LayoutLexicon lexicon = new LayoutLexicon();
             string? line;
 
+            // Rare Greek spellings of everyday English words, as the Greek keyboard types them (ποστ, μονιτορ):
+            // without the accent key they are the English word typed on the wrong keyboard.
+            HashSet<string> loans = new HashSet<string>(WordLists.EverydayEnglish.Select(word => Lower(OnGreekKeys(word))));
+
             int greekRank = 0;
             while ((line = greekFrequencies.ReadLine()) != null)
             {
                 int space = line.IndexOf(' ');
                 string word = Lower(space > 0 ? line.Substring(0, space) : line);
-                if (word.Length == 0 || !lexicon._greek.TryAdd(word, greekRank + 1)) continue;
+                if (word.Length == 0 || lexicon._greek.Contains(word)) continue;
                 greekRank++;
                 string bare = WithoutAccents(word);
-                if (bare != word) lexicon._greekUnaccented.TryAdd(bare, greekRank);
+                bool loan = greekRank > CommonLoanRank && loans.Contains(bare);
+                if (!(loan && bare == word)) lexicon._greek.TryAdd(word, greekRank);
+                if (bare != word && !loan) lexicon._greekUnaccented.TryAdd(bare, greekRank);
             }
 
             foreach (string word in WordLists.CoreGreekWords) lexicon._greek.TryAdd(Lower(word), 0);
@@ -99,7 +105,7 @@ namespace GreekFlow.Core.Layouts
                 if (word.Length > 0 && word.All(c => c is >= 'a' and <= 'z')) lexicon._englishRank.TryAdd(word, rank);
             }
             // Chat and computer words count as common, whatever their place in the list.
-            foreach (string word in WordLists.ExtraEnglish.Concat(OfficeEnglish))
+            foreach (string word in WordLists.ExtraEnglish.Concat(OfficeEnglish).Concat(WordLists.EverydayEnglish))
             {
                 string lower = word.ToLowerInvariant();
                 lexicon._englishRank.Set(lower, Math.Min(lexicon._englishRank.GetValueOrDefault(lower, int.MaxValue), CommonRank));
@@ -107,6 +113,15 @@ namespace GreekFlow.Core.Layouts
             lexicon._englishRank.TrimExcess();
             return lexicon;
         }
+
+        /// <summary>A loanword this common in Greek (τεστ, σκι, φαν) stays a Greek word: Greeks write it in Greek too.</summary>
+        private const int CommonLoanRank = 10_000;
+
+        /// <summary>"post" → "ποστ": what the keys of an English word type on the Greek keyboard.</summary>
+        private static string OnGreekKeys(string english) =>
+            new string(english.Select(c => c is >= 'a' and <= 'z' ? GreekKeys[c - 'a'] : c).ToArray());
+
+        private const string GreekKeys = "αβψδεφγηιξκλμνοπ;ρστθωςχυζ";
 
         /// <summary>Whether the word is in the Greek list, with or without its accents.</summary>
         public bool IsGreekWord(string word)

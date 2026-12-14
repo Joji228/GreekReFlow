@@ -31,10 +31,11 @@
 
 | Το πληκτρολόγιο ήταν σε | Πατάτε | Βγαίνει |
 | --- | --- | --- |
-| Αγγλικά | `Ste;ile moy to report m;exri thn Paraskey;h, please.` | Στείλε μου το report μέχρι την Παρασκευή, please. |
-| Ελληνικά | `Τηε μεετινγ ισ μοωεδ το Φριδαυ, θα σας ενημερώσω.` | The meeting is moved to Friday, θα σας ενημερώσω. |
 | Αγγλικά | `B;ale to laptop sth f;ortish kai k;ane restart.` | Βάλε το laptop στη φόρτιση και κάνε restart. |
-| Αγγλικά | `E;idew to email ap;o ton N;iko gia to budget;` | Είδες το email από τον Νίκο για το budget; |
+| Ελληνικά | `Κάνε μεργε στο βρανψη και στείλε μου το λινκ.` | Κάνε merge στο branch και στείλε μου το link. |
+| Αγγλικά | `E;idew to n;eo post sto Instagram; ;Exei ;hdh 500 likes!` | Είδες το νέο post στο Instagram; Έχει ήδη 500 likes! |
+| Ελληνικά | `Τηε μεετινγ ισ μοωεδ το Φριδαυ, θα σας ενημερώσω.` | The meeting is moved to Friday, θα σας ενημερώσω. |
+| Αγγλικά | `Ste;ile moy to report m;exri thn Paraskey;h, please.` | Στείλε μου το report μέχρι την Παρασκευή, please. |
 
 Τόνοι, κεφαλαία και το ελληνικό ερωτηματικό βγαίνουν όπως τα εννοούσατε. Διορθώνονται και λέξεις γραμμένες χωρίς τόνους (`malakas`, `gamvto`), και δουλεύει με τα ελληνικά πληκτρολόγια 220 και 319.
 

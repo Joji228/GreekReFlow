@@ -14,12 +14,13 @@ using GreekFlow.Tests;
 const KeyboardLanguage English = KeyboardLanguage.English, Greek = KeyboardLanguage.Greek;
 (string Text, KeyboardLanguage Start)[] examples =
 {
-    ("Στείλε μου το report μέχρι την Παρασκευή, please.", English),
-    ("The meeting is moved to Friday, θα σας ενημερώσω.", Greek),
     ("Βάλε το laptop στη φόρτιση και κάνε restart.", English),
-    ("Είδες το email από τον Νίκο για το budget;", English),
+    ("Κάνε merge στο branch και στείλε μου το link.", Greek),
+    ("Είδες το νέο post στο Instagram; Έχει ήδη 500 likes!", English),
+    ("The meeting is moved to Friday, θα σας ενημερώσω.", Greek),
+    ("Στείλε μου το report μέχρι την Παρασκευή, please.", English),
 };
-const double KeySeconds = 0.085, HoldSeconds = 2.4;
+const double KeySeconds = 0.07, HoldSeconds = 2.0, BlankSeconds = 0.4;
 
 LayoutLexicon lexicon = LayoutLexicon.LoadEmbedded();
 MethodInfo keysFor = typeof(LayoutSimulator).GetMethod("KeysFor", BindingFlags.NonPublic | BindingFlags.Instance)!;
@@ -31,7 +32,7 @@ for (int e = 0; e < examples.Length; e++)
     (string text, KeyboardLanguage start) = examples[e];
     LayoutSimulator typing = new LayoutSimulator(new LayoutFixer(lexicon, GreekKeyboard.Standard), GreekKeyboard.Standard, start);
     KeyboardLanguage meant = Greek;
-    frames.Add((time, time += 0.6, "", text, typing.Active, e));
+    frames.Add((time, time += BlankSeconds, "", text, typing.Active, e));
     foreach (char c in text + " ")
     {
         // As TypeMixed: each word on the keyboard of its language, as the writer thinks it is.

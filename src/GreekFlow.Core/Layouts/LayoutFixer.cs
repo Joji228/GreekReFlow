@@ -369,7 +369,8 @@ namespace GreekFlow.Core.Layouts
                 // Greek puts its own little words before English ones ("το report", "για demo"): those stay Greek,
                 // unless the sentence starts with them and goes on in plain English ("To be honest", "Me and…").
                 if (target == KeyboardLanguage.English && before.Language == KeyboardLanguage.Greek && !before.Guessed && GreekReading(before.Keys)
-                    && !(before.Undecided && _lexicon.IsCommonEnglishWord(EnglishKeyboard.Type(word.Keys))))
+                    && !(before.Undecided && _lexicon.IsCommonEnglishWord(EnglishKeyboard.Type(word.Keys)))
+                    && !EnglishContractionEnd(first - 1))
                     break;
                 first--;
             }
@@ -584,6 +585,11 @@ namespace GreekFlow.Core.Layouts
         private bool StartsUndecided(KeyboardLanguage target) =>
             _history.Count > 0 && _history[0] is { Pending: true, Undecided: true } start && start.Language != target
             && start.SeparatorPortable && start.Separator.Length > 0;
+
+        /// <summary>The 's of "It's", the 'm of "I'm": no Greek word follows an apostrophe that way.</summary>
+        private bool EnglishContractionEnd(int index) =>
+            index > 0 && _history[index - 1].Separator == "'"
+            && EnglishKeyboard.Type(_history[index].Keys).ToLowerInvariant() is "s" or "t" or "m" or "d" or "ll" or "re" or "ve";
 
         /// <summary>Capitalized and not all capitals: in the middle of a sentence, a name (San Francisco, Μαρκ).</summary>
         private static bool IsName(string word) =>

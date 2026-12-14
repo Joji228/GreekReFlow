@@ -50,6 +50,14 @@ public class LayoutFixerTests : IClassFixture<LayoutFixture>
     [InlineData("I recommend kaffee eis ice creams ")]  // foreign words among English stay
     [InlineData("I will be in Plano that weekend ")]
     [InlineData("a feathery birdy toy, etc. ")]
+    [InlineData("Είδες το νέο post στο LinkedIn; ")]   // everyday English words with a rare Greek spelling
+    [InlineData("Πήρα ένα νέο monitor για το γραφείο. ")]
+    [InlineData("Έχει sale στα Zara αυτή την εβδομάδα. ")]
+    [InlineData("Έχω ένα hackathon αύριο. ")]
+    [InlineData("Δεν ακούγεσαι, κάνε unmute. ")]
+    [InlineData("Θα παίξουμε FIFA το βράδυ; ")]
+    [InlineData("It's tough to make money ")]          // a contraction first in the line
+    [InlineData("I'm sure we'll see what they've done ")]
     public void MixedLinesComeOutRightFromEitherKeyboard(string sentence)
     {
         foreach (KeyboardLanguage start in new[] { English, Greek })
