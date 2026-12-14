@@ -1,51 +1,412 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 240" width="820" height="240" role="img" aria-label="Typed with the keyboard on the wrong language and fixed as you type: Kalhm;era saw becomes Καλημέρα σας, Τηε ρεπορτ ισ ρεαδυ becomes The report is ready">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 250" width="820" height="250" role="img" aria-label="Μικτά ελληνικά και αγγλικά, γραμμένα με το πληκτρολόγιο στη λάθος γλώσσα, διορθώνονται καθώς γράφονται: Στείλε μου το report μέχρι την Παρασκευή, please. / The meeting is moved to Friday, θα σας ενημερώσω. / Βάλε το laptop στη φόρτιση και κάνε restart. / Είδες το email από τον Νίκο για το budget;">
   <defs>
-    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0E1A3A"/>
-      <stop offset="1" stop-color="#0A1024"/>
-    </linearGradient>
-    <radialGradient id="glow" cx=".5" cy="0" r=".8">
-      <stop offset="0" stop-color="#3D8BFF" stop-opacity=".35"/>
-      <stop offset="1" stop-color="#3D8BFF" stop-opacity="0"/>
-    </radialGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0E1A3A"/><stop offset="1" stop-color="#0A1024"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy="0" r=".8"><stop offset="0" stop-color="#3D8BFF" stop-opacity=".30"/><stop offset="1" stop-color="#3D8BFF" stop-opacity="0"/></radialGradient>
   </defs>
   <style>
-    text { text-anchor: middle; font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Inter, Roboto, "Noto Sans", sans-serif; }
-    .typed { font-family: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace; font-size: 26px; fill: #8EA3C8; }
-    .greek { font-size: 46px; font-weight: 600; fill: #FFFFFF; animation: 15.0s linear infinite both late; opacity: 0; }
-    .label { font-size: 13px; font-weight: 600; letter-spacing: 2px; fill: #3D8BFF; }
-    .ex { animation: 15.0s linear infinite both show; opacity: 0; }
-    @keyframes show { 0% { opacity: 0 } 1.20% { opacity: 1 } 18.00% { opacity: 1 } 20.00%, 100% { opacity: 0 } }
-    @keyframes late { 0%, 6.00% { opacity: 0; transform: translateY(8px) } 8.00% { opacity: 1; transform: none } 100% { opacity: 1 } }
-    @media (prefers-reduced-motion: reduce) { .ex, .greek { animation: none; } .ex:first-of-type, .ex:first-of-type .greek { opacity: 1; } }
+    text { font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Inter, Roboto, "Noto Sans", sans-serif; }
+    .label { font-size: 13px; font-weight: 600; letter-spacing: 1.5px; fill: #3D8BFF; }
+    .line { font-size: 27px; fill: #FFFFFF; }
+    .wrong { fill: #FFB547; }
+    .caret { fill: #3D8BFF; }
+    .raw { font-family: ui-monospace, "Cascadia Code", Consolas, Menlo, monospace; font-size: 15px; fill: #6F82A8; }
+    .chip { font-size: 13px; font-weight: 700; fill: #FFFFFF; text-anchor: middle; }
+    .f { opacity: 0; animation: 27.98s step-end infinite both; }
+    @media (prefers-reduced-motion: reduce) { .f { animation: none; } .still { opacity: 1; } }
+    @keyframes k0 { 0% { opacity: 0 } 0% { opacity: 1 } 2.144% { opacity: 0 } }
+    @keyframes k1 { 0% { opacity: 0 } 2.144% { opacity: 1 } 2.448% { opacity: 0 } }
+    @keyframes k2 { 0% { opacity: 0 } 2.448% { opacity: 1 } 2.752% { opacity: 0 } }
+    @keyframes k3 { 0% { opacity: 0 } 2.752% { opacity: 1 } 3.056% { opacity: 0 } }
+    @keyframes k4 { 0% { opacity: 0 } 3.056% { opacity: 1 } 3.36% { opacity: 0 } }
+    @keyframes k5 { 0% { opacity: 0 } 3.36% { opacity: 1 } 3.663% { opacity: 0 } }
+    @keyframes k6 { 0% { opacity: 0 } 3.663% { opacity: 1 } 3.967% { opacity: 0 } }
+    @keyframes k7 { 0% { opacity: 0 } 3.967% { opacity: 1 } 4.271% { opacity: 0 } }
+    @keyframes k8 { 0% { opacity: 0 } 4.271% { opacity: 1 } 4.575% { opacity: 0 } }
+    @keyframes k9 { 0% { opacity: 0 } 4.575% { opacity: 1 } 4.878% { opacity: 0 } }
+    @keyframes k10 { 0% { opacity: 0 } 4.878% { opacity: 1 } 5.182% { opacity: 0 } }
+    @keyframes k11 { 0% { opacity: 0 } 5.182% { opacity: 1 } 5.486% { opacity: 0 } }
+    @keyframes k12 { 0% { opacity: 0 } 5.486% { opacity: 1 } 5.79% { opacity: 0 } }
+    @keyframes k13 { 0% { opacity: 0 } 5.79% { opacity: 1 } 6.094% { opacity: 0 } }
+    @keyframes k14 { 0% { opacity: 0 } 6.094% { opacity: 1 } 6.397% { opacity: 0 } }
+    @keyframes k15 { 0% { opacity: 0 } 6.397% { opacity: 1 } 6.701% { opacity: 0 } }
+    @keyframes k16 { 0% { opacity: 0 } 6.701% { opacity: 1 } 7.005% { opacity: 0 } }
+    @keyframes k17 { 0% { opacity: 0 } 7.005% { opacity: 1 } 7.309% { opacity: 0 } }
+    @keyframes k18 { 0% { opacity: 0 } 7.309% { opacity: 1 } 7.613% { opacity: 0 } }
+    @keyframes k19 { 0% { opacity: 0 } 7.613% { opacity: 1 } 7.916% { opacity: 0 } }
+    @keyframes k20 { 0% { opacity: 0 } 7.916% { opacity: 1 } 8.22% { opacity: 0 } }
+    @keyframes k21 { 0% { opacity: 0 } 8.22% { opacity: 1 } 8.524% { opacity: 0 } }
+    @keyframes k22 { 0% { opacity: 0 } 8.524% { opacity: 1 } 8.828% { opacity: 0 } }
+    @keyframes k23 { 0% { opacity: 0 } 8.828% { opacity: 1 } 9.132% { opacity: 0 } }
+    @keyframes k24 { 0% { opacity: 0 } 9.132% { opacity: 1 } 9.435% { opacity: 0 } }
+    @keyframes k25 { 0% { opacity: 0 } 9.435% { opacity: 1 } 9.739% { opacity: 0 } }
+    @keyframes k26 { 0% { opacity: 0 } 9.739% { opacity: 1 } 10.043% { opacity: 0 } }
+    @keyframes k27 { 0% { opacity: 0 } 10.043% { opacity: 1 } 10.347% { opacity: 0 } }
+    @keyframes k28 { 0% { opacity: 0 } 10.347% { opacity: 1 } 10.65% { opacity: 0 } }
+    @keyframes k29 { 0% { opacity: 0 } 10.65% { opacity: 1 } 10.954% { opacity: 0 } }
+    @keyframes k30 { 0% { opacity: 0 } 10.954% { opacity: 1 } 11.258% { opacity: 0 } }
+    @keyframes k31 { 0% { opacity: 0 } 11.258% { opacity: 1 } 11.562% { opacity: 0 } }
+    @keyframes k32 { 0% { opacity: 0 } 11.562% { opacity: 1 } 11.866% { opacity: 0 } }
+    @keyframes k33 { 0% { opacity: 0 } 11.866% { opacity: 1 } 12.169% { opacity: 0 } }
+    @keyframes k34 { 0% { opacity: 0 } 12.169% { opacity: 1 } 12.473% { opacity: 0 } }
+    @keyframes k35 { 0% { opacity: 0 } 12.473% { opacity: 1 } 12.777% { opacity: 0 } }
+    @keyframes k36 { 0% { opacity: 0 } 12.777% { opacity: 1 } 13.081% { opacity: 0 } }
+    @keyframes k37 { 0% { opacity: 0 } 13.081% { opacity: 1 } 13.385% { opacity: 0 } }
+    @keyframes k38 { 0% { opacity: 0 } 13.385% { opacity: 1 } 13.688% { opacity: 0 } }
+    @keyframes k39 { 0% { opacity: 0 } 13.688% { opacity: 1 } 13.992% { opacity: 0 } }
+    @keyframes k40 { 0% { opacity: 0 } 13.992% { opacity: 1 } 14.296% { opacity: 0 } }
+    @keyframes k41 { 0% { opacity: 0 } 14.296% { opacity: 1 } 14.6% { opacity: 0 } }
+    @keyframes k42 { 0% { opacity: 0 } 14.6% { opacity: 1 } 14.904% { opacity: 0 } }
+    @keyframes k43 { 0% { opacity: 0 } 14.904% { opacity: 1 } 15.207% { opacity: 0 } }
+    @keyframes k44 { 0% { opacity: 0 } 15.207% { opacity: 1 } 15.511% { opacity: 0 } }
+    @keyframes k45 { 0% { opacity: 0 } 15.511% { opacity: 1 } 15.815% { opacity: 0 } }
+    @keyframes k46 { 0% { opacity: 0 } 15.815% { opacity: 1 } 16.119% { opacity: 0 } }
+    @keyframes k47 { 0% { opacity: 0 } 16.119% { opacity: 1 } 16.422% { opacity: 0 } }
+    @keyframes k48 { 0% { opacity: 0 } 16.422% { opacity: 1 } 16.726% { opacity: 0 } }
+    @keyframes k49 { 0% { opacity: 0 } 16.726% { opacity: 1 } 17.03% { opacity: 0 } }
+    @keyframes k50 { 0% { opacity: 0 } 17.03% { opacity: 1 } 25.911% { opacity: 0 } }
+    @keyframes k51 { 0% { opacity: 0 } 25.911% { opacity: 1 } 28.056% { opacity: 0 } }
+    @keyframes k52 { 0% { opacity: 0 } 28.056% { opacity: 1 } 28.36% { opacity: 0 } }
+    @keyframes k53 { 0% { opacity: 0 } 28.36% { opacity: 1 } 28.663% { opacity: 0 } }
+    @keyframes k54 { 0% { opacity: 0 } 28.663% { opacity: 1 } 28.967% { opacity: 0 } }
+    @keyframes k55 { 0% { opacity: 0 } 28.967% { opacity: 1 } 29.271% { opacity: 0 } }
+    @keyframes k56 { 0% { opacity: 0 } 29.271% { opacity: 1 } 29.575% { opacity: 0 } }
+    @keyframes k57 { 0% { opacity: 0 } 29.575% { opacity: 1 } 29.878% { opacity: 0 } }
+    @keyframes k58 { 0% { opacity: 0 } 29.878% { opacity: 1 } 30.182% { opacity: 0 } }
+    @keyframes k59 { 0% { opacity: 0 } 30.182% { opacity: 1 } 30.486% { opacity: 0 } }
+    @keyframes k60 { 0% { opacity: 0 } 30.486% { opacity: 1 } 30.79% { opacity: 0 } }
+    @keyframes k61 { 0% { opacity: 0 } 30.79% { opacity: 1 } 31.094% { opacity: 0 } }
+    @keyframes k62 { 0% { opacity: 0 } 31.094% { opacity: 1 } 31.397% { opacity: 0 } }
+    @keyframes k63 { 0% { opacity: 0 } 31.397% { opacity: 1 } 31.701% { opacity: 0 } }
+    @keyframes k64 { 0% { opacity: 0 } 31.701% { opacity: 1 } 32.005% { opacity: 0 } }
+    @keyframes k65 { 0% { opacity: 0 } 32.005% { opacity: 1 } 32.309% { opacity: 0 } }
+    @keyframes k66 { 0% { opacity: 0 } 32.309% { opacity: 1 } 32.613% { opacity: 0 } }
+    @keyframes k67 { 0% { opacity: 0 } 32.613% { opacity: 1 } 32.916% { opacity: 0 } }
+    @keyframes k68 { 0% { opacity: 0 } 32.916% { opacity: 1 } 33.22% { opacity: 0 } }
+    @keyframes k69 { 0% { opacity: 0 } 33.22% { opacity: 1 } 33.524% { opacity: 0 } }
+    @keyframes k70 { 0% { opacity: 0 } 33.524% { opacity: 1 } 33.828% { opacity: 0 } }
+    @keyframes k71 { 0% { opacity: 0 } 33.828% { opacity: 1 } 34.132% { opacity: 0 } }
+    @keyframes k72 { 0% { opacity: 0 } 34.132% { opacity: 1 } 34.435% { opacity: 0 } }
+    @keyframes k73 { 0% { opacity: 0 } 34.435% { opacity: 1 } 34.739% { opacity: 0 } }
+    @keyframes k74 { 0% { opacity: 0 } 34.739% { opacity: 1 } 35.043% { opacity: 0 } }
+    @keyframes k75 { 0% { opacity: 0 } 35.043% { opacity: 1 } 35.347% { opacity: 0 } }
+    @keyframes k76 { 0% { opacity: 0 } 35.347% { opacity: 1 } 35.65% { opacity: 0 } }
+    @keyframes k77 { 0% { opacity: 0 } 35.65% { opacity: 1 } 35.954% { opacity: 0 } }
+    @keyframes k78 { 0% { opacity: 0 } 35.954% { opacity: 1 } 36.258% { opacity: 0 } }
+    @keyframes k79 { 0% { opacity: 0 } 36.258% { opacity: 1 } 36.562% { opacity: 0 } }
+    @keyframes k80 { 0% { opacity: 0 } 36.562% { opacity: 1 } 36.866% { opacity: 0 } }
+    @keyframes k81 { 0% { opacity: 0 } 36.866% { opacity: 1 } 37.169% { opacity: 0 } }
+    @keyframes k82 { 0% { opacity: 0 } 37.169% { opacity: 1 } 37.473% { opacity: 0 } }
+    @keyframes k83 { 0% { opacity: 0 } 37.473% { opacity: 1 } 37.777% { opacity: 0 } }
+    @keyframes k84 { 0% { opacity: 0 } 37.777% { opacity: 1 } 38.081% { opacity: 0 } }
+    @keyframes k85 { 0% { opacity: 0 } 38.081% { opacity: 1 } 38.385% { opacity: 0 } }
+    @keyframes k86 { 0% { opacity: 0 } 38.385% { opacity: 1 } 38.688% { opacity: 0 } }
+    @keyframes k87 { 0% { opacity: 0 } 38.688% { opacity: 1 } 38.992% { opacity: 0 } }
+    @keyframes k88 { 0% { opacity: 0 } 38.992% { opacity: 1 } 39.296% { opacity: 0 } }
+    @keyframes k89 { 0% { opacity: 0 } 39.296% { opacity: 1 } 39.6% { opacity: 0 } }
+    @keyframes k90 { 0% { opacity: 0 } 39.6% { opacity: 1 } 39.904% { opacity: 0 } }
+    @keyframes k91 { 0% { opacity: 0 } 39.904% { opacity: 1 } 40.207% { opacity: 0 } }
+    @keyframes k92 { 0% { opacity: 0 } 40.207% { opacity: 1 } 40.511% { opacity: 0 } }
+    @keyframes k93 { 0% { opacity: 0 } 40.511% { opacity: 1 } 40.815% { opacity: 0 } }
+    @keyframes k94 { 0% { opacity: 0 } 40.815% { opacity: 1 } 41.119% { opacity: 0 } }
+    @keyframes k95 { 0% { opacity: 0 } 41.119% { opacity: 1 } 41.422% { opacity: 0 } }
+    @keyframes k96 { 0% { opacity: 0 } 41.422% { opacity: 1 } 41.726% { opacity: 0 } }
+    @keyframes k97 { 0% { opacity: 0 } 41.726% { opacity: 1 } 42.03% { opacity: 0 } }
+    @keyframes k98 { 0% { opacity: 0 } 42.03% { opacity: 1 } 42.334% { opacity: 0 } }
+    @keyframes k99 { 0% { opacity: 0 } 42.334% { opacity: 1 } 42.638% { opacity: 0 } }
+    @keyframes k100 { 0% { opacity: 0 } 42.638% { opacity: 1 } 42.941% { opacity: 0 } }
+    @keyframes k101 { 0% { opacity: 0 } 42.941% { opacity: 1 } 51.823% { opacity: 0 } }
+    @keyframes k102 { 0% { opacity: 0 } 51.823% { opacity: 1 } 53.967% { opacity: 0 } }
+    @keyframes k103 { 0% { opacity: 0 } 53.967% { opacity: 1 } 54.271% { opacity: 0 } }
+    @keyframes k104 { 0% { opacity: 0 } 54.271% { opacity: 1 } 54.575% { opacity: 0 } }
+    @keyframes k105 { 0% { opacity: 0 } 54.575% { opacity: 1 } 54.878% { opacity: 0 } }
+    @keyframes k106 { 0% { opacity: 0 } 54.878% { opacity: 1 } 55.182% { opacity: 0 } }
+    @keyframes k107 { 0% { opacity: 0 } 55.182% { opacity: 1 } 55.486% { opacity: 0 } }
+    @keyframes k108 { 0% { opacity: 0 } 55.486% { opacity: 1 } 55.79% { opacity: 0 } }
+    @keyframes k109 { 0% { opacity: 0 } 55.79% { opacity: 1 } 56.094% { opacity: 0 } }
+    @keyframes k110 { 0% { opacity: 0 } 56.094% { opacity: 1 } 56.397% { opacity: 0 } }
+    @keyframes k111 { 0% { opacity: 0 } 56.397% { opacity: 1 } 56.701% { opacity: 0 } }
+    @keyframes k112 { 0% { opacity: 0 } 56.701% { opacity: 1 } 57.005% { opacity: 0 } }
+    @keyframes k113 { 0% { opacity: 0 } 57.005% { opacity: 1 } 57.309% { opacity: 0 } }
+    @keyframes k114 { 0% { opacity: 0 } 57.309% { opacity: 1 } 57.613% { opacity: 0 } }
+    @keyframes k115 { 0% { opacity: 0 } 57.613% { opacity: 1 } 57.916% { opacity: 0 } }
+    @keyframes k116 { 0% { opacity: 0 } 57.916% { opacity: 1 } 58.22% { opacity: 0 } }
+    @keyframes k117 { 0% { opacity: 0 } 58.22% { opacity: 1 } 58.524% { opacity: 0 } }
+    @keyframes k118 { 0% { opacity: 0 } 58.524% { opacity: 1 } 58.828% { opacity: 0 } }
+    @keyframes k119 { 0% { opacity: 0 } 58.828% { opacity: 1 } 59.132% { opacity: 0 } }
+    @keyframes k120 { 0% { opacity: 0 } 59.132% { opacity: 1 } 59.435% { opacity: 0 } }
+    @keyframes k121 { 0% { opacity: 0 } 59.435% { opacity: 1 } 59.739% { opacity: 0 } }
+    @keyframes k122 { 0% { opacity: 0 } 59.739% { opacity: 1 } 60.043% { opacity: 0 } }
+    @keyframes k123 { 0% { opacity: 0 } 60.043% { opacity: 1 } 60.347% { opacity: 0 } }
+    @keyframes k124 { 0% { opacity: 0 } 60.347% { opacity: 1 } 60.65% { opacity: 0 } }
+    @keyframes k125 { 0% { opacity: 0 } 60.65% { opacity: 1 } 60.954% { opacity: 0 } }
+    @keyframes k126 { 0% { opacity: 0 } 60.954% { opacity: 1 } 61.258% { opacity: 0 } }
+    @keyframes k127 { 0% { opacity: 0 } 61.258% { opacity: 1 } 61.562% { opacity: 0 } }
+    @keyframes k128 { 0% { opacity: 0 } 61.562% { opacity: 1 } 61.866% { opacity: 0 } }
+    @keyframes k129 { 0% { opacity: 0 } 61.866% { opacity: 1 } 62.169% { opacity: 0 } }
+    @keyframes k130 { 0% { opacity: 0 } 62.169% { opacity: 1 } 62.473% { opacity: 0 } }
+    @keyframes k131 { 0% { opacity: 0 } 62.473% { opacity: 1 } 62.777% { opacity: 0 } }
+    @keyframes k132 { 0% { opacity: 0 } 62.777% { opacity: 1 } 63.081% { opacity: 0 } }
+    @keyframes k133 { 0% { opacity: 0 } 63.081% { opacity: 1 } 63.385% { opacity: 0 } }
+    @keyframes k134 { 0% { opacity: 0 } 63.385% { opacity: 1 } 63.688% { opacity: 0 } }
+    @keyframes k135 { 0% { opacity: 0 } 63.688% { opacity: 1 } 63.992% { opacity: 0 } }
+    @keyframes k136 { 0% { opacity: 0 } 63.992% { opacity: 1 } 64.296% { opacity: 0 } }
+    @keyframes k137 { 0% { opacity: 0 } 64.296% { opacity: 1 } 64.6% { opacity: 0 } }
+    @keyframes k138 { 0% { opacity: 0 } 64.6% { opacity: 1 } 64.904% { opacity: 0 } }
+    @keyframes k139 { 0% { opacity: 0 } 64.904% { opacity: 1 } 65.207% { opacity: 0 } }
+    @keyframes k140 { 0% { opacity: 0 } 65.207% { opacity: 1 } 65.511% { opacity: 0 } }
+    @keyframes k141 { 0% { opacity: 0 } 65.511% { opacity: 1 } 65.815% { opacity: 0 } }
+    @keyframes k142 { 0% { opacity: 0 } 65.815% { opacity: 1 } 66.119% { opacity: 0 } }
+    @keyframes k143 { 0% { opacity: 0 } 66.119% { opacity: 1 } 66.422% { opacity: 0 } }
+    @keyframes k144 { 0% { opacity: 0 } 66.422% { opacity: 1 } 66.726% { opacity: 0 } }
+    @keyframes k145 { 0% { opacity: 0 } 66.726% { opacity: 1 } 67.03% { opacity: 0 } }
+    @keyframes k146 { 0% { opacity: 0 } 67.03% { opacity: 1 } 67.334% { opacity: 0 } }
+    @keyframes k147 { 0% { opacity: 0 } 67.334% { opacity: 1 } 76.215% { opacity: 0 } }
+    @keyframes k148 { 0% { opacity: 0 } 76.215% { opacity: 1 } 78.36% { opacity: 0 } }
+    @keyframes k149 { 0% { opacity: 0 } 78.36% { opacity: 1 } 78.663% { opacity: 0 } }
+    @keyframes k150 { 0% { opacity: 0 } 78.663% { opacity: 1 } 78.967% { opacity: 0 } }
+    @keyframes k151 { 0% { opacity: 0 } 78.967% { opacity: 1 } 79.271% { opacity: 0 } }
+    @keyframes k152 { 0% { opacity: 0 } 79.271% { opacity: 1 } 79.575% { opacity: 0 } }
+    @keyframes k153 { 0% { opacity: 0 } 79.575% { opacity: 1 } 79.878% { opacity: 0 } }
+    @keyframes k154 { 0% { opacity: 0 } 79.878% { opacity: 1 } 80.182% { opacity: 0 } }
+    @keyframes k155 { 0% { opacity: 0 } 80.182% { opacity: 1 } 80.486% { opacity: 0 } }
+    @keyframes k156 { 0% { opacity: 0 } 80.486% { opacity: 1 } 80.79% { opacity: 0 } }
+    @keyframes k157 { 0% { opacity: 0 } 80.79% { opacity: 1 } 81.094% { opacity: 0 } }
+    @keyframes k158 { 0% { opacity: 0 } 81.094% { opacity: 1 } 81.397% { opacity: 0 } }
+    @keyframes k159 { 0% { opacity: 0 } 81.397% { opacity: 1 } 81.701% { opacity: 0 } }
+    @keyframes k160 { 0% { opacity: 0 } 81.701% { opacity: 1 } 82.005% { opacity: 0 } }
+    @keyframes k161 { 0% { opacity: 0 } 82.005% { opacity: 1 } 82.309% { opacity: 0 } }
+    @keyframes k162 { 0% { opacity: 0 } 82.309% { opacity: 1 } 82.613% { opacity: 0 } }
+    @keyframes k163 { 0% { opacity: 0 } 82.613% { opacity: 1 } 82.916% { opacity: 0 } }
+    @keyframes k164 { 0% { opacity: 0 } 82.916% { opacity: 1 } 83.22% { opacity: 0 } }
+    @keyframes k165 { 0% { opacity: 0 } 83.22% { opacity: 1 } 83.524% { opacity: 0 } }
+    @keyframes k166 { 0% { opacity: 0 } 83.524% { opacity: 1 } 83.828% { opacity: 0 } }
+    @keyframes k167 { 0% { opacity: 0 } 83.828% { opacity: 1 } 84.132% { opacity: 0 } }
+    @keyframes k168 { 0% { opacity: 0 } 84.132% { opacity: 1 } 84.435% { opacity: 0 } }
+    @keyframes k169 { 0% { opacity: 0 } 84.435% { opacity: 1 } 84.739% { opacity: 0 } }
+    @keyframes k170 { 0% { opacity: 0 } 84.739% { opacity: 1 } 85.043% { opacity: 0 } }
+    @keyframes k171 { 0% { opacity: 0 } 85.043% { opacity: 1 } 85.347% { opacity: 0 } }
+    @keyframes k172 { 0% { opacity: 0 } 85.347% { opacity: 1 } 85.65% { opacity: 0 } }
+    @keyframes k173 { 0% { opacity: 0 } 85.65% { opacity: 1 } 85.954% { opacity: 0 } }
+    @keyframes k174 { 0% { opacity: 0 } 85.954% { opacity: 1 } 86.258% { opacity: 0 } }
+    @keyframes k175 { 0% { opacity: 0 } 86.258% { opacity: 1 } 86.562% { opacity: 0 } }
+    @keyframes k176 { 0% { opacity: 0 } 86.562% { opacity: 1 } 86.866% { opacity: 0 } }
+    @keyframes k177 { 0% { opacity: 0 } 86.866% { opacity: 1 } 87.169% { opacity: 0 } }
+    @keyframes k178 { 0% { opacity: 0 } 87.169% { opacity: 1 } 87.473% { opacity: 0 } }
+    @keyframes k179 { 0% { opacity: 0 } 87.473% { opacity: 1 } 87.777% { opacity: 0 } }
+    @keyframes k180 { 0% { opacity: 0 } 87.777% { opacity: 1 } 88.081% { opacity: 0 } }
+    @keyframes k181 { 0% { opacity: 0 } 88.081% { opacity: 1 } 88.385% { opacity: 0 } }
+    @keyframes k182 { 0% { opacity: 0 } 88.385% { opacity: 1 } 88.688% { opacity: 0 } }
+    @keyframes k183 { 0% { opacity: 0 } 88.688% { opacity: 1 } 88.992% { opacity: 0 } }
+    @keyframes k184 { 0% { opacity: 0 } 88.992% { opacity: 1 } 89.296% { opacity: 0 } }
+    @keyframes k185 { 0% { opacity: 0 } 89.296% { opacity: 1 } 89.6% { opacity: 0 } }
+    @keyframes k186 { 0% { opacity: 0 } 89.6% { opacity: 1 } 89.904% { opacity: 0 } }
+    @keyframes k187 { 0% { opacity: 0 } 89.904% { opacity: 1 } 90.207% { opacity: 0 } }
+    @keyframes k188 { 0% { opacity: 0 } 90.207% { opacity: 1 } 90.511% { opacity: 0 } }
+    @keyframes k189 { 0% { opacity: 0 } 90.511% { opacity: 1 } 90.815% { opacity: 0 } }
+    @keyframes k190 { 0% { opacity: 0 } 90.815% { opacity: 1 } 91.119% { opacity: 0 } }
+    @keyframes k191 { 0% { opacity: 0 } 91.119% { opacity: 1 } 100% { opacity: 0 } }
+    @keyframes e0 { 0% { opacity: 0 } 0% { opacity: 1 } 25.911% { opacity: 0 } }
+    @keyframes e1 { 0% { opacity: 0 } 25.911% { opacity: 1 } 51.823% { opacity: 0 } }
+    @keyframes e2 { 0% { opacity: 0 } 51.823% { opacity: 1 } 76.215% { opacity: 0 } }
+    @keyframes e3 { 0% { opacity: 0 } 76.215% { opacity: 1 } 100% { opacity: 0 } }
   </style>
-  <rect width="820" height="240" rx="20" fill="url(#card)"/>
-  <rect width="820" height="240" rx="20" fill="url(#glow)"/>
-  <rect x=".5" y=".5" width="819" height="239" rx="19.5" fill="none" stroke="#FFFFFF" stroke-opacity=".08"/>
-  <text x="410" y="126" font-size="18" fill="#3D8BFF" opacity=".9">↓</text>
-  <g class="ex" style="animation-delay:0.0s">
-    <text class="label" x="410" y="50">KEYBOARD LEFT ON ENGLISH</text>
-    <text class="typed" x="410" y="94">Kalhm;era saw</text>
-    <text class="greek" x="410" y="180" style="animation-delay:0.0s">Καλημέρα σας</text>
-  </g>
-  <g class="ex" style="animation-delay:3.0s">
-    <text class="label" x="410" y="50">KEYBOARD LEFT ON GREEK</text>
-    <text class="typed" x="410" y="94">Τηε ρεπορτ ισ ρεαδυ</text>
-    <text class="greek" x="410" y="180" style="animation-delay:3.0s">The report is ready</text>
-  </g>
-  <g class="ex" style="animation-delay:6.0s">
-    <text class="label" x="410" y="50">KEYBOARD LEFT ON ENGLISH</text>
-    <text class="typed" x="410" y="94">Saw st;elnv thn prosfor;a</text>
-    <text class="greek" x="410" y="180" style="animation-delay:6.0s">Σας στέλνω την προσφορά</text>
-  </g>
-  <g class="ex" style="animation-delay:9.0s">
-    <text class="label" x="410" y="50">KEYBOARD LEFT ON ENGLISH</text>
-    <text class="typed" x="410" y="94">Ta l;eme sto meeting</text>
-    <text class="greek" x="410" y="180" style="animation-delay:9.0s">Τα λέμε στο meeting</text>
-  </g>
-  <g class="ex" style="animation-delay:12.0s">
-    <text class="label" x="410" y="50">OR TYPE GREEKLISH</text>
-    <text class="typed" x="410" y="94">Me ektimisi</text>
-    <text class="greek" x="410" y="180" style="animation-delay:12.0s">Με εκτίμηση</text>
-  </g>
+  <rect width="820" height="250" rx="20" fill="url(#card)"/>
+  <rect width="820" height="250" rx="20" fill="url(#glow)"/>
+  <rect x=".5" y=".5" width="819" height="249" rx="19.5" fill="none" stroke="#FFFFFF" stroke-opacity=".08"/>
+  <g class="f still" style="animation-name:e0"><text class="label" x="48" y="58">ΤΟ ΠΛΗΚΤΡΟΛΟΓΙΟ ΕΜΕΙΝΕ ΣΤΑ ΑΓΓΛΙΚΑ</text><text class="raw" x="48" y="206" xml:space="preserve">χωρίς το GreekReFlow: Ste;ile moy to report m;exri thn Paraskey;h, please.</text></g>
+  <g class="f" style="animation-name:e1"><text class="label" x="48" y="58">ΤΟ ΠΛΗΚΤΡΟΛΟΓΙΟ ΕΜΕΙΝΕ ΣΤΑ ΕΛΛΗΝΙΚΑ</text><text class="raw" x="48" y="206" xml:space="preserve">χωρίς το GreekReFlow: Τηε μεετινγ ισ μοωεδ το Φριδαυ, θα σας ενημερώσω.</text></g>
+  <g class="f" style="animation-name:e2"><text class="label" x="48" y="58">ΤΟ ΠΛΗΚΤΡΟΛΟΓΙΟ ΕΜΕΙΝΕ ΣΤΑ ΑΓΓΛΙΚΑ</text><text class="raw" x="48" y="206" xml:space="preserve">χωρίς το GreekReFlow: B;ale to laptop sth f;ortish kai k;ane restart.</text></g>
+  <g class="f" style="animation-name:e3"><text class="label" x="48" y="58">ΤΟ ΠΛΗΚΤΡΟΛΟΓΙΟ ΕΜΕΙΝΕ ΣΤΑ ΑΓΓΛΙΚΑ</text><text class="raw" x="48" y="206" xml:space="preserve">χωρίς το GreekReFlow: E;idew to email ap;o ton N;iko gia to budget;</text></g>
+  <g class="f" style="animation-name:k0"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve"><tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k1"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve"><tspan class="wrong">S</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k2"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve"><tspan class="wrong">St</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k3"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve"><tspan class="wrong">Ste</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k4"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve"><tspan class="wrong">Ste;i</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k5"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve"><tspan class="wrong">Ste;il</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k6"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve"><tspan class="wrong">Ste;ile</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k7"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k8"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μ<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k9"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μο<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k10"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k11"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k12"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου τ<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k13"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k14"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k15"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το <tspan class="wrong">ρ</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k16"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το <tspan class="wrong">ρε</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k17"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το <tspan class="wrong">ρεπ</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k18"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το <tspan class="wrong">ρεπο</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k19"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το <tspan class="wrong">ρεπορ</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k20"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το <tspan class="wrong">ρεπορτ</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k21"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k22"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report <tspan class="wrong">m</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k23"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report <tspan class="wrong">m;e</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k24"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report <tspan class="wrong">m;ex</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k25"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report <tspan class="wrong">m;exr</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k26"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report <tspan class="wrong">m;exri</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k27"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report μέχρι<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k28"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report μέχρι τ<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k29"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report μέχρι τη<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k30"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report μέχρι την<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k31"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report μέχρι την<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k32"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report μέχρι την Π<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k33"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report μέχρι την Πα<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k34"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report μέχρι την Παρ<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k35"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report μέχρι την Παρα<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k36"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report μέχρι την Παρασ<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k37"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report μέχρι την Παρασκ<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k38"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report μέχρι την Παρασκε<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k39"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report μέχρι την Παρασκευ<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k40"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report μέχρι την Παρασκευή<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k41"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report μέχρι την Παρασκευή,<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k42"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report μέχρι την Παρασκευή,<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k43"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report μέχρι την Παρασκευή, <tspan class="wrong">π</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k44"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report μέχρι την Παρασκευή, <tspan class="wrong">πλ</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k45"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report μέχρι την Παρασκευή, <tspan class="wrong">πλε</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k46"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report μέχρι την Παρασκευή, <tspan class="wrong">πλεα</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k47"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report μέχρι την Παρασκευή, <tspan class="wrong">πλεασ</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k48"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report μέχρι την Παρασκευή, <tspan class="wrong">πλεασε</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f still" style="animation-name:k49"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report μέχρι την Παρασκευή, please.<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k50"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">Στείλε μου το report μέχρι την Παρασκευή, please.<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k51"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve"><tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k52"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve"><tspan class="wrong">Τ</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k53"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve"><tspan class="wrong">Τη</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k54"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve"><tspan class="wrong">Τηε</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k55"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k56"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The m<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k57"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The me<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k58"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The mee<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k59"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The meet<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k60"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The meeti<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k61"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The meetin<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k62"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The meeting<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k63"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The meeting<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k64"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The meeting i<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k65"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k66"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k67"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is m<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k68"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is mo<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k69"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is mov<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k70"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is move<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k71"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k72"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k73"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved t<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k74"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k75"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k76"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to F<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k77"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to Fr<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k78"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to Fri<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k79"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to Frid<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k80"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to Frida<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k81"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to Friday<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k82"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to Friday,<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k83"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to Friday,<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k84"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to Friday, <tspan class="wrong">u</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k85"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to Friday, <tspan class="wrong">ua</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k86"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to Friday, θα<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k87"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to Friday, θα σ<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k88"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to Friday, θα σα<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k89"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to Friday, θα σας<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k90"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to Friday, θα σας<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k91"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to Friday, θα σας ε<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k92"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to Friday, θα σας εν<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k93"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to Friday, θα σας ενη<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k94"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to Friday, θα σας ενημ<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k95"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to Friday, θα σας ενημε<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k96"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to Friday, θα σας ενημερ<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k97"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to Friday, θα σας ενημερώ<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k98"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to Friday, θα σας ενημερώσ<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k99"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to Friday, θα σας ενημερώσω<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k100"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to Friday, θα σας ενημερώσω.<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k101"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">The meeting is moved to Friday, θα σας ενημερώσω.<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k102"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve"><tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k103"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve"><tspan class="wrong">B</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k104"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve"><tspan class="wrong">B;a</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k105"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve"><tspan class="wrong">B;al</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k106"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve"><tspan class="wrong">B;ale</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k107"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k108"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε τ<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k109"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k110"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k111"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το <tspan class="wrong">λ</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k112"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το <tspan class="wrong">λα</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k113"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το <tspan class="wrong">λαπ</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k114"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το <tspan class="wrong">λαπτ</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k115"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το <tspan class="wrong">λαπτο</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k116"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το <tspan class="wrong">λαπτοπ</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k117"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k118"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop <tspan class="wrong">s</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k119"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop <tspan class="wrong">st</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k120"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop <tspan class="wrong">sth</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k121"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop στη<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k122"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop στη φ<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k123"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop στη φό<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k124"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop στη φόρ<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k125"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop στη φόρτ<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k126"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop στη φόρτι<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k127"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop στη φόρτισ<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k128"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop στη φόρτιση<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k129"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop στη φόρτιση<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k130"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop στη φόρτιση κ<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k131"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop στη φόρτιση κα<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k132"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop στη φόρτιση και<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k133"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop στη φόρτιση και<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k134"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop στη φόρτιση και κ<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k135"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop στη φόρτιση και κά<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k136"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop στη φόρτιση και κάν<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k137"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop στη φόρτιση και κάνε<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k138"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop στη φόρτιση και κάνε<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k139"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop στη φόρτιση και κάνε <tspan class="wrong">ρ</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k140"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop στη φόρτιση και κάνε <tspan class="wrong">ρε</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k141"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop στη φόρτιση και κάνε <tspan class="wrong">ρεσ</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k142"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop στη φόρτιση και κάνε <tspan class="wrong">ρεστ</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k143"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop στη φόρτιση και κάνε <tspan class="wrong">ρεστα</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k144"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop στη φόρτιση και κάνε <tspan class="wrong">ρεσταρ</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k145"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop στη φόρτιση και κάνε <tspan class="wrong">ρεσταρτ</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k146"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop στη φόρτιση και κάνε restart.<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k147"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">Βάλε το laptop στη φόρτιση και κάνε restart.<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k148"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve"><tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k149"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve"><tspan class="wrong">E</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k150"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve"><tspan class="wrong">E;i</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k151"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve"><tspan class="wrong">E;id</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k152"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve"><tspan class="wrong">E;ide</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k153"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve"><tspan class="wrong">E;idew</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k154"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k155"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες τ<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k156"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k157"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k158"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το <tspan class="wrong">ε</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k159"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το <tspan class="wrong">εμ</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k160"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το <tspan class="wrong">εμα</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k161"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το <tspan class="wrong">εμαι</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k162"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το <tspan class="wrong">εμαιλ</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k163"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k164"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email <tspan class="wrong">a</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k165"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email <tspan class="wrong">ap</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k166"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email <tspan class="wrong">ap;o</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k167"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email από<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k168"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email από τ<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k169"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email από το<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k170"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email από τον<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k171"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email από τον<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k172"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email από τον Ν<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k173"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email από τον Νί<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k174"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email από τον Νίκ<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k175"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email από τον Νίκο<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k176"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email από τον Νίκο<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k177"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email από τον Νίκο γ<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k178"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email από τον Νίκο γι<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k179"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email από τον Νίκο για<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k180"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email από τον Νίκο για<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k181"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email από τον Νίκο για τ<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k182"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email από τον Νίκο για το<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k183"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email από τον Νίκο για το<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k184"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email από τον Νίκο για το <tspan class="wrong">β</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k185"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email από τον Νίκο για το <tspan class="wrong">βθ</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k186"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email από τον Νίκο για το <tspan class="wrong">βθδ</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k187"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email από τον Νίκο για το <tspan class="wrong">βθδγ</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k188"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email από τον Νίκο για το <tspan class="wrong">βθδγε</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k189"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email από τον Νίκο για το <tspan class="wrong">βθδγετ</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k190"><rect x="708" y="38" width="64" height="28" rx="14" fill="#1F6FEB"/><text class="chip" x="740" y="57">ΕΛ</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email από τον Νίκο για το <tspan class="wrong">βθδγετ</tspan><tspan class="caret">|</tspan></text></g>
+  <g class="f" style="animation-name:k191"><rect x="708" y="38" width="64" height="28" rx="14" fill="#2A3657"/><text class="chip" x="740" y="57">EN</text><text class="line" x="48" y="140" xml:space="preserve">Είδες το email από τον Νίκο για το budget;<tspan class="wrong"></tspan><tspan class="caret">|</tspan></text></g>
 </svg>

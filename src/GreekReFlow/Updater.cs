@@ -8,6 +8,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using GreekFlow.Core.Updates;
 
 // GreekFlow - Real-time Greeklish-to-Greek typing assistant
 // Copyright (C) 2026 Efstathios Tsasakos
@@ -15,9 +16,6 @@ using System.Windows.Forms;
 
 namespace GreekFlow
 {
-    /// <summary>A newer release on GitHub.</summary>
-    internal sealed record UpdateInfo(Version Version, string PageUrl, string ZipUrl, string ChecksumsUrl);
-
     /// <summary>
     /// Finds and installs new versions from the project's GitHub releases.
     /// The check is one plain request for public release information: nothing about the user is sent.
@@ -29,8 +27,7 @@ namespace GreekFlow
         public const string Repository = "Joji228/GreekReFlow";
         public const string ProjectUrl = "https://github.com/" + Repository;
         public const string ReleasesUrl = ProjectUrl + "/releases/latest";
-        private const string ZipName = "GreekReFlow-win-x64.zip";
-        private const string ChecksumsName = "SHA256SUMS.txt";
+        private const string ZipName = ReleaseFeed.ZipName;
         private const string ExeName = "GreekReFlow.exe";
 
         /// <summary>Passed to the new copy after an update: it waits for the old one to close.</summary>
@@ -42,46 +39,52 @@ namespace GreekFlow
         private static string OldExePath => ExePath + ".old";
         private static string NewExePath => ExePath + ".new";
 
+        /// <summary>Where GitHub describes the newest stable release (drafts and pre-releases are never "latest").</summary>
+        private const string LatestApiUrl = $"https://api.github.com/repos/{Repository}/releases/latest";
+        private const string DownloadPrefix = ProjectUrl + "/releases/download/";
+
         /// <returns>The newer release, or null if this is the latest one.</returns>
         /// <exception cref="Exception">GitHub couldn't be reached or gave an unexpected answer.</exception>
-        public static async Task<UpdateInfo?> CheckAsync()
+        public static async Task<ReleaseInfo?> CheckAsync()
         {
+            (string url, string prefix) = Feed();
             using HttpClient client = NewClient(TimeSpan.FromSeconds(20));
-            using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{Repository}/releases/latest");
+            using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, url);
             request.Headers.Accept.ParseAdd("application/vnd.github+json");
             using HttpResponseMessage response = await client.SendAsync(request).ConfigureAwait(false);
             if (response.StatusCode == HttpStatusCode.NotFound) return null; // nothing released yet
             response.EnsureSuccessStatusCode();
 
             using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStreamAsync().ConfigureAwait(false));
-            return FromRelease(json.RootElement);
+            return ReleaseFeed.Read(json.RootElement, Current, prefix);
         }
 
-        /// <summary>Reads GitHub's description of a release; null if it isn't newer or its files aren't there yet.</summary>
-        internal static UpdateInfo? FromRelease(JsonElement release)
+        /// <summary>
+        /// GitHub's answer, and where the release files must be. A Debug build (never a released one) can be pointed
+        /// at a test server with GREEKREFLOW_TEST_FEED=http://127.0.0.1:8124/latest.json, to try the update window
+        /// and the whole update with a made-up release; the files must then come from that same server.
+        /// </summary>
+        /// <summary>A Debug build pointed at a test server: it looks for an update at once, whatever the time.</summary>
+        public static bool UsesTestFeed =>
+#if DEBUG
+            Uri.TryCreate(Environment.GetEnvironmentVariable("GREEKREFLOW_TEST_FEED"), UriKind.Absolute, out Uri? feed) && feed.IsLoopback;
+#else
+            false;
+#endif
+
+        private static (string Url, string DownloadPrefix) Feed()
         {
-            string tag = release.GetProperty("tag_name").GetString() ?? "";
-            if (!Version.TryParse(tag.TrimStart('v', 'V'), out Version? latest) || Normalize(latest) <= Current) return null;
-
-            string? zip = null, checksums = null;
-            foreach (JsonElement asset in release.GetProperty("assets").EnumerateArray())
-            {
-                string? name = asset.GetProperty("name").GetString();
-                string? url = asset.GetProperty("browser_download_url").GetString();
-                // Only files attached to this project's own releases.
-                if (url == null || !url.StartsWith(ProjectUrl + "/releases/download/", StringComparison.Ordinal)) continue;
-                if (name == ZipName) zip = url;
-                else if (name == ChecksumsName) checksums = url;
-            }
-
-            // Right after a release is published its files are still being built: offer it later.
-            if (zip == null || checksums == null) return null;
-            return new UpdateInfo(Normalize(latest), release.GetProperty("html_url").GetString() ?? ReleasesUrl, zip, checksums);
+#if DEBUG
+            string? test = Environment.GetEnvironmentVariable("GREEKREFLOW_TEST_FEED");
+            if (Uri.TryCreate(test, UriKind.Absolute, out Uri? feed) && feed.IsLoopback)
+                return (feed.ToString(), feed.GetLeftPart(UriPartial.Authority) + "/");
+#endif
+            return (LatestApiUrl, DownloadPrefix);
         }
 
         /// <summary>Downloads the update, checks it, and puts it in place of this exe. Then call <see cref="StartNewVersion"/>.</summary>
         /// <exception cref="Exception">Nothing was changed; the message says why.</exception>
-        public static async Task InstallAsync(UpdateInfo update)
+        public static async Task InstallAsync(ReleaseInfo update)
         {
             using HttpClient client = NewClient(TimeSpan.FromMinutes(10));
             string checksums = await client.GetStringAsync(update.ChecksumsUrl).ConfigureAwait(false);
@@ -97,13 +100,13 @@ namespace GreekFlow
                 using (FileStream file = File.Create(zipPath))
                     await download.CopyToAsync(file).ConfigureAwait(false);
                 if (Hash(zipPath) != zipHash)
-                    throw new InvalidDataException("The download is damaged: its checksum doesn't match.");
+                    throw new InvalidDataException(L.UpdateErrorDamaged);
 
                 // Unpack next to this exe, so swapping them is a rename on the same drive.
                 using (ZipArchive archive = ZipFile.OpenRead(zipPath))
                 {
                     ZipArchiveEntry entry = archive.Entries.FirstOrDefault(e => e.Name.Equals(ExeName, StringComparison.OrdinalIgnoreCase))
-                        ?? throw new InvalidDataException("The download has no GreekReFlow.exe in it.");
+                        ?? throw new InvalidDataException(L.UpdateErrorNoExe);
                     entry.ExtractToFile(NewExePath, overwrite: true);
                 }
             }
@@ -116,7 +119,7 @@ namespace GreekFlow
             if (Hash(NewExePath) != exeHash)
             {
                 TryDelete(NewExePath);
-                throw new InvalidDataException("The new GreekReFlow.exe doesn't match its checksum.");
+                throw new InvalidDataException(L.UpdateErrorDamaged);
             }
 
             // Windows lets a running exe be renamed but not overwritten.
@@ -177,7 +180,7 @@ namespace GreekFlow
                 if (parts.Length == 2 && parts[1].TrimStart('*') == fileName && parts[0].Length == 64)
                     return parts[0].ToLowerInvariant();
             }
-            throw new InvalidDataException($"The release has no checksum for {fileName}.");
+            throw new InvalidDataException(L.UpdateErrorNoChecksum(fileName));
         }
 
         private static string Hash(string path)

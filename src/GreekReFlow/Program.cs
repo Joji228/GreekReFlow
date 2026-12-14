@@ -10,6 +10,8 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using GreekFlow.Core;
 using GreekFlow.Core.Layouts;
+using GreekFlow.Core.Updates;
+using Microsoft.Win32;
 
 // GreekFlow - Real-time Greeklish-to-Greek typing assistant
 // Copyright (C) 2026 Efstathios Tsasakos
@@ -53,6 +55,7 @@ namespace GreekFlow
         private static IntPtr _greekLayout;    // the Greek keyboard layout GreekFlow switches to
         private static IntPtr _englishLayout;  // and the English one
         private static readonly DoubleShift _doubleShift = new DoubleShift();
+        private static bool _doubleShiftOn; // Settings.DoubleShift, kept here: the hook reads it on every key
         // Right after GreekFlow switches a window's keyboard, Windows may still report the old one for a moment.
         private static KeyboardLanguage? _switchedTo;
         private static uint _switchedThread;
@@ -80,9 +83,12 @@ namespace GreekFlow
         private static DateTime _keptWordsStamp; // when kept-words.txt was last read or written by us
 
         private static bool _startedByWindows;
-        private static UpdateInfo? _update;      // a newer version found on GitHub
+        private static ReleaseInfo? _update;     // a newer version found on GitHub
         private static bool _updating;
+        private static bool _checking;
         private static System.Windows.Forms.Timer? _updateTimer;
+        private static DateTimeOffset _lastFailedCheck; // offline or GitHub unreachable: try again an hour later
+        private static UpdateDialog? _updateDialog;
 
         [STAThread]
         static void Main()
@@ -106,6 +112,7 @@ namespace GreekFlow
             }
 
             Settings.BringOverFromOldName();
+            Settings.KeepEarlierDefaults();
             Application.ThreadException += (_, e) => ErrorLog.Write(e.Exception);
             AppDomain.CurrentDomain.UnhandledException += (_, e) => { if (e.ExceptionObject is Exception ex) ErrorLog.Write(ex, wait: true); };
 
@@ -126,13 +133,12 @@ namespace GreekFlow
             bool firstRun = Settings.IsFirstRun;
             if (firstRun)
             {
-                // Asked before loading, so only the engine the user picks is ever loaded.
-                DialogAnswers answers = InfoDialog.Show(HelpContent.Welcome(), _trayManager.AppIcon);
-                Settings.Mode = answers.Option >= 0 && answers.Option < HelpContent.ModeOrder.Length ? HelpContent.ModeOrder[answers.Option] : Mode.KeyboardFix;
-                if (answers.Choices[0]) _trayManager.SetStartup(true);
-                Settings.Sounds = answers.Choices[1];
-                Settings.GreekQuestionMark = answers.Choices[2];
-                Settings.CheckForUpdates = answers.Choices[3];
+                // The welcome guide, before loading, so only the engine the user picks is ever loaded.
+                // The keyboard fix is offered first and already chosen.
+                Settings.Mode = Mode.KeyboardFix;
+                using (WelcomeWindow welcome = new WelcomeWindow(_trayManager.AppIcon, mode => Settings.Mode = mode, () => { },
+                           () => _trayManager.UpdateStatus(_isEnabled), TrayManager.IsStartupEnabled, _trayManager.SetStartup))
+                    welcome.ShowDialog();
                 Settings.MarkFirstRunDone();
                 _trayManager.UpdateStatus(_isEnabled);
             }
@@ -149,7 +155,7 @@ namespace GreekFlow
             _foregroundHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, _foregroundProc, 0, 0, WINEVENT_OUTOFCONTEXT);
             OnForegroundChanged(IntPtr.Zero, EVENT_SYSTEM_FOREGROUND, GetForegroundWindow(), 0, 0, 0, 0);
 
-            if (justUpdated) _overlay.ShowMessage("GreekReFlow", $"updated to {Updater.Current}", Theme.Accent);
+            if (justUpdated) _overlay.ShowMessage("GreekReFlow", L.OverlayUpdated(Updater.Current.ToString()), Theme.Accent);
             else
             {
                 if (!_startedByWindows && !firstRun) PlayToggleSound(_isEnabled);
@@ -157,16 +163,19 @@ namespace GreekFlow
             }
 
             ThreadPool.RegisterWaitForSingleObject(showSignal, (state, timedOut) =>
-                _overlay.BeginInvoke(() => _overlay.ShowMessage("GreekReFlow", _isEnabled ? "is already running" : "is running, but off", _isEnabled ? Theme.Accent : Theme.Off)),
+                _overlay.BeginInvoke(() => _overlay.ShowMessage("GreekReFlow", _isEnabled ? L.OverlayAlreadyRunning : L.OverlayRunningOff, _isEnabled ? Theme.Accent : Theme.Off)),
                 null, Timeout.Infinite, false);
 
             _trayManager.SettingsChanged += ApplySettings;
-            _trayManager.UpdateRequested += InstallUpdate;
+            _trayManager.UpdateRequested += () => { if (_update != null) ShowUpdateDialog(_update); };
             _trayManager.CheckForUpdatesRequested += CheckForUpdatesNow;
             _trayManager.ModeChangeRequested += ChangeMode;
 
             ScheduleUpdateChecks();
+            // The first start: the settings window, so the user sees where everything is.
+            if (firstRun) _trayManager.ShowSettingsWindow();
             Application.Run();
+            SystemEvents.PowerModeChanged -= OnPowerModeChanged;
 
             UnhookWindowsHookEx(_hookID);
             UnhookWindowsHookEx(_mouseHookID);
@@ -175,30 +184,69 @@ namespace GreekFlow
             try { singleInstance.ReleaseMutex(); } catch { /* not held */ }
         }
 
-        /// <summary>Asks GitHub for a new version a minute after start, then about once a day.</summary>
+        /// <summary>
+        /// Looks for a new version once a day at 10:00 Athens time, or at the next start or wake-up that day if
+        /// the PC was off or asleep then (see <see cref="UpdateSchedule"/>). The first look is half a minute after
+        /// start, in the background, so starting is never slowed down. Offline: nothing is shown.
+        /// </summary>
         private static void ScheduleUpdateChecks()
         {
-            _updateTimer = new System.Windows.Forms.Timer { Interval = 60_000 };
-            _updateTimer.Tick += async (s, e) =>
-            {
-                _updateTimer.Interval = 60 * 60 * 1000; // then look hourly whether a day has passed
-                if (!Settings.CheckForUpdates || _update != null) return;
-                if (DateTime.UtcNow - Settings.LastUpdateCheck < TimeSpan.FromHours(23)) return;
-                try
-                {
-                    UpdateInfo? update = await Updater.CheckAsync();
-                    Settings.LastUpdateCheck = DateTime.UtcNow;
-                    if (update != null) OfferUpdate(update, announce: true);
-                }
-                catch { /* offline: try again later */ }
-            };
+            _updateTimer = new System.Windows.Forms.Timer { Interval = 30_000 };
+            _updateTimer.Tick += (s, e) => CheckOnSchedule();
             _updateTimer.Start();
+            // Timers don't run while the PC sleeps: look again a minute after it wakes (the network needs a moment).
+            SystemEvents.PowerModeChanged += OnPowerModeChanged;
         }
 
-        /// <summary>About → Check for updates, or Check now in the settings window.</summary>
+        private static void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
+        {
+            if (e.Mode != PowerModes.Resume || _updateTimer == null) return;
+            _overlay?.BeginInvoke(() =>
+            {
+                _updateTimer.Stop();
+                _updateTimer.Interval = 60_000;
+                _updateTimer.Start();
+            });
+        }
+
+        private static async void CheckOnSchedule()
+        {
+            if (_updateTimer == null) return;
+            TimeZoneInfo? athens = UpdateSchedule.Athens;
+            DateTimeOffset now = DateTimeOffset.UtcNow;
+            DateTimeOffset? last = Settings.LastUpdateCheck == DateTime.MinValue ? null : new DateTimeOffset(DateTime.SpecifyKind(Settings.LastUpdateCheck, DateTimeKind.Utc));
+            try
+            {
+                if (athens == null || !Settings.CheckForUpdates || _checking || _updating) return;
+                bool due = Updater.UsesTestFeed || UpdateSchedule.IsDue(now, last, athens);
+                if (!due || now - _lastFailedCheck < TimeSpan.FromHours(1)) return;
+                _checking = true;
+                ReleaseInfo? update = await Updater.CheckAsync();
+                Settings.LastUpdateCheck = DateTime.UtcNow;
+                last = DateTimeOffset.UtcNow;
+                if (update != null) OfferUpdate(update, show: update.Version.ToString() != Settings.SkippedVersion);
+            }
+            catch
+            {
+                _lastFailedCheck = DateTimeOffset.UtcNow; // offline or GitHub unreachable: quietly try again later
+            }
+            finally
+            {
+                _checking = false;
+                // Wake up for the next 10:00, or within 15 minutes, whichever is first (the clock may change meanwhile).
+                TimeSpan wait = athens == null ? TimeSpan.FromHours(1) : UpdateSchedule.NextCheck(DateTimeOffset.UtcNow, last, athens) - DateTimeOffset.UtcNow;
+                if (wait < TimeSpan.FromMinutes(1)) wait = TimeSpan.FromMinutes(1);
+                if (wait > TimeSpan.FromMinutes(15)) wait = TimeSpan.FromMinutes(15);
+                _updateTimer.Interval = (int)wait.TotalMilliseconds;
+            }
+        }
+
+        /// <summary>The menu's Check for updates, About → Check for updates, or Check now in the settings window.</summary>
         private static async void CheckForUpdatesNow()
         {
-            UpdateInfo? update;
+            if (_checking) return;
+            ReleaseInfo? update;
+            _checking = true;
             try
             {
                 update = await Updater.CheckAsync();
@@ -206,40 +254,67 @@ namespace GreekFlow
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Couldn't reach GitHub to check for updates.\n\n{ex.Message}", "GreekReFlow", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(L.UpdateCheckFailed(ex.Message), "GreekReFlow", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
+            }
+            finally
+            {
+                _checking = false;
             }
 
             if (update == null)
             {
-                MessageBox.Show($"You have the latest version, {Updater.Current}.", "GreekReFlow");
+                MessageBox.Show(L.UpdateLatest(Updater.Current.ToString()), "GreekReFlow");
                 return;
             }
-
-            OfferUpdate(update, announce: false);
-            if (MessageBox.Show($"GreekReFlow {update.Version} is out. You have {Updater.Current}.\n\nUpdate now? It takes a few seconds, then GreekReFlow restarts.",
-                    "GreekReFlow", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
-                InstallUpdate();
+            OfferUpdate(update, show: true); // asked for: shown even if this version was skipped before
         }
 
-        /// <summary>Puts "Update to …" in the menu, and tells the user once per version.</summary>
-        private static void OfferUpdate(UpdateInfo update, bool announce)
+        /// <summary>Puts "Update to …" in the menu and, if <paramref name="show"/>, the update window on screen.</summary>
+        private static void OfferUpdate(ReleaseInfo update, bool show)
         {
             _update = update;
             _trayManager?.ShowUpdate(update.Version);
-            string version = update.Version.ToString();
-            if (announce && Settings.AnnouncedVersion != version)
+            if (show) ShowUpdateDialog(update);
+        }
+
+        /// <summary>What's new, and Update, Remind me later or Skip this version.</summary>
+        private static void ShowUpdateDialog(ReleaseInfo update)
+        {
+            if (_trayManager == null || _updating) return;
+            if (_updateDialog is { IsDisposed: false } open)
             {
-                Settings.AnnouncedVersion = version;
-                _trayManager?.ShowNotification($"GreekReFlow {version} is out", "Click here, or click the α and choose Update.", InstallUpdate);
+                open.Activate();
+                return;
             }
+            UpdateDialog dialog = new UpdateDialog(update, Updater.Current, _trayManager.AppIcon);
+            _updateDialog = dialog;
+            dialog.FormClosed += (s, e) =>
+            {
+                _updateDialog = null;
+                switch (dialog.Choice)
+                {
+                    case UpdateChoice.Update:
+                        InstallUpdate();
+                        break;
+                    case UpdateChoice.Skip:
+                        // Not offered by the daily check again; a newer one will be. Check for updates still shows it.
+                        Settings.SkippedVersion = update.Version.ToString();
+                        _trayManager?.ShowUpdate(null);
+                        break;
+                    // Later: "Update to …" stays in the menu, and the window comes back with the next daily check.
+                }
+                dialog.Dispose();
+            };
+            dialog.Show();
+            dialog.Activate();
         }
 
         private static async void InstallUpdate()
         {
             if (_update == null || _updating) return;
             _updating = true;
-            _overlay?.ShowMessage("GreekReFlow", $"updating to {_update.Version}…", Theme.Accent);
+            _overlay?.ShowMessage("GreekReFlow", L.OverlayUpdating(_update.Version.ToString()), Theme.Accent);
             try
             {
                 await Updater.InstallAsync(_update);
@@ -247,8 +322,7 @@ namespace GreekFlow
             catch (Exception ex)
             {
                 _updating = false;
-                if (MessageBox.Show($"GreekReFlow couldn't update itself.\n\n{ex.Message}\n\nOpen the download page to update by hand?",
-                        "GreekReFlow", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+                if (MessageBox.Show(L.UpdateFailed(ex.Message), "GreekReFlow", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
                     Updater.OpenInBrowser(_update.PageUrl);
                 return;
             }
@@ -256,6 +330,7 @@ namespace GreekFlow
             Updater.StartNewVersion(_startedByWindows);
             Application.Exit();
         }
+
         /// <summary>
         /// Loading the dictionaries needs about 200 MB of scratch space that a normal collection frees but keeps
         /// reserved. An aggressive, compacting collection hands it back to Windows: about 110 MB instead of 280 MB.
@@ -285,14 +360,14 @@ namespace GreekFlow
                     _layoutLexicon = LayoutLexicon.LoadEmbedded();
                     _englishLayout = LayoutKeyboard.InstalledLayout(KeyboardLanguage.English);
                     UseGreekLayout(LayoutKeyboard.InstalledLayout(KeyboardLanguage.Greek));
-                    problem = _layoutLexicon.GreekWordCount == 0 || _layoutLexicon.EnglishWordCount == 0 ? "The dictionaries inside GreekReFlow.exe are empty." : null;
+                    problem = _layoutLexicon.GreekWordCount == 0 || _layoutLexicon.EnglishWordCount == 0 ? L.ErrorEmptyDictionaries : null;
                 }
                 else
                 {
                     _converter = GreeklishConverter.LoadEmbedded();
                     _processor = new KeystrokeProcessor(Convert);
                     _processor.WordKeptAsTyped += RememberKeptWord;
-                    problem = _converter.GreekWordCount == 0 || _converter.EnglishWordCount == 0 ? "The dictionaries inside GreekReFlow.exe are empty." : null;
+                    problem = _converter.GreekWordCount == 0 || _converter.EnglishWordCount == 0 ? L.ErrorEmptyDictionaries : null;
                 }
                 ApplySettings();
                 ReloadKeptWordsIfEdited();
@@ -303,8 +378,7 @@ namespace GreekFlow
             }
 
             if (problem == null) return true;
-            MessageBox.Show($"GreekReFlow couldn't load its dictionaries, so it can't run.\n\n{problem}\n\nTry downloading GreekReFlow.exe again.",
-                "GreekReFlow", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(L.ErrorLoading(problem), "GreekReFlow", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return false;
         }
 
@@ -335,11 +409,13 @@ namespace GreekFlow
             }
             ReleaseLoadingMemory();
             _trayManager?.UpdateStatus(_isEnabled);
-            _overlay?.ShowMessage("GreekReFlow", Settings.Mode == Mode.KeyboardFix ? "fixes the keyboard language" : "turns Greeklish into Greek", Theme.Accent);
+            _overlay?.ShowMessage("GreekReFlow", Settings.Mode == Mode.KeyboardFix ? L.OverlayModeKeyboardFix : L.OverlayModeGreeklish, Theme.Accent);
         }
 
         private static void ApplySettings()
         {
+            _doubleShiftOn = Settings.DoubleShift;
+            _doubleShift.Reset();
             bool undo = Settings.UndoWithBackspace;
             if (_processor != null)
             {
@@ -396,7 +472,7 @@ namespace GreekFlow
                 {
                     lock (KeptWordsFileLock)
                     {
-                        UserListFile.Append(KeptWordsPath, word, UserListFile.KeptWordsHeader);
+                        UserListFile.Append(KeptWordsPath, word, L.KeptWordsHeader);
                         _keptWordsStamp = File.GetLastWriteTimeUtc(KeptWordsPath); // our own change: nothing to reload
                     }
                 }
@@ -450,12 +526,13 @@ namespace GreekFlow
             if (keyDown && key is Keys.ControlKey or Keys.LControlKey or Keys.RControlKey or Keys.Menu or Keys.LMenu
                     or Keys.RMenu or Keys.LWin or Keys.RWin)
                 _switchedTo = null;
-            if (_layoutFixer != null)
+            // Double Shift is watched on both key down and key up; it changes nothing by itself. The keys' own time
+            // stamps are used, not the time they reach us, which can be late on a busy PC.
+            if (_layoutFixer != null && _doubleShiftOn)
             {
-                // Double Shift is watched on both key down and key up; it changes nothing by itself.
                 bool isShift = key is Keys.ShiftKey or Keys.LShiftKey or Keys.RShiftKey;
-                if (keyDown) _doubleShift.KeyDown(isShift, Environment.TickCount64);
-                else if (_doubleShift.KeyUp(isShift, Environment.TickCount64)) SwapLastWord();
+                if (keyDown) _doubleShift.KeyDown(isShift, info.time);
+                else if (_doubleShift.KeyUp(isShift, info.time)) SwapLastWord();
             }
             // The settings window is waiting for a new shortcut: every key goes to it untouched.
             if (Hotkey.IsRecording)
@@ -464,8 +541,8 @@ namespace GreekFlow
                 return CallNextHookEx(_hookID, nCode, wParam, lParam);
             }
 
-            // The on/off shortcut; checked before Alt+key is passed on below, as it may use Alt.
-            if (keyDown && key == (Hotkey.Current & Keys.KeyCode)
+            // The on/off shortcut, if there is one; checked before Alt+key is passed on below, as it may use Alt.
+            if (keyDown && Hotkey.IsSet && key == (Hotkey.Current & Keys.KeyCode)
                 && Hotkey.Matches(key, IsKeyDown(Keys.ShiftKey), IsKeyDown(Keys.ControlKey), IsKeyDown(Keys.Menu), IsKeyDown(Keys.LWin) || IsKeyDown(Keys.RWin)))
             {
                 // Alt let go with nothing in between would open the menu bar of the app in front: send a key
@@ -572,9 +649,24 @@ namespace GreekFlow
         private static void SwapLastWord()
         {
             KeyboardLanguage? language = _isEnabled && _layoutFixer != null ? CurrentLanguage() : null;
-            if (language == null || !CheckForegroundWindow()) return;
+            if (language == null || !CheckForegroundWindow() || DoubleShiftUnsafeHere()) return;
             LayoutAction action = _layoutFixer!.Process(new LayoutKeyPress(LayoutKeyType.SwapLastWord, language.Value));
             if (action.Swallow && !Perform(action, 0)) _layoutFixer.Reset();
+        }
+
+        /// <summary>
+        /// Where a double Shift is more likely something else, or can't be timed: a full-screen game or app (Shift
+        /// is often sprint or dash there), a Remote Desktop window (the keys go to the other PC), or GreekReFlow
+        /// itself running in a remote session (the taps arrive late and bunched).
+        /// </summary>
+        private static bool DoubleShiftUnsafeHere()
+        {
+            if (SystemInformation.TerminalServerSession) return true;
+            // 2: a full-screen app, 3: a full-screen Direct3D game, 4: presentation mode.
+            if (SHQueryUserNotificationState(out int state) == 0 && state is 2 or 3 or 4) return true;
+            StringBuilder className = new StringBuilder(64);
+            return GetClassName(GetForegroundWindow(), className, className.Capacity) > 0
+                && className.ToString() is "TscShellContainerClass" or "RAIL_WINDOW"; // Remote Desktop
         }
 
         /// <summary>Carries out a fix: erase, retype, then switch the window's keyboard if asked.</summary>
@@ -1012,6 +1104,9 @@ namespace GreekFlow
         }
         [DllImport("user32.dll")]
         private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("shell32.dll")]
+        private static extern int SHQueryUserNotificationState(out int state);
 
         [DllImport("user32.dll")]
         private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);

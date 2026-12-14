@@ -1,11 +1,19 @@
-**Greek typing, fixed as you go.** Type Greeklish on an English keyboard and every word turns into proper Greek, with accents. Or type Greek on the Greek keyboard, and words typed while Windows was on the wrong language are fixed for you.
+**Γράψατε με το πληκτρολόγιο στη λάθος γλώσσα; Διορθώνεται την ώρα που γράφετε.** Γράφετε ελληνικά, αλλά τα Windows ήταν στα αγγλικά (ή το αντίθετο): η λέξη ξαναγράφεται σωστά και το πληκτρολόγιο αλλάζει για εσάς. Ή γράφετε Greeklish και βγαίνουν ελληνικά με τόνους.
 
-### Download
-1. Download **GreekReFlow-win-x64.zip** below.
-2. Unzip it and double-click **GreekReFlow.exe**. No installer.
-3. If Windows says *"Windows protected your PC"*, click **More info → Run anyway**. The exe isn't code-signed yet, so Windows doesn't recognize the publisher.
+### Λήψη
+1. Κατεβάστε το **GreekReFlow-win-x64.zip** πιο κάτω.
+2. Αποσυμπιέστε το και ανοίξτε το **GreekReFlow.exe**. Δεν χρειάζεται εγκατάσταση.
+3. Αν τα Windows γράψουν *«Τα Windows προστάτευσαν τον υπολογιστή σας»*, πατήστε **Περισσότερες πληροφορίες → Εκτέλεση οπωσδήποτε**. Το αρχείο δεν έχει ακόμα ψηφιακή υπογραφή.
 
-Windows 10 or 11, 64-bit. Nothing else to install.
+Windows 10 ή 11, 64-bit. Δεν χρειάζεται τίποτα άλλο.
+
+### Τι νέο στην 1.3.0
+- **Όλη η εφαρμογή στα ελληνικά**, με κουμπί ΕΛ / EN στις ρυθμίσεις που την αλλάζει αμέσως.
+- **Οδηγός έναρξης** την πρώτη φορά: τι κάνει, συντόμευση ενεργοποίησης, οι συντομεύσεις και πού θα το βρείτε. Ξανανοίγει από το μενού του α.
+- **Ενότητα Συντομεύσεις** στις ρυθμίσεις: όλες μαζί, ενεργές ή όχι, και πώς αλλάζουν.
+- **Η συντόμευση ενεργοποίησης είναι προαιρετική.** Shift+Space, άλλη, ή καμία (τότε από το α).
+- **Shift, Shift πιο αξιόπιστο**, και δεν λειτουργεί πια σε παιχνίδια, πλήρη οθόνη και απομακρυσμένη επιφάνεια εργασίας. Για νέους χρήστες είναι ανενεργό: ενεργοποιείται στις Συντομεύσεις.
+- **Νέο παράθυρο ενημέρωσης:** τι αλλάζει, και Ενημέρωση, Υπενθύμιση αργότερα ή Παράλειψη αυτής της έκδοσης. Ο έλεγχος γίνεται μία φορά τη μέρα στις 10:00 ώρα Ελλάδας, και υπάρχει «Έλεγχος για ενημερώσεις» στο μενού.
 
 ### What's new in 1.2.4
 - **Fixed in Chrome's and Edge's address bar.** A fixed word no longer keeps its first letter there (`ti` gave `tτι`): the grey suggestion after what you type is cleared first.
@@ -41,5 +49,5 @@ Windows 10 or 11, 64-bit. Nothing else to install.
 - **Updates itself.** When a new version is out, click the α and choose **Update**. It's checked against its checksum before it replaces the old exe.
 - **Start with Windows** is now off by default. Turn it on in the first window or from the tray.
 
-### Safe to run
-Your typing never leaves your PC and nothing is logged. The only thing GreekReFlow goes online for is a daily look at this repo's releases for a new version (turn it off under Settings). It listens to the keyboard because that's how it sees what you type, which is also why some antivirus tools may flag it as a false positive. The full source is in this repo, and the exe is built from it by GitHub Actions (see the SHA-256 checksums below).
+### Ασφάλεια
+Ό,τι γράφετε δεν φεύγει ποτέ από τον υπολογιστή σας και δεν καταγράφεται. Το GreekReFlow συνδέεται στο internet μόνο για να δει μία φορά τη μέρα αν υπάρχει νέα έκδοση σε αυτό το repo (κλείνει στις Ρυθμίσεις). Ακούει το πληκτρολόγιο, γιατί έτσι βλέπει τι γράφετε, και γι' αυτό κάποια antivirus μπορεί να το επισημάνουν κατά λάθος. Όλος ο κώδικας είναι εδώ, και το exe φτιάχνεται από αυτόν στο GitHub Actions (δείτε τα SHA-256 πιο κάτω).

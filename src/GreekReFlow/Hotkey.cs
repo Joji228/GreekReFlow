@@ -11,7 +11,8 @@ namespace GreekFlow
 {
     /// <summary>
     /// The shortcut that turns GreekReFlow on or off: Shift+Space unless the user picked another in the settings
-    /// window. Kept as a <see cref="Keys"/> value: the key plus the Shift, Ctrl and Alt flags.
+    /// window, or none (<see cref="Keys.None"/>: then only the tray icon turns it on or off). Kept as a
+    /// <see cref="Keys"/> value: the key plus the Shift, Ctrl and Alt flags.
     /// </summary>
     internal static class Hotkey
     {
@@ -19,6 +20,9 @@ namespace GreekFlow
 
         /// <summary>The shortcut in use; read by the keyboard hook on every key, so kept in memory.</summary>
         public static Keys Current { get; private set; } = Load();
+
+        /// <summary>Whether there is a shortcut at all.</summary>
+        public static bool IsSet => Current != Keys.None;
 
         /// <summary>The settings window is waiting for a new shortcut: let every key through to it.</summary>
         public static volatile bool IsRecording;
@@ -32,14 +36,14 @@ namespace GreekFlow
         private static Keys Load()
         {
             Keys saved = Settings.ToggleHotkey;
-            return Problem(saved) == null ? saved : Default;
+            return saved == Keys.None || Problem(saved) == null ? saved : Default;
         }
 
         /// <summary>Whether a key press, with the modifiers held, is the shortcut.</summary>
         public static bool Matches(Keys key, bool shift, bool ctrl, bool alt, bool win)
         {
             Keys hotkey = Current;
-            return key == (hotkey & Keys.KeyCode) && !win
+            return hotkey != Keys.None && key == (hotkey & Keys.KeyCode) && !win
                 && shift == ((hotkey & Keys.Shift) != 0)
                 && ctrl == ((hotkey & Keys.Control) != 0)
                 && alt == ((hotkey & Keys.Alt) != 0);
@@ -52,22 +56,23 @@ namespace GreekFlow
             Keys modifiers = hotkey & Keys.Modifiers;
             if (key is Keys.None or Keys.ShiftKey or Keys.LShiftKey or Keys.RShiftKey or Keys.ControlKey or Keys.LControlKey
                     or Keys.RControlKey or Keys.Menu or Keys.LMenu or Keys.RMenu or Keys.LWin or Keys.RWin)
-                return "Hold Ctrl, Alt or Shift and press a key.";
+                return L.HotkeyProblemModifierOnly;
             bool special = key is >= Keys.F1 and <= Keys.F24 or Keys.Pause or Keys.Scroll;
             if (modifiers == Keys.None && !special)
-                return "Add Ctrl, Alt or Shift, so it doesn't get in the way of typing. (F keys, Pause and Scroll Lock work alone.)";
+                return L.HotkeyProblemNoModifier;
             if (modifiers == Keys.Shift && !special && key != Keys.Space)
-                return "Shift with that key is used for typing. Add Ctrl or Alt, or use Shift with Space or an F key.";
+                return L.HotkeyProblemShiftTyping;
             // It would stop working everywhere else.
             if (hotkey is (Keys.Alt | Keys.F4) or (Keys.Alt | Keys.Tab) or (Keys.Control | Keys.Alt | Keys.Delete)
                 || (modifiers == Keys.Control && key is Keys.A or Keys.C or Keys.V or Keys.X or Keys.Z or Keys.Y or Keys.S))
-                return "Windows and most apps already use that one.";
+                return L.HotkeyProblemTaken;
             return null;
         }
 
-        /// <summary>"Ctrl+Alt+G"; with <paramref name="spaced"/>, "Ctrl + Alt + G" as in the help window.</summary>
+        /// <summary>"Ctrl+Alt+G"; with <paramref name="spaced"/>, "Ctrl + Alt + G" as in the help window. "None" for none.</summary>
         public static string ToText(Keys hotkey, bool spaced = false)
         {
+            if (hotkey == Keys.None) return L.HotkeyNone;
             string plus = spaced ? " + " : "+";
             StringBuilder text = new StringBuilder();
             if ((hotkey & Keys.Control) != 0) text.Append("Ctrl").Append(plus);

@@ -26,6 +26,13 @@ namespace GreekFlow
         LikeWindows,
     }
 
+    /// <summary>The language of the app's windows, menus and messages.</summary>
+    internal enum UiLanguage
+    {
+        Greek,
+        English,
+    }
+
     /// <summary>The user's choices, kept under HKEY_CURRENT_USER\Software\GreekReFlow.</summary>
     internal static class Settings
     {
@@ -61,7 +68,43 @@ namespace GreekFlow
             set => Write("UndoWithBackspace", value);
         }
 
-        /// <summary>The on/off shortcut (see <see cref="Hotkey"/>); Shift+Space unless the user picked another.</summary>
+        /// <summary>
+        /// Greek or English, as picked with the ΕΛ/EN switch. Until then: English on an English Windows,
+        /// Greek on a Greek one and on any other.
+        /// </summary>
+        public static UiLanguage Language
+        {
+            get => ReadText("Language") switch
+            {
+                "Greek" => UiLanguage.Greek,
+                "English" => UiLanguage.English,
+                _ => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en" ? UiLanguage.English : UiLanguage.Greek,
+            };
+            set => WriteText("Language", value.ToString());
+        }
+
+        /// <summary>
+        /// Keyboard fix: Shift pressed twice swaps the last word to the other language. Off for new users: a
+        /// quick double Shift is also a dash or sprint in many games, and it can't be timed reliably over Remote
+        /// Desktop. On for those who used it before it could be turned off (see <see cref="KeepEarlierDefaults"/>).
+        /// </summary>
+        public static bool DoubleShift
+        {
+            get => Read("DoubleShift", false);
+            set => Write("DoubleShift", value);
+        }
+
+        /// <summary>
+        /// Settings that 1.2 and earlier had without a choice: kept as they were for people updating. Called at
+        /// start, before the welcome guide (which new users see) marks the first run done.
+        /// </summary>
+        public static void KeepEarlierDefaults()
+        {
+            if (IsFirstRun || HasValue("DoubleShift")) return;
+            DoubleShift = true;
+        }
+
+        /// <summary>The on/off shortcut (see <see cref="Hotkey"/>); Shift+Space unless the user picked another or none (Keys.None).</summary>
         public static System.Windows.Forms.Keys ToggleHotkey
         {
             get
@@ -101,7 +144,7 @@ namespace GreekFlow
             set => Write("GreekQuestionMark", value);
         }
 
-        /// <summary>Look for a new version on GitHub once a day.</summary>
+        /// <summary>Look for a new version on GitHub once a day, at 10:00 Athens time.</summary>
         public static bool CheckForUpdates
         {
             get => Read("CheckForUpdates", true);
@@ -115,11 +158,11 @@ namespace GreekFlow
             set => WriteText("LastUpdateCheck", value.ToString("o"));
         }
 
-        /// <summary>The newest version the user has already been told about, so they hear about it once.</summary>
-        public static string AnnouncedVersion
+        /// <summary>A version the user chose to skip: the daily check doesn't offer it again (Check for updates still does).</summary>
+        public static string SkippedVersion
         {
-            get => ReadText("AnnouncedVersion") ?? "";
-            set => WriteText("AnnouncedVersion", value);
+            get => ReadText("SkippedVersion") ?? "";
+            set => WriteText("SkippedVersion", value);
         }
 
         /// <summary>True until the welcome window has been shown once.</summary>
@@ -172,6 +215,19 @@ namespace GreekFlow
                 }
             }
             catch { /* the user can turn it on again in Settings */ }
+        }
+
+        private static bool HasValue(string name)
+        {
+            try
+            {
+                using RegistryKey? key = Registry.CurrentUser.OpenSubKey(KeyPath, false);
+                return key?.GetValue(name) != null;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         private static bool Read(string name, bool fallback)

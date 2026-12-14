@@ -396,4 +396,33 @@ public class DoubleShiftTests
         shift.KeyDown(false, 1500);                                                              // Alt in between
         shift.KeyDown(true, 1550); Assert.False(shift.KeyUp(true, 1600));
     }
+
+    [Fact]
+    public void TheGapIsMeasuredToTheSecondPressNotItsRelease()
+    {
+        // A relaxed double tap: 250 ms between the taps and a 250 ms second tap. The old rule (release to
+        // release within 400 ms) missed it.
+        DoubleShift shift = new DoubleShift();
+        shift.KeyDown(true, 0); Assert.False(shift.KeyUp(true, 100));
+        shift.KeyDown(true, 350); Assert.True(shift.KeyUp(true, 600));
+    }
+
+    [Fact]
+    public void WorksAcrossTheTimerWrapping()
+    {
+        // Windows' event times are a 32-bit millisecond count that starts again at 0 every 49.7 days.
+        long beforeWrap = uint.MaxValue - 50;
+        DoubleShift shift = new DoubleShift();
+        shift.KeyDown(true, beforeWrap); Assert.False(shift.KeyUp(true, beforeWrap + 40));
+        shift.KeyDown(true, 60); Assert.True(shift.KeyUp(true, 120));
+    }
+
+    [Fact]
+    public void LeftAndRightShiftTogetherIsNotADoubleTap()
+    {
+        DoubleShift shift = new DoubleShift();
+        shift.KeyDown(true, 0); shift.KeyDown(true, 20);  // left, then right while left is down
+        Assert.False(shift.KeyUp(true, 80));              // left up: one tap
+        Assert.False(shift.KeyUp(true, 100));             // right up: Shift was already counted
+    }
 }

@@ -61,7 +61,7 @@ namespace GreekFlow
             }
         }
 
-        public void ShowStatus(bool isEnabled) => Display("GreekReFlow", isEnabled ? "ON" : "OFF", isEnabled ? Theme.Accent : Theme.Off, badge: true);
+        public void ShowStatus(bool isEnabled) => Display("GreekReFlow", isEnabled ? L.OverlayOn : L.OverlayOff, isEnabled ? Theme.Accent : Theme.Off, badge: true);
 
         /// <summary>Shows "GreekReFlow" and a short message for a moment, e.g. "updated to 1.2.2".</summary>
         public void ShowMessage(string title, string state, Color color) => Display(title, state, color, badge: false);

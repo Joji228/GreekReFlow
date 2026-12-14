@@ -17,7 +17,7 @@ namespace GreekFlow
         string? Footnote = null,
         (string Text, bool Checked)[]? Choices = null,
         (string Text, string Url)[]? Links = null,
-        string ButtonText = "Got it",
+        string? ButtonText = null,
         (string Text, string Detail)[]? Options = null,
         int SelectedOption = 0,
         (string Text, Action OnClick)? SecondButton = null);
@@ -199,7 +199,7 @@ namespace GreekFlow
             }
             Button ok = new Button
             {
-                Text = content.ButtonText,
+                Text = content.ButtonText ?? L.GotIt,
                 DialogResult = DialogResult.OK,
                 AutoSize = true,
                 MinimumSize = form.LogicalToDeviceUnits(new Size(96, 32)),

@@ -5,70 +5,88 @@
 <h1 align="center">GreekReFlow</h1>
 
 <p align="center">
-  <b>Typed with the keyboard on the wrong language? Fixed as you go.</b><br>
-  <sub>Offline · Instant · No install · Open source</sub>
+  <b>Γράψατε με το πληκτρολόγιο στη λάθος γλώσσα; Διορθώνεται την ώρα που γράφετε.</b><br>
+  <sub>Χωρίς internet · Αμέσως · Χωρίς εγκατάσταση · Ανοιχτός κώδικας</sub>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Joji228/GreekReFlow/releases/latest/download/GreekReFlow-win-x64.zip"><img src="https://img.shields.io/github/v/release/Joji228/GreekReFlow?style=for-the-badge&logo=windows&logoColor=white&label=Download%20for%20Windows&color=2563eb" alt="Download GreekReFlow for Windows"></a>
+  <a href="https://github.com/Joji228/GreekReFlow/releases/latest/download/GreekReFlow-win-x64.zip"><img src="https://img.shields.io/github/v/release/Joji228/GreekReFlow?style=for-the-badge&logo=windows&logoColor=white&label=%CE%9B%CE%AE%CF%88%CE%B7%20%CE%B3%CE%B9%CE%B1%20Windows&color=2563eb" alt="Λήψη του GreekReFlow για Windows"></a>
 </p>
 
 <p align="center">
-  <img src="docs/hero.svg" width="720" alt="Kalhm;era saw, typed with the keyboard left on English, turns into Καλημέρα σας as you type">
+  <img src="docs/hero.svg" width="720" alt="Μικτά ελληνικά και αγγλικά, γραμμένα με το πληκτρολόγιο στη λάθος γλώσσα, διορθώνονται λέξη προς λέξη την ώρα που γράφονται">
 </p>
 
-## Get it
+## Λήψη
 
-Click **Download for Windows** above to get **GreekReFlow-win-x64.zip** (it's also on the [Releases](../../releases/latest) page), unzip it, and run **GreekReFlow.exe**. No installer, no account, nothing to set up.
+Πατήστε **Λήψη για Windows** πιο πάνω για να κατεβάσετε το **GreekReFlow-win-x64.zip** (υπάρχει και στη σελίδα [Releases](../../releases/latest)). Αποσυμπιέστε το και ανοίξτε το **GreekReFlow.exe**. Δεν χρειάζεται εγκατάσταση ούτε λογαριασμός.
 
-<sub>Windows may warn about an unknown publisher because the exe isn't code-signed. Click <b>More info → Run anyway</b>.</sub>
+Την πρώτη φορά ανοίγει ένας σύντομος οδηγός: διαλέγετε τι θέλετε να κάνει, τη συντόμευση ενεργοποίησης (ή καμία) και τη γλώσσα της εφαρμογής (ελληνικά ή αγγλικά). Μετά μένει στη γωνία της γραμμής εργασιών, ως **α**.
 
-## What it does
+<sub>Τα Windows μπορεί να προειδοποιήσουν για «άγνωστο εκδότη», επειδή το αρχείο δεν έχει ψηφιακή υπογραφή. Πατήστε <b>Περισσότερες πληροφορίες → Εκτέλεση οπωσδήποτε</b>.</sub>
 
-You type Greek on the Greek keyboard, but Windows was still on English, or the other way round. GreekReFlow notices the moment you finish the word, retypes it in the right language and switches the keyboard for you, in both directions.
+## Τι κάνει
 
-| Keyboard left on | You type | You get |
+Γράφετε ελληνικά, αλλά τα Windows ήταν ακόμα στα αγγλικά, ή το αντίθετο. Μόλις τελειώσετε μια λέξη, το GreekReFlow την ξαναγράφει στη σωστή γλώσσα και αλλάζει το πληκτρολόγιο για εσάς. Δουλεύει και με μικτό κείμενο: οι αγγλικές λέξεις μέσα σε ελληνική πρόταση μένουν αγγλικές.
+
+| Το πληκτρολόγιο ήταν σε | Πατάτε | Βγαίνει |
 | --- | --- | --- |
-| English | `Kalhm;era saw` | Καλημέρα σας |
-| Greek | `Τηε ρεπορτ ισ ρεαδυ` | The report is ready |
-| English | `Ta l;eme sto meeting` | Τα λέμε στο meeting |
+| Αγγλικά | `Ste;ile moy to report m;exri thn Paraskey;h, please.` | Στείλε μου το report μέχρι την Παρασκευή, please. |
+| Ελληνικά | `Τηε μεετινγ ισ μοωεδ το Φριδαυ, θα σας ενημερώσω.` | The meeting is moved to Friday, θα σας ενημερώσω. |
+| Αγγλικά | `B;ale to laptop sth f;ortish kai k;ane restart.` | Βάλε το laptop στη φόρτιση και κάνε restart. |
+| Αγγλικά | `E;idew to email ap;o ton N;iko gia to budget;` | Είδες το email από τον Νίκο για το budget; |
 
-Accents, capitals, the Greek question mark and the 220 and 319 Greek keyboards are all typed as you meant them. English words inside Greek, like `meeting`, stay English.
+Οι τόνοι, τα κεφαλαία, το ελληνικό ερωτηματικό και τα ελληνικά πληκτρολόγια 220 και 319 βγαίνουν όπως τα εννοούσατε.
 
-**Or type Greeklish.** Prefer to keep the keyboard on English and write Greeklish? Choose it in the first window, or later from the tray (click the **α**). Each word turns Greek the moment you finish it: `Me ektimisi` → Με εκτίμηση.
+**Ή γράψτε Greeklish.** Προτιμάτε να μένει το πληκτρολόγιο στα αγγλικά; Διαλέξτε το στον οδηγό ή αργότερα στις ρυθμίσεις. Κάθε λέξη γίνεται ελληνική μόλις την τελειώσετε: `Me ektimisi` → Με εκτίμηση.
 
-## Shortcuts
+## Συντομεύσεις
 
-| Shortcut | What it does |
-| --- | --- |
-| <kbd>Shift</kbd> + <kbd>Space</kbd> | On / off (you can pick another shortcut in the settings window) |
-| <kbd>Backspace</kbd> × 2 | Optional, turn it on under **Settings**: undo a fix and leave that word alone from then on. |
-| <kbd>Shift</kbd>, <kbd>Shift</kbd> | Swap the last word to the other language (keyboard fix) |
-| Click the **α** in the tray | All settings in one window |
-| Right-click the **α** | Quick menu: on/off, keep off in an app, settings, help, exit |
+Όλες φαίνονται και αλλάζουν στις **Ρυθμίσεις**, στην ενότητα **Συντομεύσεις**.
 
-## Why it feels right
+| Συντόμευση | Τι κάνει | Αρχικά |
+| --- | --- | --- |
+| <kbd>Shift</kbd> + <kbd>Space</kbd> | Ενεργοποίηση / παύση. Μπορείτε να διαλέξετε άλλη ή καμία: τότε ενεργοποιείται από το **α**. | Ενεργή |
+| <kbd>Shift</kbd>, <kbd>Shift</kbd> | Δύο γρήγορα πατήματα: η τελευταία λέξη αλλάζει γλώσσα. Δεν λειτουργεί σε παιχνίδια και εφαρμογές πλήρους οθόνης ούτε σε απομακρυσμένη επιφάνεια εργασίας. | Ανενεργή |
+| <kbd>Backspace</kbd> × 2 | Αμέσως μετά από διόρθωση: επαναφέρει ό,τι γράψατε και κρατά τη λέξη όπως είναι. | Ανενεργή |
+| Κλικ στο **α** | Ρυθμίσεις | |
+| Δεξί κλικ στο **α** | Γρήγορο μενού: ενεργοποίηση, ανενεργό σε μια εφαρμογή, ρυθμίσεις, οδηγός έναρξης, έλεγχος για ενημερώσεις, έξοδος | |
 
-- **Accurate.** On 2,221 real Greek sentences typed with the keyboard left on English, 99.98% of words come back right, and 99.97% of English typed on the right keyboard is left alone.
-- **English stays English.** `email`, `meeting`, `Google`, `report` pass straight through, even in the middle of Greek.
-- **Greeklish with real accents.** `tyxh` → τύχη, `loipon` → λοιπόν, `Maria` → Μαρία.
-- **Careful with passwords.** What you type into an empty box and end with Enter or Tab is left alone, and so are words with numbers and e-mail or web addresses.
-- **Private by design.** Your typing never leaves your PC and nothing is logged. The only thing it goes online for is a daily look for a new version, which you can turn off.
-- **Updates itself.** When a new version is out, click the α and choose **Update**.
-- **Light.** One exe in the tray, idle when you aren't typing.
+## Ενημερώσεις
 
-## Build
+Μία φορά τη μέρα, στις **10:00 ώρα Ελλάδας**, το GreekReFlow κοιτάζει αν βγήκε νέα έκδοση. Αν ο υπολογιστής ήταν κλειστός, κοιτάζει όταν ανοίξει την ίδια μέρα, ποτέ πάνω από μία φορά τη μέρα. Χωρίς internet απλώς δεν κάνει τίποτα.
+
+Όταν υπάρχει νέα έκδοση, βλέπετε τι αλλάζει και διαλέγετε **Ενημέρωση**, **Υπενθύμιση αργότερα** ή **Παράλειψη αυτής της έκδοσης**. Η ενημέρωση ελέγχεται (SHA-256) πριν μπει στη θέση της παλιάς.
+
+- **Για να το κλείσετε:** Ρυθμίσεις → Γενικά → ξετσεκάρετε **Αυτόματος έλεγχος για ενημερώσεις**.
+- **Για έλεγχο τώρα:** δεξί κλικ στο **α** → **Έλεγχος για ενημερώσεις**.
+
+Ο έλεγχος διαβάζει μόνο τη σελίδα των εκδόσεων στο GitHub και δεν στέλνει τίποτα για εσάς ή για ό,τι γράφετε.
+
+## Γιατί σας ταιριάζει
+
+- **Ακρίβεια.** Σε 2.221 πραγματικές ελληνικές προτάσεις γραμμένες με το πληκτρολόγιο στα αγγλικά, το 99,98% των λέξεων βγαίνει σωστό, και το 99,97% των αγγλικών που γράφτηκαν σωστά μένει ως έχει.
+- **Τα αγγλικά μένουν αγγλικά.** `email`, `meeting`, `Google`, `report`, `Excel` περνούν όπως είναι, ακόμα και μέσα σε ελληνική πρόταση.
+- **Greeklish με σωστούς τόνους.** `tyxh` → τύχη, `loipon` → λοιπόν, `Maria` → Μαρία.
+- **Προσοχή στους κωδικούς.** Ό,τι γράφετε σε άδειο πεδίο και τελειώνει με Enter ή Tab μένει όπως είναι, όπως και λέξεις με αριθμούς και διευθύνσεις e-mail ή web.
+- **Ιδιωτικότητα.** Ό,τι γράφετε δεν φεύγει ποτέ από τον υπολογιστή σας και δεν καταγράφεται πουθενά.
+- **Ελληνικά ή αγγλικά.** Όλη η εφαρμογή είναι στα ελληνικά. Το κουμπί **ΕΛ / EN** στις ρυθμίσεις την αλλάζει αμέσως.
+- **Ελαφρύ.** Ένα αρχείο στη γωνία της γραμμής εργασιών, που δεν κάνει τίποτα όταν δεν γράφετε.
+
+## Μεταγλώττιση
 
 ```powershell
 dotnet publish src/GreekReFlow -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
 ```
 
-The engine has no Windows code, so `dotnet test tests/GreekFlow.Tests` runs anywhere. It includes benchmarks: **91%** of the 3,000 most common Greek words come back exactly right from phonetic Greeklish, **96%** from spelling-style Greeklish, and with the keyboard on the wrong language, **99.98%** of Greek words and **99.2%** of English words come back right (measured on the Universal Dependencies Greek and English treebanks).
+Η μηχανή δεν έχει κώδικα για Windows, οπότε το `dotnet test tests/GreekFlow.Tests` τρέχει παντού. Περιλαμβάνει μετρήσεις: το **91%** των 3.000 πιο συχνών ελληνικών λέξεων βγαίνει ακριβώς σωστό από φωνητικά Greeklish και το **96%** από Greeklish «κατά την ορθογραφία». Με το πληκτρολόγιο στη λάθος γλώσσα, βγαίνει σωστό το **99,98%** των ελληνικών λέξεων και το **99,2%** των αγγλικών (μετρημένο στα ελληνικά και αγγλικά treebanks του Universal Dependencies).
 
-## License
+Το κινούμενο σχέδιο πιο πάνω φτιάχνεται από την ίδια τη μηχανή, πλήκτρο προς πλήκτρο: `dotnet run --project tools/hero`.
 
-[GPLv3](LICENSE). Word frequencies from [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0). Icon letter from [Inter](https://rsms.me/inter/) (OFL).
+## Άδεια
 
-## Credits
+[GPLv3](LICENSE). Συχνότητες λέξεων από το [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0). Το γράμμα του εικονιδίου από τη γραμματοσειρά [Inter](https://rsms.me/inter/) (OFL).
 
-GreekReFlow is built on [**GreekFlow**](https://github.com/Tsasa2002/GreekFlow) by **Efstathios Tsasakos**, who created the original app and its Greeklish engine. Thank you for making it and sharing it as open source.
+## Ευχαριστίες
+
+Το GreekReFlow βασίζεται στο [**GreekFlow**](https://github.com/Tsasa2002/GreekFlow) του **Efstathios Tsasakos**, που δημιούργησε την αρχική εφαρμογή και τη μηχανή Greeklish. Ευχαριστούμε που το έφτιαξε και το μοιράστηκε ως ανοιχτό κώδικα.

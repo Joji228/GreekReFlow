@@ -38,6 +38,8 @@ function Set-GreekFlow($mode, $firstRun = $false) {
     Set-ItemProperty $key Sounds 0 -Type DWord
     Set-ItemProperty $key CheckForUpdates 0 -Type DWord
     Set-ItemProperty $key UndoWithBackspace 1 -Type DWord   # off by default; on here so the undo check runs
+    Set-ItemProperty $key DoubleShift 1 -Type DWord         # off by default for new users; on here so its check runs
+    Set-ItemProperty $key Language 'English'                # the checks below look for English window titles
     Set-ItemProperty $key GettingStartedShown ([int](-not $firstRun)) -Type DWord
     Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $appData 'kept-words.txt')
 }
@@ -273,26 +275,102 @@ Check $pad 'A kept word from 1.1 stays as typed' $EN 'kal;a ' 'kal;a ' '0409'
 Stop-GreekFlow $gf
 Remove-Item -Recurse -Force $oldKey, $oldFolder
 
-# --- First run: the welcome window. The keyboard fix is first and already chosen: Enter keeps it ---
+# --- First run: the welcome guide, four steps. The keyboard fix is first and already chosen; Enter goes on,
+# and at the end the settings window opens ---
 function FirstRun($name, $keys, $expected) {
     Set-GreekFlow 'Greeklish' $true
     Remove-ItemProperty 'HKCU:\Software\GreekReFlow' Mode
+    Remove-ItemProperty 'HKCU:\Software\GreekReFlow' DoubleShift
     $gf = Start-Process $exe -PassThru
     Start-Sleep -Seconds 3
+    $welcome = [E2E]::FindWindow($null, 'Welcome to GreekReFlow')
+    if ($welcome -ne [IntPtr]::Zero) { [E2E]::SetForegroundWindow($welcome) | Out-Null; Start-Sleep -Milliseconds 300 }
     Shot "$name"
     foreach ($k in $keys) { [E2E]::Tap($k, $false); Start-Sleep -Milliseconds 300 }
     if ($keys.Count -gt 0) { Shot "$name-chosen" }
-    [E2E]::Tap(0x0D, $false)   # Enter: Got it
-    Start-Sleep -Seconds 3
-    $mode = (Get-ItemProperty 'HKCU:\Software\GreekReFlow').Mode
-    $ok = $mode -eq $expected
+    for ($step = 2; $step -le 4; $step++) {
+        [E2E]::Tap(0x0D, $false)   # Enter: Next
+        Start-Sleep -Milliseconds 800
+        Shot "$name-step$step"
+    }
+    [E2E]::Tap(0x0D, $false)   # Enter: Finish
+    Start-Sleep -Seconds 4
+    Shot "$name-settings"
+    $key = Get-ItemProperty 'HKCU:\Software\GreekReFlow'
+    $settingsOpen = [E2E]::FindWindow($null, 'GreekReFlow settings') -ne [IntPtr]::Zero
+    $ok = $key.Mode -eq $expected -and $welcome -ne [IntPtr]::Zero -and $settingsOpen -and $key.GettingStartedShown -eq 1 -and $key.DoubleShift -ne 1
     if ($ok) { $script:passed++ } else { $script:failed++ }
-    Say ("{0} First run, {1}: mode {2} (expected {3}); {4}" -f ($(if ($ok) { 'PASS' } else { 'FAIL' })), $name, $mode, $expected, (Memory $gf))
+    Say ("{0} First run, {1}: welcome guide shown {2}, mode {3} (expected {4}), settings window opened {5}, Double Shift off {6}; {7}" -f ($(if ($ok) { 'PASS' } else { 'FAIL' })),
+        $name, ($welcome -ne [IntPtr]::Zero), $key.Mode, $expected, $settingsOpen, ($key.DoubleShift -ne 1), (Memory $gf))
     Stop-GreekFlow $gf
 }
 FirstRun 'welcome' @() 'KeyboardFix'
 FirstRun 'welcome-greeklish' @(0x28) 'Greeklish'   # Down: the second option
 $pad.Process.Kill()
+
+# --- Updates, end to end, with no real release: an older Debug build is pointed at a made-up release on this
+# machine (the exe just built, zipped, with its checksums). It must show the update window; Enter (Update)
+# must download it, check it, swap it in and start it. Released builds ignore the test server ---
+$debugExe = Join-Path (Get-Location) 'publish-debug\GreekReFlow.exe'
+if (Test-Path $debugExe) {
+    $feed = Join-Path $env:TEMP 'greekreflow-feed'
+    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $feed
+    New-Item -ItemType Directory -Force $feed | Out-Null
+    $newZip = Join-Path $feed 'GreekReFlow-win-x64.zip'
+    Compress-Archive -Force $exe $newZip
+    $sums = "{0}  GreekReFlow-win-x64.zip`n{1}  GreekReFlow.exe`n" -f (Get-FileHash $newZip -Algorithm SHA256).Hash.ToLower(), (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+    [IO.File]::WriteAllText((Join-Path $feed 'SHA256SUMS.txt'), $sums)
+    $v = [Version](Get-Item $exe).VersionInfo.FileVersion
+    $tag = "v$($v.Major).$($v.Minor).$($v.Build)"
+    $release = @{
+        tag_name = $tag; draft = $false; prerelease = $false; html_url = 'http://127.0.0.1:8124/'
+        body = "### What's new in $tag`n`n- **A test release** made by the end-to-end test.`n`n### SHA-256`n``````n$sums``````"
+        assets = @(
+            @{ name = 'GreekReFlow-win-x64.zip'; browser_download_url = 'http://127.0.0.1:8124/GreekReFlow-win-x64.zip' },
+            @{ name = 'SHA256SUMS.txt'; browser_download_url = 'http://127.0.0.1:8124/SHA256SUMS.txt' })
+    }
+    [IO.File]::WriteAllText((Join-Path $feed 'latest.json'), ($release | ConvertTo-Json -Depth 4))
+    $server = Start-Process python -ArgumentList '-m', 'http.server', '8124', '--bind', '127.0.0.1', '--directory', $feed -PassThru -WindowStyle Hidden
+
+    $oldFolder = Join-Path $env:TEMP 'greekreflow-old'
+    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $oldFolder
+    New-Item -ItemType Directory -Force $oldFolder | Out-Null
+    $oldExe = Join-Path $oldFolder 'GreekReFlow.exe'
+    Copy-Item $debugExe $oldExe
+    $oldVersion = (Get-Item $oldExe).VersionInfo.ProductVersion
+    Set-GreekFlow 'KeyboardFix'
+    Set-ItemProperty 'HKCU:\Software\GreekReFlow' CheckForUpdates 1 -Type DWord
+    Remove-ItemProperty -ErrorAction SilentlyContinue 'HKCU:\Software\GreekReFlow' LastUpdateCheck, SkippedVersion
+    $env:GREEKREFLOW_TEST_FEED = 'http://127.0.0.1:8124/latest.json'
+    $old = Start-Process $oldExe -PassThru
+    $env:GREEKREFLOW_TEST_FEED = $null
+
+    # The first look is half a minute after start.
+    $dialog = [IntPtr]::Zero
+    for ($i = 0; $i -lt 90 -and $dialog -eq [IntPtr]::Zero; $i++) { Start-Sleep -Seconds 1; $dialog = [E2E]::FindWindow($null, 'GreekReFlow update') }
+    $shown = $dialog -ne [IntPtr]::Zero
+    if ($shown) {
+        [E2E]::SetForegroundWindow($dialog) | Out-Null
+        Start-Sleep -Milliseconds 500
+        Shot 'update-window'
+        [E2E]::Tap(0x0D, $false)   # Enter: Update
+    }
+    $updatedTo = ''
+    for ($i = 0; $i -lt 60; $i++) {
+        Start-Sleep -Seconds 1
+        $updatedTo = (Get-Item $oldExe).VersionInfo.FileVersion
+        if ($updatedTo -eq (Get-Item $exe).VersionInfo.FileVersion) { break }
+    }
+    Start-Sleep -Seconds 5
+    Shot 'update-done'
+    $running = @(Get-Process GreekReFlow -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $oldExe })
+    $ok = $shown -and $updatedTo -eq (Get-Item $exe).VersionInfo.FileVersion -and $running.Count -eq 1
+    if ($ok) { $script:passed++ } else { $script:failed++ }
+    Say ("{0} Update from {1} to a test release {2}: window shown {3}, exe now {4}, new version running {5}" -f ($(if ($ok) { 'PASS' } else { 'FAIL' })),
+        $oldVersion, $tag, $shown, $updatedTo, ($running.Count -eq 1))
+    Get-Process GreekReFlow -ErrorAction SilentlyContinue | Stop-Process -Force
+    Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
+} else { Say "Update check skipped: no Debug build in publish-debug" }
 
 $errors = Join-Path $env:APPDATA 'GreekReFlow\errors.txt'
 if (Test-Path $errors) { Say "errors.txt:"; Get-Content $errors | ForEach-Object { Say "  $_" } } else { Say "No errors logged" }

@@ -20,6 +20,9 @@ jobs:
           dotnet-version: 10.0.x
       - name: Publish as released
         run: dotnet publish src/GreekReFlow -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+      # An older Debug build, for the update check: only Debug builds can be pointed at a test release.
+      - name: Publish an older Debug build
+        run: dotnet publish src/GreekReFlow -c Debug -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:Version=1.2.0 -p:FileVersion=1.2.0.0 -o publish-debug
       - name: Type into Notepad
         shell: pwsh
         run: ./tools/e2e/e2e.ps1

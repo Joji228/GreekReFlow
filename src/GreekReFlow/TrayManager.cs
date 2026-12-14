@@ -22,6 +22,8 @@ namespace GreekFlow
         private readonly ToolStripMenuItem _appMenuItem;
         private readonly ToolStripMenuItem _updateMenuItem;
         private readonly ToolStripSeparator _updateSeparator;
+        private readonly ToolStripMenuItem _settingsMenuItem, _welcomeMenuItem, _helpMenuItem, _checkUpdatesMenuItem, _aboutMenuItem, _exitMenuItem;
+        private WelcomeWindow? _welcomeWindow;
         private Action? _notificationClicked;
         private readonly NotifyIcon notifyIcon;
         private readonly Icon appIcon;
@@ -41,10 +43,10 @@ namespace GreekFlow
         /// <summary>A setting the running program uses changed (Greek question mark, keyboard switch, undo).</summary>
         public event Action? SettingsChanged;
 
-        /// <summary>The user clicked "Update to …".</summary>
+        /// <summary>The user clicked "Update to …": show what's new and the choices.</summary>
         public event Action? UpdateRequested;
 
-        /// <summary>The user clicked Check for updates (About, or Check now in the settings window).</summary>
+        /// <summary>The user clicked Check for updates (menu, About, or Check now in the settings window).</summary>
         public event Action? CheckForUpdatesRequested;
 
         /// <summary>The user picked the other mode under Settings.</summary>
@@ -77,17 +79,18 @@ namespace GreekFlow
             };
 
             // The main action, in bold.
-            _toggleMenuItem = new ToolStripMenuItem("Turn off", null, (s, e) => OnToggleRequested?.Invoke());
+            _toggleMenuItem = new ToolStripMenuItem("", null, (s, e) => OnToggleRequested?.Invoke());
             _toggleMenuItem.Font = new Font(contextMenu.Font, FontStyle.Bold);
 
             _appMenuItem = new ToolStripMenuItem("", null, (s, e) => ToggleLastApp());
 
             // Every setting is in the settings window, so the menu keeps only quick actions: no submenus.
-            ToolStripMenuItem settingsMenuItem = new ToolStripMenuItem("Settings…", null, (s, e) => ShowSettingsWindow());
-            ToolStripMenuItem helpMenuItem = new ToolStripMenuItem("How to use", null, (s, e) => ShowHelp());
-            // Where most apps put it: just above Exit, with its own "Check for updates" button.
-            ToolStripMenuItem aboutMenuItem = new ToolStripMenuItem("About GreekReFlow", null, (s, e) => ShowAbout());
-            ToolStripMenuItem exitMenuItem = new ToolStripMenuItem("Exit", null, (s, e) => Application.Exit());
+            _settingsMenuItem = new ToolStripMenuItem("", null, (s, e) => ShowSettingsWindow());
+            _welcomeMenuItem = new ToolStripMenuItem("", null, (s, e) => ShowWelcome());
+            _helpMenuItem = new ToolStripMenuItem("", null, (s, e) => ShowHelp());
+            _checkUpdatesMenuItem = new ToolStripMenuItem("", null, (s, e) => CheckForUpdates());
+            _aboutMenuItem = new ToolStripMenuItem("", null, (s, e) => ShowAbout());
+            _exitMenuItem = new ToolStripMenuItem("", null, (s, e) => Application.Exit());
 
             // Shown only when a new version is out.
             _updateMenuItem = new ToolStripMenuItem("", null, (s, e) => UpdateRequested?.Invoke()) { Visible = false };
@@ -99,10 +102,12 @@ namespace GreekFlow
             contextMenu.Items.Add(_toggleMenuItem);
             contextMenu.Items.Add(_appMenuItem);
             contextMenu.Items.Add(new ToolStripSeparator());
-            contextMenu.Items.Add(settingsMenuItem);
-            contextMenu.Items.Add(helpMenuItem);
-            contextMenu.Items.Add(aboutMenuItem);
-            contextMenu.Items.Add(exitMenuItem);
+            contextMenu.Items.Add(_settingsMenuItem);
+            contextMenu.Items.Add(_welcomeMenuItem);
+            contextMenu.Items.Add(_helpMenuItem);
+            contextMenu.Items.Add(_checkUpdatesMenuItem);
+            contextMenu.Items.Add(_aboutMenuItem);
+            contextMenu.Items.Add(_exitMenuItem);
 
             foreach (ToolStripItem item in contextMenu.Items)
                 if (item is ToolStripMenuItem) item.Padding = new Padding(4, 5, 4, 5);
@@ -123,17 +128,37 @@ namespace GreekFlow
             notifyIcon.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) ShowSettingsWindow(); };
 
             RefreshStartupPath();
+            ApplyTexts();
             UpdateStatus(initialState);
+        }
+
+        /// <summary>The menu's words, in the language in use.</summary>
+        private void ApplyTexts()
+        {
+            _settingsMenuItem.Text = L.MenuSettings;
+            _welcomeMenuItem.Text = L.MenuWelcome;
+            _helpMenuItem.Text = L.MenuHelp;
+            _checkUpdatesMenuItem.Text = L.MenuCheckUpdates;
+            _aboutMenuItem.Text = L.MenuAbout;
+            _exitMenuItem.Text = L.MenuExit;
+            if (AvailableUpdate is Version update) _updateMenuItem.Text = L.UpdateTo(update.ToString());
+        }
+
+        /// <summary>The user switched the language: the menu and the tray tip follow at once.</summary>
+        internal void LanguageChanged()
+        {
+            ApplyTexts();
+            UpdateStatus(IsOn);
         }
 
         public Icon AppIcon => appIcon;
 
-        /// <summary>Adds "Update to 1.2.0" to the top of the menu.</summary>
-        public void ShowUpdate(Version version)
+        /// <summary>Adds "Update to 1.2.0" to the top of the menu, or takes it away (null).</summary>
+        public void ShowUpdate(Version? version)
         {
             AvailableUpdate = version;
-            _updateMenuItem.Text = $"Update to {version}";
-            _updateMenuItem.Visible = _updateSeparator.Visible = true;
+            if (version != null) _updateMenuItem.Text = L.UpdateTo(version.ToString());
+            _updateMenuItem.Visible = _updateSeparator.Visible = version != null;
             _settingsWindow?.RefreshValues();
         }
 
@@ -142,6 +167,27 @@ namespace GreekFlow
         {
             _notificationClicked = onClick;
             notifyIcon.ShowBalloonTip(10_000, title, text, ToolTipIcon.None);
+        }
+
+        /// <summary>
+        /// The welcome guide, from the menu or the settings window (the first start shows it from Program, before
+        /// anything is loaded). Each choice applies at once.
+        /// </summary>
+        public void ShowWelcome()
+        {
+            if (_welcomeWindow is { IsDisposed: false } open)
+            {
+                open.Activate();
+                return;
+            }
+            _welcomeWindow = new WelcomeWindow(appIcon, RequestMode, RaiseSettingsChanged, () => UpdateStatus(IsOn), IsStartupEnabled, SetStartup);
+            _welcomeWindow.FormClosed += (s, e) =>
+            {
+                _welcomeWindow = null;
+                _settingsWindow?.RefreshValues();
+            };
+            _welcomeWindow.Show();
+            _welcomeWindow.Activate();
         }
 
         /// <summary>Opens the settings window, or brings it forward if it's already open.</summary>
@@ -171,11 +217,11 @@ namespace GreekFlow
         internal Version? AvailableUpdate { get; private set; }
         internal void RequestToggle() => OnToggleRequested?.Invoke();
         internal void RequestMode(Mode mode) => ModeChangeRequested?.Invoke(mode);
-        internal void RequestUpdate() => UpdateRequested?.Invoke();
+        internal void ShowUpdateDialog() => UpdateRequested?.Invoke();
         internal void CheckForUpdates() => CheckForUpdatesRequested?.Invoke();
         internal void RaiseSettingsChanged() => SettingsChanged?.Invoke();
-        internal void OpenKeptWords() => OpenUserList(_keptWordsPath, UserListFile.KeptWordsHeader);
-        internal void OpenExcludedApps() => OpenUserList(_excludedAppsPath, UserListFile.ExcludedAppsHeader);
+        internal void OpenKeptWords() => OpenUserList(_keptWordsPath, L.KeptWordsHeader);
+        internal void OpenExcludedApps() => OpenUserList(_excludedAppsPath, L.ExcludedAppsHeader);
         internal void ShowHelp() => InfoDialog.Show(HelpContent.Help(Settings.Mode), appIcon);
         internal void ShowAbout() => InfoDialog.Show(HelpContent.About(CheckForUpdates), appIcon);
 
@@ -186,7 +232,7 @@ namespace GreekFlow
             _appMenuItem.Visible = app != null;
             if (app == null) return;
 
-            _appMenuItem.Text = $"Keep off in {app.Value.DisplayName}";
+            _appMenuItem.Text = L.KeepOffIn(app.Value.DisplayName);
             _appMenuItem.Checked = _excludedApps.Contains(app.Value.Name);
         }
 
@@ -197,12 +243,12 @@ namespace GreekFlow
             try
             {
                 if (_excludedApps.Contains(app)) UserListFile.Remove(_excludedAppsPath, app);
-                else UserListFile.Append(_excludedAppsPath, app, UserListFile.ExcludedAppsHeader);
+                else UserListFile.Append(_excludedAppsPath, app, L.ExcludedAppsHeader);
                 ExcludedAppsChanged?.Invoke();
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Couldn't update the list of apps.\n{ex.Message}", "GreekReFlow");
+                MessageBox.Show(L.ErrorAppList(ex.Message), "GreekReFlow");
             }
         }
 
@@ -216,7 +262,7 @@ namespace GreekFlow
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Couldn't open {path}\n{ex.Message}", "GreekReFlow");
+                MessageBox.Show(L.ErrorOpenFile(path, ex.Message), "GreekReFlow");
             }
         }
 
@@ -224,12 +270,10 @@ namespace GreekFlow
         {
             notifyIcon.Icon = isEnabled ? iconOn : iconOff;
             // NotifyIcon throws past 127 characters; keep it short.
-            string mode = Settings.Mode == Mode.KeyboardFix ? "keyboard fix" : "Greeklish";
-            string hotkey = Hotkey.ToText(Hotkey.Current);
-            string text = isEnabled ? $"GreekReFlow is on: {mode}\n{hotkey} to pause" : $"GreekReFlow is off ({mode})\n{hotkey} to turn on";
+            string text = L.TrayTip(isEnabled, Settings.Mode == Mode.KeyboardFix, Hotkey.IsSet ? Hotkey.ToText(Hotkey.Current) : null);
             notifyIcon.Text = text.Length <= 127 ? text : text[..127];
-            _toggleMenuItem.Text = isEnabled ? "Turn off" : "Turn on";
-            _toggleMenuItem.ShortcutKeyDisplayString = hotkey;
+            _toggleMenuItem.Text = isEnabled ? L.TurnOff : L.TurnOn;
+            _toggleMenuItem.ShortcutKeyDisplayString = Hotkey.IsSet ? Hotkey.ToText(Hotkey.Current) : "";
             IsOn = isEnabled;
             _settingsWindow?.RefreshValues();
         }
@@ -311,7 +355,7 @@ namespace GreekFlow
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Couldn't change the Windows startup setting.\n{ex.Message}", "GreekReFlow");
+                MessageBox.Show(L.ErrorStartup(ex.Message), "GreekReFlow");
             }
         }
 
@@ -330,6 +374,7 @@ namespace GreekFlow
         public void Dispose()
         {
             _settingsWindow?.Dispose();
+            _welcomeWindow?.Dispose();
             notifyIcon.Visible = false;
             notifyIcon.Dispose();
             appIcon.Dispose();

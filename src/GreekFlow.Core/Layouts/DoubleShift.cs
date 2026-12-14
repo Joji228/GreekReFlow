@@ -8,39 +8,51 @@ namespace GreekFlow.Core.Layouts
     /// Pressing Shift twice on its own, quickly: the "swap the last word" key. A tap is a Shift press and
     /// release with no other key in between; Alt+Shift, Ctrl+Shift and Shift+letter don't count.
     /// </summary>
+    /// <remarks>
+    /// Times are the key events' own time stamps (Windows' millisecond count, which wraps every 49.7 days), not
+    /// the time the app got round to them: a busy PC delivers key events late and bunched together, which made
+    /// two slow taps look quick, or two quick ones slow.
+    /// </remarks>
     public sealed class DoubleShift
     {
+        /// <summary>The longest a tap may hold Shift down.</summary>
         public const int MaxTapMilliseconds = 300;
+        /// <summary>The longest pause between letting go of the first tap and pressing the second.</summary>
         public const int MaxGapMilliseconds = 400;
 
-        private long _downAt = -1;     // when Shift went down, while it is down and nothing else was pressed
-        private long _lastTapAt = -1;  // when the last clean tap ended
+        private long? _downAt;     // when Shift went down, while it is down and nothing else was pressed
+        private long? _lastTapAt;  // when the last clean tap ended
+        private bool _second;      // this press came soon enough after a tap to make a pair
 
-        /// <summary>Call for every key going down, with the time in milliseconds.</summary>
+        /// <summary>Call for every key going down, with the event's time in milliseconds.</summary>
         public void KeyDown(bool isShift, long now)
         {
-            if (isShift)
+            if (!isShift)
             {
-                if (_downAt < 0) _downAt = now; // a held key repeats: keep the first press
+                Reset(); // anything else breaks the pattern
                 return;
             }
-            _downAt = _lastTapAt = -1; // anything else breaks the pattern
+            if (_downAt != null) return; // a held key repeats: keep the first press
+            _downAt = now;
+            _second = _lastTapAt is long tapAt && Elapsed(tapAt, now) <= MaxGapMilliseconds;
         }
 
         /// <summary>Call for every key going up; true when this completes a double tap.</summary>
         public bool KeyUp(bool isShift, long now)
         {
-            if (!isShift || _downAt < 0) return false;
-            bool tap = now - _downAt <= MaxTapMilliseconds;
-            _downAt = -1;
+            if (!isShift || _downAt is not long downAt) return false;
+            bool tap = Elapsed(downAt, now) <= MaxTapMilliseconds;
+            _downAt = null;
             if (!tap)
             {
-                _lastTapAt = -1;
+                _lastTapAt = null;
+                _second = false;
                 return false;
             }
-            if (_lastTapAt >= 0 && now - _lastTapAt <= MaxGapMilliseconds)
+            if (_second)
             {
-                _lastTapAt = -1;
+                _lastTapAt = null;
+                _second = false;
                 return true;
             }
             _lastTapAt = now;
@@ -48,6 +60,13 @@ namespace GreekFlow.Core.Layouts
         }
 
         /// <summary>A click or anything else that starts over.</summary>
-        public void Reset() => _downAt = _lastTapAt = -1;
+        public void Reset()
+        {
+            _downAt = _lastTapAt = null;
+            _second = false;
+        }
+
+        // The count wraps around at 2^32: the difference, taken as 32 bits, is still right across the wrap.
+        private static long Elapsed(long from, long to) => unchecked((uint)(to - from));
     }
 }

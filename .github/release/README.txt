@@ -1,43 +1,45 @@
-GreekReFlow — Greek typing, fixed as you go.
-============================================
+GreekReFlow — γράψατε με το πληκτρολόγιο στη λάθος γλώσσα; Διορθώνεται.
+=========================================================================
 
-START
-  Double-click GreekReFlow.exe. That's it: no installer, no account.
-  A blue α appears in the tray (bottom-right, maybe under the ^ arrow).
-  The first window asks how you type Greek:
+ΕΚΚΙΝΗΣΗ
+  Διπλό κλικ στο GreekReFlow.exe. Αυτό ήταν: χωρίς εγκατάσταση, χωρίς λογαριασμό.
+  Την πρώτη φορά ανοίγει ένας σύντομος οδηγός (ελληνικά ή αγγλικά). Μετά
+  το GreekReFlow μένει κάτω δεξιά, ως μπλε α (ίσως κάτω από το βελάκι ^).
 
-    Greek keyboard, but I forget to     kalhm;era becomes καλημέρα,
-    switch it                           ηελλο becomes hello, and the
-                                        keyboard switches for you
-    Greeklish on the English keyboard   kalimera becomes καλημέρα
+    Διόρθωση γλώσσας      kalhm;era γίνεται καλημέρα, ηελλο γίνεται hello,
+    πληκτρολογίου         και το πληκτρολόγιο αλλάζει για εσάς
+    Greeklish             kalimera γίνεται καλημέρα
 
-  Windows may say "Windows protected your PC" because the exe isn't
-  code-signed. Click "More info", then "Run anyway". You only do this once.
+  Τα Windows μπορεί να γράψουν «Τα Windows προστάτευσαν τον υπολογιστή σας»,
+  επειδή το αρχείο δεν έχει ψηφιακή υπογραφή. Πατήστε «Περισσότερες
+  πληροφορίες» και μετά «Εκτέλεση οπωσδήποτε». Γίνεται μόνο μία φορά.
 
-USE
-  Shift + Space        on / off (another shortcut can be set in settings)
-  Backspace twice      optional (Settings): undo a fix and keep the word
-  Shift, Shift         keyboard fix: swap the last word to the other language
-  Click the α          all settings in one window
-  Right-click the α    quick menu: on/off, keep off in an app, settings, help, exit
+ΣΥΝΤΟΜΕΥΣΕΙΣ (όλες στις Ρυθμίσεις → Συντομεύσεις)
+  Shift + Space        ενεργοποίηση / παύση (άλλη ή καμία στις ρυθμίσεις)
+  Shift, Shift         προαιρετικό: η τελευταία λέξη αλλάζει γλώσσα
+  Backspace δύο φορές  προαιρετικό: αναίρεση διόρθωσης
+  Κλικ στο α           ρυθμίσεις
+  Δεξί κλικ στο α      μενού: ενεργοποίηση, ρυθμίσεις, οδηγός, ενημερώσεις, έξοδος
 
-PASSWORDS
-  What you type into an empty box and end with Enter or Tab is left alone,
-  and so are words with numbers and e-mail or web addresses. To be sure,
-  press Shift + Space before a password.
+ΚΩΔΙΚΟΙ
+  Ό,τι γράφετε σε άδειο πεδίο και τελειώνει με Enter ή Tab μένει όπως είναι,
+  όπως και λέξεις με αριθμούς και διευθύνσεις e-mail ή web. Για σιγουριά,
+  πατήστε Shift + Space πριν από έναν κωδικό.
 
-PRIVATE
-  Your typing never leaves your PC and nothing is logged. The only thing
-  GreekReFlow goes online for is a daily look for a new version on GitHub
-  (click the α: Check for updates daily).
+ΙΔΙΩΤΙΚΟΤΗΤΑ
+  Ό,τι γράφετε δεν φεύγει ποτέ από τον υπολογιστή σας και δεν καταγράφεται.
+  Το GreekReFlow συνδέεται μόνο για να δει μία φορά τη μέρα (10:00 ώρα
+  Ελλάδας) αν υπάρχει νέα έκδοση στο GitHub. Κλείνει στις Ρυθμίσεις → Γενικά →
+  «Αυτόματος έλεγχος για ενημερώσεις».
 
-UPDATE
-  When a new version is out, click the α and choose "Update to ...".
+ΕΝΗΜΕΡΩΣΗ
+  Όταν βγει νέα έκδοση, ανοίγει ένα παράθυρο: Ενημέρωση, Υπενθύμιση αργότερα
+  ή Παράλειψη αυτής της έκδοσης. Ή: δεξί κλικ στο α → Έλεγχος για ενημερώσεις.
 
-REMOVE
-  1. Click the α and turn off "Start with Windows". Right-click it, Exit.
-  2. Delete GreekReFlow.exe.
-  3. Optional: delete the folder %AppData%\GreekReFlow (your word lists).
+ΑΦΑΙΡΕΣΗ
+  1. Κλικ στο α και ξετσεκάρετε «Εκκίνηση με τα Windows». Δεξί κλικ, Έξοδος.
+  2. Διαγράψτε το GreekReFlow.exe.
+  3. Προαιρετικά: διαγράψτε τον φάκελο %AppData%\GreekReFlow (οι λίστες σας).
 
-Source and license (GPLv3): https://github.com/Joji228/GreekReFlow
-Built on GreekFlow by Efstathios Tsasakos: https://github.com/Tsasa2002/GreekFlow
+Κώδικας και άδεια (GPLv3): https://github.com/Joji228/GreekReFlow
+Βασίζεται στο GreekFlow του Efstathios Tsasakos: https://github.com/Tsasa2002/GreekFlow
