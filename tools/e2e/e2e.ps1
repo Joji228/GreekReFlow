@@ -283,7 +283,7 @@ function FirstRun($name, $keys, $expected) {
     Remove-ItemProperty 'HKCU:\Software\GreekReFlow' DoubleShift
     $gf = Start-Process $exe -PassThru
     Start-Sleep -Seconds 3
-    $welcome = [E2E]::FindWindow($null, 'Welcome to GreekReFlow')
+    $welcome = [E2E]::FindWindow([NullString]::Value, 'Welcome to GreekReFlow')
     if ($welcome -ne [IntPtr]::Zero) { [E2E]::SetForegroundWindow($welcome) | Out-Null; Start-Sleep -Milliseconds 300 }
     Shot "$name"
     foreach ($k in $keys) { [E2E]::Tap($k, $false); Start-Sleep -Milliseconds 300 }
@@ -297,7 +297,7 @@ function FirstRun($name, $keys, $expected) {
     Start-Sleep -Seconds 4
     Shot "$name-settings"
     $key = Get-ItemProperty 'HKCU:\Software\GreekReFlow'
-    $settingsOpen = [E2E]::FindWindow($null, 'GreekReFlow settings') -ne [IntPtr]::Zero
+    $settingsOpen = [E2E]::FindWindow([NullString]::Value, 'GreekReFlow settings') -ne [IntPtr]::Zero
     $ok = $key.Mode -eq $expected -and $welcome -ne [IntPtr]::Zero -and $settingsOpen -and $key.GettingStartedShown -eq 1 -and $key.DoubleShift -ne 1
     if ($ok) { $script:passed++ } else { $script:failed++ }
     Say ("{0} First run, {1}: welcome guide shown {2}, mode {3} (expected {4}), settings window opened {5}, Double Shift off {6}; {7}" -f ($(if ($ok) { 'PASS' } else { 'FAIL' })),
@@ -347,7 +347,7 @@ if (Test-Path $debugExe) {
 
     # The first look is half a minute after start.
     $dialog = [IntPtr]::Zero
-    for ($i = 0; $i -lt 90 -and $dialog -eq [IntPtr]::Zero; $i++) { Start-Sleep -Seconds 1; $dialog = [E2E]::FindWindow($null, 'GreekReFlow update') }
+    for ($i = 0; $i -lt 90 -and $dialog -eq [IntPtr]::Zero; $i++) { Start-Sleep -Seconds 1; $dialog = [E2E]::FindWindow([NullString]::Value, 'GreekReFlow update') }
     $shown = $dialog -ne [IntPtr]::Zero
     if ($shown) {
         [E2E]::SetForegroundWindow($dialog) | Out-Null
