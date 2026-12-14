@@ -13,21 +13,47 @@ namespace GreekFlow
     internal enum UpdateChoice { Later, Update, Skip }
 
     /// <summary>
-    /// "GreekReFlow 1.3.0 is out": the new version, what changed, and Update, Remind me later or Skip this version.
+    /// "GreekReFlow 1.3.0 is out": the new version, what changed, and Update, Later or Skip this version.
     /// Closing the window counts as "later".
+    /// When it comes up by itself (the daily check) it doesn't take the keyboard: whatever the user is typing
+    /// stays where it was, and Enter or Space can't press Update by accident. It has no default button then,
+    /// and once clicked into, the keyboard starts on Later.
     /// </summary>
     internal sealed class UpdateDialog : ThemedForm
     {
         private readonly Bitmap _logo;
+        private readonly bool _unasked;
+
+        /// <summary>Shown without taking the keyboard from the app in use, when nobody asked for it.</summary>
+        protected override bool ShowWithoutActivation => _unasked;
+
+        /// <summary>
+        /// On top of other windows. Set here rather than with TopMost, which moves the window in a way that can
+        /// also activate it, and so take the keyboard after all.
+        /// </summary>
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                const int WS_EX_TOPMOST = 0x8;
+                CreateParams p = base.CreateParams;
+                p.ExStyle |= WS_EX_TOPMOST;
+                return p;
+            }
+        }
 
         public UpdateChoice Choice { get; private set; } = UpdateChoice.Later;
+        /// <summary>The version this window offers (the one Update installs).</summary>
+        public ReleaseInfo Release { get; }
 
-        public UpdateDialog(ReleaseInfo release, Version current, Icon icon)
+        /// <param name="unasked">It came up by itself, from the daily check (not from a click).</param>
+        public UpdateDialog(ReleaseInfo release, Version current, Icon icon, bool unasked = false)
         {
+            _unasked = unasked;
+            Release = release;
             Text = L.UpdateWindowTitle;
             Icon = icon;
             MinimizeBox = false;
-            TopMost = true;
             int width = LogicalToDeviceUnits(460);
 
             TableLayoutPanel page = new TableLayoutPanel { AutoSize = true, ColumnCount = 1, Padding = Scale(new Padding(28, 22, 28, 20)), BackColor = Theme.Surface };
@@ -89,9 +115,16 @@ namespace GreekFlow
             page.Controls.Add(buttons);
 
             Controls.Add(page);
-            AcceptButton = update;
-            CancelButton = later;
-            Shown += (s, e) => update.Focus();
+            CancelButton = later; // Esc: later
+            if (unasked)
+            {
+                ActiveControl = later; // clicked into, the keyboard starts on Later; Enter isn't Update
+            }
+            else
+            {
+                AcceptButton = update; // asked for: Enter updates
+                Shown += (s, e) => update.Focus();
+            }
         }
 
         private void Choose(UpdateChoice choice)

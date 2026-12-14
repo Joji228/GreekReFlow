@@ -60,10 +60,9 @@ namespace GreekFlow
             }
 
             TableLayoutPanel swap = Cell(form, L.ShortcutSwapTitle, L.ShortcutSwapDetail, small, strong, textWidth, out _doubleShiftDetail);
-            _doubleShift = StateBox(form);
+            _doubleShift = StateBox(form, L.ShortcutSwapTitle);
             _doubleShift.CheckedChanged += (s, e) =>
             {
-                ShowState(_doubleShift);
                 if (_loading) return;
                 Settings.DoubleShift = _doubleShift.Checked;
                 settingsChanged();
@@ -71,10 +70,9 @@ namespace GreekFlow
             AddRow(form, form.KeyCap(DoubleShiftKeys), swap, _doubleShift, first: false);
 
             TableLayoutPanel undo = Cell(form, L.ShortcutUndoTitle, L.ShortcutUndoDetail, small, strong, textWidth, out _);
-            _undo = StateBox(form);
+            _undo = StateBox(form, L.ShortcutUndoTitle);
             _undo.CheckedChanged += (s, e) =>
             {
-                ShowState(_undo);
                 if (_loading) return;
                 Settings.UndoWithBackspace = _undo.Checked;
                 settingsChanged();
@@ -97,8 +95,6 @@ namespace GreekFlow
                 bool keyboardFix = Settings.Mode == Mode.KeyboardFix;
                 _doubleShift.Enabled = keyboardFix;
                 _doubleShiftDetail.Text = keyboardFix ? L.ShortcutSwapDetail : L.ShortcutSwapDetail + " " + L.ShortcutSwapOnlyKeyboardFix;
-                ShowState(_doubleShift);
-                ShowState(_undo);
             }
             finally
             {
@@ -106,7 +102,6 @@ namespace GreekFlow
             }
         }
 
-        private static void ShowState(CheckBox box) => box.Text = box.Checked ? L.ShortcutOn : L.ShortcutOff;
 
         private void AddRow(ThemedForm form, Label cap, Control cell, Control? state, bool first)
         {
@@ -133,6 +128,12 @@ namespace GreekFlow
             return cell;
         }
 
-        private static CheckBox StateBox(ThemedForm form) => form.CheckBox(L.ShortcutOff, first: true);
+        /// <summary>A tick with a fixed label, "On": ticked, the shortcut works. Screen readers hear which one it is.</summary>
+        private static CheckBox StateBox(ThemedForm form, string shortcut)
+        {
+            CheckBox box = form.CheckBox(L.ShortcutOn, first: true);
+            box.AccessibleName = $"{shortcut}: {L.ShortcutOn}";
+            return box;
+        }
     }
 }

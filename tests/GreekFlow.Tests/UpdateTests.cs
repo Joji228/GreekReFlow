@@ -78,6 +78,16 @@ public class ReleaseFeedTests
 
 public class UpdateScheduleTests
 {
+    [Fact]
+    public void ALastCheckInTheFutureCountsAsNever()
+    {
+        TimeZoneInfo athens = UpdateSchedule.Athens!;
+        DateTimeOffset now = new DateTimeOffset(2026, 12, 14, 9, 0, 0, TimeSpan.Zero);  // 11:00 in Athens
+        DateTimeOffset wrongClock = now.AddYears(1);                                     // saved when the clock was a year ahead
+        Assert.True(UpdateSchedule.IsDue(now, wrongClock, athens));
+        Assert.Equal(now, UpdateSchedule.NextCheck(now, wrongClock, athens));
+    }
+
     private static readonly TimeZoneInfo Athens = UpdateSchedule.Athens ?? throw new InvalidOperationException("No Athens time zone");
 
     private static DateTimeOffset Utc(int month, int day, int hour, int minute = 0) => new DateTimeOffset(2026, month, day, hour, minute, 0, TimeSpan.Zero);

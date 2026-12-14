@@ -27,6 +27,13 @@ namespace GreekFlow
         private readonly Button _update, _toggle;
         private readonly Label _statusDot, _statusTitle, _statusDetail;
         private bool _loading; // filling in the values, not the user clicking
+        private readonly UiLanguage _builtIn = L.Language; // the language its texts are in
+        private bool _rebuilding;
+
+        /// <summary>Opened without taking the keyboard (rebuilt for a change made in another window).</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+        internal bool OpenQuietly { get; init; }
+        protected override bool ShowWithoutActivation => OpenQuietly;
 
         public SettingsWindow(TrayManager tray)
         {
@@ -75,7 +82,7 @@ namespace GreekFlow
             _update.Click += (s, e) => _tray.ShowUpdateDialog();
             header.Controls.Add(_update, 2, 0);
             header.SetRowSpan(_update, 2);
-            Control language = LanguageSwitch(Rebuild);
+            Control language = LanguageSwitch(() => Rebuild());
             header.Controls.Add(language, 3, 0);
             header.SetRowSpan(language, 2);
             page.Controls.Add(header);
@@ -217,6 +224,13 @@ namespace GreekFlow
         public void RefreshValues()
         {
             if (IsDisposed) return;
+            // ΕΛ/EN was switched elsewhere (the welcome guide): open again in the new language.
+            if (_rebuilding) return;
+            if (L.Language != _builtIn)
+            {
+                Rebuild(activate: false); // behind the welcome guide, where the switch was made
+                return;
+            }
             _loading = true;
             try
             {
@@ -252,15 +266,17 @@ namespace GreekFlow
         }
 
         /// <summary>New colors or a new language: open the window again in its place, built in them.</summary>
-        private void Rebuild()
+        private void Rebuild(bool activate = true)
         {
+            if (_rebuilding) return; // telling the tray below comes back here through RefreshValues
+            _rebuilding = true;
             Theme.Refresh();
             _tray.LanguageChanged();
             BeginInvoke(() =>
             {
                 Point at = Location;
                 Close();
-                _tray.ShowSettingsWindow(at);
+                _tray.ShowSettingsWindow(at, activate);
             });
         }
 

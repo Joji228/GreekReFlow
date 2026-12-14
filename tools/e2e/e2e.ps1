@@ -140,6 +140,8 @@ $cases = @(
     # Undo also keeps the word as typed from then on, so it gets a word no other check uses.
     @('Undo with Backspace twice', $EN, "eyxarist;v `b`b", 'eyxarist;v', '0409'),
     @('Double Shift swaps', $EN, 'Tsasakow §', 'Τσασακος ', '0408'),
+    # Alt+Shift twice switches the keyboard (and back): it must not count as Shift twice and swap the word.
+    @('Alt+Shift twice does not swap', $EN, 'Tsasakow ¤', 'Tsasakow ', $null),
     @('Enter ends a line', $EN, "ti k;aneiwq`nkal;a ", "τι κάνεις;`r`nκαλά ", '0408'),
     @('Password with symbols', $EN, "k@limera2!`n", "k@limera2!`r`n", '0409'),
     @('Password, a word then a symbol', $EN, "kalhm;era!`n", "kalhm;era!`r`n", '0409'),
@@ -345,16 +347,35 @@ if (Test-Path $debugExe) {
     $old = Start-Process $oldExe -PassThru
     $env:GREEKREFLOW_TEST_FEED = $null
 
-    # The first look is half a minute after start.
+    # Someone is typing in Notepad when the update window comes up by itself (half a minute after start).
+    # It must not take the keyboard: Notepad stays in front, and what is typed meanwhile goes to Notepad.
+    $typing = Open-Notepad
     $dialog = [IntPtr]::Zero
-    for ($i = 0; $i -lt 90 -and $dialog -eq [IntPtr]::Zero; $i++) { Start-Sleep -Seconds 1; $dialog = [E2E]::FindWindow([NullString]::Value, 'GreekReFlow update') }
+    for ($i = 0; $i -lt 90 -and $dialog -eq [IntPtr]::Zero; $i++) {
+        [E2E]::SetForegroundWindow($typing.Window) | Out-Null
+        Start-Sleep -Seconds 1
+        $dialog = [E2E]::FindWindow([NullString]::Value, 'GreekReFlow update')
+    }
     $shown = $dialog -ne [IntPtr]::Zero
+    $keptKeyboard = $false
     if ($shown) {
+        Start-Sleep -Milliseconds 800
+        $keptKeyboard = [E2E]::GetForegroundWindow() -eq $typing.Window
+        [E2E]::Tap(0x0D, $false)   # Enter while "typing": must reach Notepad, not press Update
+        Start-Sleep -Milliseconds 800
+        $stillOpen = [E2E]::FindWindow([NullString]::Value, 'GreekReFlow update') -ne [IntPtr]::Zero
+        $keptKeyboard = $keptKeyboard -and $stillOpen
+        Say ("{0} Update window came up without taking the keyboard: Notepad kept it {1}, window still open after Enter {2}" -f ($(if ($keptKeyboard) { 'PASS' } else { 'FAIL' })), ([E2E]::GetForegroundWindow() -eq $typing.Window), $stillOpen)
+        if ($keptKeyboard) { $script:passed++ } else { $script:failed++ }
+        # Now the user clicks into it: the keyboard starts on Later, so Tab to Update and press Enter.
         [E2E]::SetForegroundWindow($dialog) | Out-Null
         Start-Sleep -Milliseconds 500
         Shot 'update-window'
+        [E2E]::Tap(0x09, $false)   # Tab: Later -> Update
+        Start-Sleep -Milliseconds 200
         [E2E]::Tap(0x0D, $false)   # Enter: Update
     }
+    $typing.Process.Kill()
     $updatedTo = ''
     for ($i = 0; $i -lt 60; $i++) {
         Start-Sleep -Seconds 1

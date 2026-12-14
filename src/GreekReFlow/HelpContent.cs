@@ -12,11 +12,12 @@ namespace GreekFlow
         /// <summary>How to use, for the mode in use.</summary>
         public static DialogContent Help(Mode mode)
         {
-            string onOff = Hotkey.ToText(Hotkey.Current, spaced: true);
-            List<(string Keys, string Action)> shortcuts = new List<(string, string)> { (onOff, L.ShortcutToggleTitle) };
+            string onOff = Hotkey.ToText(Hotkey.Current);
+            // With no shortcut, the on/off row says where to do it instead of showing a key called "None".
+            List<(string Keys, string Action)> shortcuts = new List<(string, string)> { (Hotkey.IsSet ? onOff : L.HelpClickAlpha, L.ShortcutToggleTitle) };
             if (Settings.UndoWithBackspace) shortcuts.Add((ShortcutsGuide.UndoKeys, L.ShortcutUndoTitle));
             if (mode == Mode.KeyboardFix && Settings.DoubleShift) shortcuts.Add((ShortcutsGuide.DoubleShiftKeys, L.ShortcutSwapTitle));
-            if (mode == Mode.Greeklish) shortcuts.Add(("Alt + Shift", L.HelpGreekKeyboard));
+            if (mode == Mode.Greeklish) shortcuts.Add(("Alt+Shift", L.HelpGreekKeyboard));
             return new DialogContent(
                 Title: L.HelpTitle,
                 Subtitle: L.HelpSubtitle(Version, mode == Mode.KeyboardFix),

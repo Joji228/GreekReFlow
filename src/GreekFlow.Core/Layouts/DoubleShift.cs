@@ -25,9 +25,13 @@ namespace GreekFlow.Core.Layouts
         private bool _second;      // this press came soon enough after a tap to make a pair
 
         /// <summary>Call for every key going down, with the event's time in milliseconds.</summary>
-        public void KeyDown(bool isShift, long now)
+        /// <param name="otherModifierHeld">
+        /// Ctrl, Alt or Win is held: Shift is then part of a shortcut, such as Alt+Shift pressed twice to switch the
+        /// keyboard, and never a tap.
+        /// </param>
+        public void KeyDown(bool isShift, long now, bool otherModifierHeld = false)
         {
-            if (!isShift)
+            if (!isShift || otherModifierHeld)
             {
                 Reset(); // anything else breaks the pattern
                 return;
@@ -38,8 +42,13 @@ namespace GreekFlow.Core.Layouts
         }
 
         /// <summary>Call for every key going up; true when this completes a double tap.</summary>
-        public bool KeyUp(bool isShift, long now)
+        public bool KeyUp(bool isShift, long now, bool otherModifierHeld = false)
         {
+            if (isShift && otherModifierHeld)
+            {
+                Reset();
+                return false;
+            }
             if (!isShift || _downAt is not long downAt) return false;
             bool tap = Elapsed(downAt, now) <= MaxTapMilliseconds;
             _downAt = null;

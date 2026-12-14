@@ -80,6 +80,13 @@ namespace GreekFlow.Core.Layouts
             }
 
             foreach (string word in WordLists.CoreGreekWords) lexicon._greek.TryAdd(Lower(word), 0);
+            // Swear words and slang count as fairly common, also without their accents (malakas, gamwto).
+            foreach (string word in WordLists.SlangGreek)
+            {
+                string lower = Lower(word);
+                if (lexicon._greek.TryAdd(lower, SlangRank) && WithoutAccents(lower) is string bare && bare != lower)
+                    lexicon._greekUnaccented.TryAdd(bare, SlangRank);
+            }
             foreach (string word in GreekAbbreviations) lexicon._greek.TryAdd(word, CommonRank);
             lexicon._greek.TrimExcess();
             lexicon._greekUnaccented.TrimExcess();
@@ -140,7 +147,7 @@ namespace GreekFlow.Core.Layouts
             string? greekWord = greek != null && greek.All(char.IsLetter) ? greek : null;
             if (greekWord == null && latin == null) return (WordKind.Invalid, Dominance.Even);
 
-            string? greekLower = greekWord != null && LooksTypedInGreek(greekWord) ? Lower(greekWord) : null;
+            string? greekLower = greekWord != null && (LooksTypedInGreek(greekWord) || FinalSigmaSlip(greekWord, latin)) ? Lower(greekWord) : null;
 
             // An accent key typed inside a word: no English word is spelled that way ("kal;hm;era", ";h").
             if (accented && greekWord != null) return (WordKind.Greek, Dominance.Greek);
@@ -155,6 +162,11 @@ namespace GreekFlow.Core.Layouts
                 int englishCapsRank = latin != null && _englishRank.TryGetValue(latin.ToLowerInvariant(), out int er) ? er : 0;
                 if (greekCapsRank is > 0 and <= CommonRank && englishCapsRank == 0) return (WordKind.Greek, Dominance.Greek);
                 if (englishCapsRank is > 0 and <= CommonEnglishAbbreviationRank && greekCapsRank == 0) return (WordKind.English, Dominance.English);
+                // A common word in both (ΤΙ/TI, ΤΟ/TO, ΓΙΑ/GIA): the words around decide, as in small letters, so a
+                // shouted Greek line comes out Greek whole. Far likelier in one language, it leans there.
+                if (greekCapsRank > 0 && englishCapsRank > 0)
+                    return (WordKind.Ambiguous, englishCapsRank >= greekCapsRank * (long)CapitalsLeanRatio ? Dominance.Greek
+                        : greekCapsRank >= englishCapsRank * (long)CapitalsLeanRatio ? Dominance.English : Dominance.Even);
                 return (WordKind.Unknown, Dominance.Even);
             }
 
@@ -167,7 +179,10 @@ namespace GreekFlow.Core.Layouts
 
             if (isGreekUnaccented)
             {
-                if (!isEnglish && capitals) return (WordKind.Greek, Dominance.Greek);
+                // Greek without its accents and spelled like no English word: on the English keyboard nobody types
+                // accents (malakas, gamwto, skata), so it is Greek. If it is also some English word, however rare
+                // ("bio", "neo", "ai"), the words around decide.
+                if (englishRank == 0) return (WordKind.Greek, Dominance.Greek);
                 return (WordKind.Ambiguous, Dominance.Even);
             }
             // Greek, but also a rare English word ("pew", "sta"): which one it is far more likely to be, for the fixer.
@@ -192,13 +207,21 @@ namespace GreekFlow.Core.Layouts
 
         private const int OverwhelmingRatio = 100;
 
-        private Dominance Compare(string greekLower, int englishRank)
+        private Dominance Compare(string greekLower, int englishRank) => Compare(_greek.GetValueOrDefault(greekLower), englishRank);
+
+        private Dominance Compare(int greekRank, int englishRank)
         {
-            int greekRank = _greek.GetValueOrDefault(greekLower) is int rank and > 0 ? rank : UnrankedGreek;
+            if (greekRank <= 0) greekRank = UnrankedGreek;
             return englishRank >= greekRank * (long)DominanceRatio ? Dominance.Greek
                 : greekRank >= englishRank * (long)DominanceRatio ? Dominance.English
                 : Dominance.Even;
         }
+
+        /// <summary>Where swear words missing from the frequency list rank: common in chat, rarer in subtitles.</summary>
+        private const int SlangRank = 5_000;
+
+        /// <summary>A short capital word in both lists leans to a language this many times more common in it ("ti" 7,000th, "τι" 20th).</summary>
+        private const int CapitalsLeanRatio = 300;
 
         /// <summary>A short word in capitals is changed only if it is among this many most common words of its language.</summary>
         private const int CommonRank = 1_000;
@@ -227,6 +250,9 @@ namespace GreekFlow.Core.Layouts
             "cc", "bcc", "fw", "fwd", "re", "pm", "am", "demo", "slot", "excel", "powerpoint", "onedrive", "sharepoint",
             "dropbox", "anydesk", "teamviewer", "deadline", "invoice", "ticket", "meeting", "update", "upload", "download",
             "restart", "share", "forward", "feedback", "server", "backup", "printer", "scanner", "office", "windows",
+            // Office abbreviations, written in capitals among Greek words ("Ο CEO είπε", "Το KPI του μήνα").
+            "kpi", "ceo", "cfo", "cto", "hr", "pr", "vpn", "sla", "aws", "ooo", "faq", "eta", "fyi", "qa", "ux", "ui",
+            "crm", "erp", "seo", "readme", "jira", "webex", "wifi", "backend", "firefox", "linkedin",
         };
 
         /// <summary>Common abbreviations, lowercase: in capitals at work (ΦΠΑ, ΑΦΜ) or written short (κλπ, τηλ).</summary>
@@ -236,6 +262,14 @@ namespace GreekFlow.Core.Layouts
             "επε", "ικε", "κκε", "πασοκ", "συριζα", "ελας", "εαμ", "ενφια", "εοπυυ", "οαεδ", "δυπα", "ταχυδρομειο",
             "κλπ", "χλμ", "τηλ", "δηλ", "κεφ", "σελ", "αρ", "τμ", "ευρω",
         };
+
+        /// <summary>
+        /// "malakas": the S key at the end, as in Greeklish, where the Greek keyboard wants W for ς. Taken as Greek
+        /// (and fixed with a ς) when no English word is spelled that way.
+        /// </summary>
+        private bool FinalSigmaSlip(string word, string? latin) =>
+            word.Length >= 3 && word[^1] == 'σ' && latin != null && !_englishRank.Contains(latin.ToLowerInvariant())
+            && LooksTypedInGreek(word[..^1] + "ς");
 
         private static bool LooksTypedInGreek(string word)
         {

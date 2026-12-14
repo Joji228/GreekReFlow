@@ -52,6 +52,7 @@ namespace GreekFlow.Core
 
         /// <summary>Minimum frequency count given to the hand-picked core words.</summary>
         private const int CoreWordMinimumCount = 1000;
+        private const int SlangMinimumCount = 100;
 
         // Phonetic key → words that sound like that.
         private PhoneticIndex _greek = null!;
@@ -141,6 +142,12 @@ namespace GreekFlow.Core
             {
                 greek.Add(coreWord);
                 converter._frequency[coreWord] = Math.Max(converter._frequency.GetValueOrDefault(coreWord), CoreWordMinimumCount);
+            }
+            // Swear words and slang: in the dictionary even if el.txt lacks them, at their own frequency if it has one.
+            foreach (string slang in WordLists.SlangGreek)
+            {
+                greek.Add(slang);
+                converter._frequency.TryAdd(slang, SlangMinimumCount);
             }
 
             while ((line = greekWords.ReadLine()) != null)

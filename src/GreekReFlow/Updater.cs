@@ -6,6 +6,7 @@ using System.Net;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using GreekFlow.Core.Updates;
@@ -86,8 +87,28 @@ namespace GreekFlow
         /// <exception cref="Exception">Nothing was changed; the message says why.</exception>
         public static async Task InstallAsync(ReleaseInfo update)
         {
+            // The exe's folder must take the new exe (not so in Program Files without admin): find out before
+            // downloading 46 MB, and say so plainly; the caller then offers the download page.
+            if (!CanWriteNextToExe()) throw new UnauthorizedAccessException(L.UpdateErrorReadOnly(Path.GetDirectoryName(ExePath) ?? ""));
+
+            // One limit for the whole download, reading included: HttpClient's own timeout stops at the headers,
+            // so a connection that stalls halfway would otherwise hang (and block updating) until restart.
+            using CancellationTokenSource limit = new CancellationTokenSource(TimeSpan.FromMinutes(10));
+            try
+            {
+                await DownloadAndSwapAsync(update, limit.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (limit.IsCancellationRequested)
+            {
+                TryDelete(NewExePath);
+                throw new TimeoutException(L.UpdateErrorTimeout);
+            }
+        }
+
+        private static async Task DownloadAndSwapAsync(ReleaseInfo update, CancellationToken cancel)
+        {
             using HttpClient client = NewClient(TimeSpan.FromMinutes(10));
-            string checksums = await client.GetStringAsync(update.ChecksumsUrl).ConfigureAwait(false);
+            string checksums = await client.GetStringAsync(update.ChecksumsUrl, cancel).ConfigureAwait(false);
             string zipHash = ExpectedHash(checksums, ZipName);
             string exeHash = ExpectedHash(checksums, ExeName);
 
@@ -96,9 +117,9 @@ namespace GreekFlow
             string zipPath = Path.Combine(folder, ZipName);
             try
             {
-                using (Stream download = await client.GetStreamAsync(update.ZipUrl).ConfigureAwait(false))
+                using (Stream download = await client.GetStreamAsync(update.ZipUrl, cancel).ConfigureAwait(false))
                 using (FileStream file = File.Create(zipPath))
-                    await download.CopyToAsync(file).ConfigureAwait(false);
+                    await download.CopyToAsync(file, cancel).ConfigureAwait(false);
                 if (Hash(zipPath) != zipHash)
                     throw new InvalidDataException(L.UpdateErrorDamaged);
 
@@ -156,6 +177,21 @@ namespace GreekFlow
                 }
                 TryDelete(NewExePath);
             });
+        }
+
+        /// <summary>Whether a file can be made next to this exe (where the new one goes).</summary>
+        private static bool CanWriteNextToExe()
+        {
+            string probe = Path.Combine(Path.GetDirectoryName(ExePath) ?? ".", ".greekreflow-write-test");
+            try
+            {
+                using (File.Create(probe, 1, FileOptions.DeleteOnClose)) { }
+                return true;
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+            {
+                return false;
+            }
         }
 
         public static void OpenInBrowser(string url)

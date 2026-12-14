@@ -38,11 +38,15 @@ public static class E2E
         Thread.Sleep(KeyDelay);
     }
 
-    /// <summary>Presses the keys a US keyboard would need for each character. \b Backspace, \n Enter, § Shift twice.</summary>
+    /// <summary>
+    /// Presses the keys a US keyboard would need for each character. \b Backspace, \n Enter, § Shift twice,
+    /// ¤ Alt+Shift twice (Alt held while Shift is tapped twice, as when switching keyboards).
+    /// </summary>
     public static void Type(string keys)
     {
         foreach (char c in keys)
         {
+            if (c == '¤') { Key(0xA4, false); Thread.Sleep(40); Key(0xA0, false); Key(0xA0, true); Thread.Sleep(60); Key(0xA0, false); Key(0xA0, true); Thread.Sleep(40); Key(0xA4, true); Thread.Sleep(300); continue; }
             if (c == '§') { Key(0xA0, false); Key(0xA0, true); Thread.Sleep(60); Key(0xA0, false); Key(0xA0, true); Thread.Sleep(200); continue; }
             if (c == '\b') { Tap(0x08, false); continue; }
             if (c == '\n') { Tap(0x0D, false); continue; }

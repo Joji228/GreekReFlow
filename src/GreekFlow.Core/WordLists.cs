@@ -114,6 +114,21 @@ namespace GreekFlow.Core
         };
 
         /// <summary>
+        /// Swear words and slang of everyday chat. Most are in the word lists already; these make sure the
+        /// common ones and their forms are, since subtitles (where the frequencies come from) spell few of them.
+        /// </summary>
+        public static readonly string[] SlangGreek =
+        {
+            "μαλάκας", "μαλάκα", "μαλάκες", "μαλάκω", "μαλακία", "μαλακίες", "μαλακισμένος", "μαλακισμένη",
+            "μαλακισμένε", "μαλακισμένοι", "μαλακισμένα", "παλιομαλάκα", "παλιομαλάκας", "γαμώτο", "γαμώ", "γαμάτο",
+            "γαμημένο", "γαμημένη", "γαμημένε", "γαμιόλη", "γαμιόλης", "σκατά", "σκατό", "σκατόψυχε", "σκατόψυχος",
+            "καριόλη", "καριόλα", "καριόλης", "καριόλες", "μουνί", "μουνάρα", "μουνόπανο", "πουτάνα", "πούστη",
+            "πούστης", "πούστικο", "παλιοπούστη", "αρχίδια", "αρχίδι", "κωλόπαιδο", "κωλόπαιδα", "κωλόφαρδος",
+            "κωλόφαρδε", "κωλοπετσωμένος", "κωλοπετσωμένε", "βλάκας", "βλάκα", "βλαμμένος", "βλαμμένε",
+            "ηλίθιος", "ηλίθιε", "κόπανε", "κόπανος", "κερατά", "τσούλα", "ρεμάλι",
+        };
+
+        /// <summary>
         /// Everyday Greek words that are always in the dictionary, even if el.txt lacks them.
         /// </summary>
         public static readonly string[] CoreGreekWords =

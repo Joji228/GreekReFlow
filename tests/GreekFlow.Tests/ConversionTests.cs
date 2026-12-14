@@ -31,6 +31,19 @@ public class ConversionTests : IClassFixture<ConverterFixture>
         Assert.Equal(expected, _fixture.Convert(typed));
     }
 
+    /// <summary>Swear words and slang are Greek words like any other.</summary>
+    [Theory]
+    [InlineData("malakas", "μαλάκας")]
+    [InlineData("malaka", "μαλάκα")]
+    [InlineData("gamwto", "γαμώτο")]
+    [InlineData("skata", "σκατά")]
+    [InlineData("kariolh", "καριόλη")]
+    [InlineData("malakismenos", "μαλακισμένος")]
+    public void SwearWordsAreConverted(string typed, string expected)
+    {
+        Assert.Equal(expected, _fixture.Convert(typed));
+    }
+
     /// <summary>The same word typed in the common Greeklish styles.</summary>
     [Theory]
     [InlineData("kalimera", "καλημέρα")]

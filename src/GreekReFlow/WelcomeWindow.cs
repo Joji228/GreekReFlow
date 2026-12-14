@@ -27,6 +27,9 @@ namespace GreekFlow
         private readonly Action<bool> _setStartup;
         private readonly Bitmap _logo;
         private readonly int _width;
+        /// <summary>The user switched ΕΛ/EN here.</summary>
+        public event Action? LanguageChanged;
+
         private int _step;
         private Mode _mode;
         private Control? _initialFocus; // where the keyboard starts on this step (Next if none)
@@ -84,7 +87,11 @@ namespace GreekFlow
             int titleWidth = _width - _logo.Width - LogicalToDeviceUnits(110);
             header.Controls.Add(Label(StepTitle(), TitleFont, Theme.Text, titleWidth), 1, 0);
             header.Controls.Add(Label(L.StepOf(_step + 1, Steps), SmallFont, Theme.MutedText, titleWidth), 1, 1);
-            Control language = LanguageSwitch(Build);
+            Control language = LanguageSwitch(() =>
+            {
+                Build();
+                LanguageChanged?.Invoke(); // the tray menu and any open window follow
+            });
             header.Controls.Add(language, 2, 0);
             header.SetRowSpan(language, 2);
             page.Controls.Add(header);
@@ -178,7 +185,7 @@ namespace GreekFlow
             HotkeyPicker picker = new HotkeyPicker(this, SmallFont, _width);
             Picker = picker;
 
-            RadioButton standard = RadioButton(L.HotkeyStandard(Hotkey.ToText(Hotkey.Default, spaced: true)), first: true);
+            RadioButton standard = RadioButton(L.HotkeyStandard(Hotkey.ToText(Hotkey.Default)), first: true);
             RadioButton other = RadioButton(L.HotkeyOther, first: false);
             RadioButton none = RadioButton(L.HotkeyNoneOption, first: false);
             Label noneDetail = Detail(L.HotkeyNoneDetail, _width);
@@ -205,12 +212,16 @@ namespace GreekFlow
 
             standard.CheckedChanged += (s, e) => { if (!loading && standard.Checked) picker.Set(Hotkey.Default); };
             none.CheckedChanged += (s, e) => { if (!loading && none.Checked) picker.Set(Keys.None); };
+            // Choosing "Another shortcut" shows the key cap and Change…; it waits for keys only after a click (on the
+            // option or on Change…). Arrowing past it with the keyboard must not start recording, or the arrow keys
+            // themselves would be taken as the new shortcut and "No shortcut" could never be reached.
             other.CheckedChanged += (s, e) =>
             {
                 if (loading || !other.Checked) return;
                 custom.Visible = true;
-                picker.StartRecording();
+                change.Visible = true;
             };
+            other.MouseUp += (s, e) => { if (e.Button == MouseButtons.Left && other.Checked && !picker.IsRecording) picker.StartRecording(); };
             picker.Changed += () => { _hotkeyChanged(); ShowChoice(); };
             picker.RecordingChanged += () =>
             {

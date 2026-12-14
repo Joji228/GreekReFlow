@@ -23,6 +23,40 @@ public class LayoutFixerTests : IClassFixture<LayoutFixture>
     public LayoutFixerTests(LayoutFixture fixture) => _fixture = fixture;
 
     [Theory]
+    [InlineData("re malakas ", "ρε μαλακας ")]          // S for ς at the end, as in Greeklish
+    [InlineData("malakas ", "μαλακας ")]
+    [InlineData("ti les re malaka ", "τι λες ρε μαλακα ")]
+    [InlineData("gamvto ", "γαμωτο ")]                // without accents: nobody types them on the English keyboard
+    [InlineData("skata ", "σκατα ")]
+    [InlineData("kariolh ", "καριολη ")]
+    [InlineData("malakismenos ", "μαλακισμενος ")]
+    [InlineData("kala me esena edv pera ", "καλα με εσενα εδω περα ")]
+    [InlineData("kostas ", "kostas ")]                  // Greeklish spelling (o for ω), not a keyboard slip: left alone
+    public void GreekWithoutAccentsOnTheEnglishKeyboardIsFixed(string typed, string expected)
+    {
+        LayoutSimulator typing = _fixture.Simulator(English);
+        typing.Type(typed, meant: English);
+        Assert.Equal(expected, typing.Text);
+    }
+
+    [Theory]
+    [InlineData("Θέλω Excel και Word ")]    // και stays Greek between two English words
+    [InlineData("ΤΙ ΚΑΝΕΙΣ ")]               // a line in capitals comes out Greek whole
+    [InlineData("ΓΙΑ ΤΟ ΘΕΜΑ ΤΟΥ ΠΕΛΑΤΗ ")]
+    [InlineData("Ο CEO είπε όχι ")]          // office abbreviations stay English
+    [InlineData("Έχω VPN θέμα ")]
+    [InlineData("Το KPI του μήνα ")]
+    public void MixedLinesComeOutRightFromEitherKeyboard(string sentence)
+    {
+        foreach (KeyboardLanguage start in new[] { English, Greek })
+        {
+            LayoutSimulator typing = _fixture.Simulator(start);
+            typing.TypeMixed(sentence);
+            Assert.Equal(sentence, typing.Text);
+        }
+    }
+
+    [Theory]
     [InlineData("καλημέρα ")]
     [InlineData("τι κάνεις; ")]
     [InlineData("θα σε δω αύριο στο γραφείο. ")]
@@ -374,6 +408,33 @@ public class LayoutFixerTests : IClassFixture<LayoutFixture>
 
 public class DoubleShiftTests
 {
+    [Fact]
+    public void AltShiftTwiceToSwitchTheKeyboardIsNotADoubleTap()
+    {
+        // Alt down, then Shift tapped twice while Alt is still held (cycling keyboards), then Alt up.
+        DoubleShift shift = new DoubleShift();
+        shift.KeyDown(isShift: false, 0);                              // Alt
+        shift.KeyDown(true, 50, otherModifierHeld: true);
+        Assert.False(shift.KeyUp(true, 100, otherModifierHeld: true));
+        shift.KeyDown(true, 200, otherModifierHeld: true);
+        Assert.False(shift.KeyUp(true, 250, otherModifierHeld: true));
+        // Right after letting go of Alt, a real double tap still works.
+        shift.KeyDown(true, 400);
+        Assert.False(shift.KeyUp(true, 450));
+        shift.KeyDown(true, 550);
+        Assert.True(shift.KeyUp(true, 600));
+    }
+
+    [Fact]
+    public void CtrlHeldDuringOneTapBreaksThePair()
+    {
+        DoubleShift shift = new DoubleShift();
+        shift.KeyDown(true, 0);
+        Assert.False(shift.KeyUp(true, 50));
+        shift.KeyDown(true, 150, otherModifierHeld: true);
+        Assert.False(shift.KeyUp(true, 200, otherModifierHeld: true));
+    }
+
     [Fact]
     public void TwoQuickTapsCount()
     {

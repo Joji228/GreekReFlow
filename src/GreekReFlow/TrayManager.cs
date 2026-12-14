@@ -107,6 +107,7 @@ namespace GreekFlow
             contextMenu.Items.Add(_helpMenuItem);
             contextMenu.Items.Add(_checkUpdatesMenuItem);
             contextMenu.Items.Add(_aboutMenuItem);
+            contextMenu.Items.Add(new ToolStripSeparator());
             contextMenu.Items.Add(_exitMenuItem);
 
             foreach (ToolStripItem item in contextMenu.Items)
@@ -148,7 +149,7 @@ namespace GreekFlow
         internal void LanguageChanged()
         {
             ApplyTexts();
-            UpdateStatus(IsOn);
+            UpdateStatus(IsOn); // also tells an open settings window, which rebuilds itself in the new language
         }
 
         public Icon AppIcon => appIcon;
@@ -181,6 +182,7 @@ namespace GreekFlow
                 return;
             }
             _welcomeWindow = new WelcomeWindow(appIcon, RequestMode, RaiseSettingsChanged, () => UpdateStatus(IsOn), IsStartupEnabled, SetStartup);
+            _welcomeWindow.LanguageChanged += LanguageChanged;
             _welcomeWindow.FormClosed += (s, e) =>
             {
                 _welcomeWindow = null;
@@ -192,7 +194,8 @@ namespace GreekFlow
 
         /// <summary>Opens the settings window, or brings it forward if it's already open.</summary>
         /// <param name="at">Where to put it (when it reopens in new colors); centered otherwise.</param>
-        public void ShowSettingsWindow(Point? at = null)
+        /// <param name="activate">False to open it behind the window in use (rebuilt after a change made there).</param>
+        public void ShowSettingsWindow(Point? at = null, bool activate = true)
         {
             if (_settingsWindow is { IsDisposed: false } open)
             {
@@ -200,7 +203,7 @@ namespace GreekFlow
                 open.Activate();
                 return;
             }
-            _settingsWindow = new SettingsWindow(this);
+            _settingsWindow = new SettingsWindow(this) { OpenQuietly = !activate };
             if (at is Point location)
             {
                 _settingsWindow.StartPosition = FormStartPosition.Manual;
@@ -209,7 +212,7 @@ namespace GreekFlow
             SettingsWindow opened = _settingsWindow;
             _settingsWindow.FormClosed += (s, e) => { if (_settingsWindow == opened) _settingsWindow = null; };
             _settingsWindow.Show();
-            _settingsWindow.Activate();
+            if (activate) _settingsWindow.Activate();
         }
 
         // What the settings window does: the same as the menu items.

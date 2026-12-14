@@ -19,6 +19,9 @@ namespace GreekFlow.Core.Updates
         /// <summary>Whether a check is due now, given when the last successful one was.</summary>
         public static bool IsDue(DateTimeOffset now, DateTimeOffset? lastCheck, TimeZoneInfo zone)
         {
+            // A last check "in the future" means the clock was wrong then (or is now): count it as never, or the
+            // daily check would stay silent until the real date caught up with it, maybe for months.
+            if (lastCheck > now) lastCheck = null;
             DateTimeOffset todaysCheck = TodaysCheck(now, zone);
             if (now < todaysCheck) return false;           // before 10:00: wait for it
             return lastCheck == null || lastCheck < todaysCheck; // not yet checked since 10:00 today

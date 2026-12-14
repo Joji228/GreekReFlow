@@ -138,7 +138,10 @@ namespace GreekFlow
                 Settings.Mode = Mode.KeyboardFix;
                 using (WelcomeWindow welcome = new WelcomeWindow(_trayManager.AppIcon, mode => Settings.Mode = mode, () => { },
                            () => _trayManager.UpdateStatus(_isEnabled), TrayManager.IsStartupEnabled, _trayManager.SetStartup))
+                {
+                    welcome.LanguageChanged += _trayManager.LanguageChanged; // the tray menu follows ΕΛ/EN at once
                     welcome.ShowDialog();
+                }
                 Settings.MarkFirstRunDone();
                 _trayManager.UpdateStatus(_isEnabled);
             }
@@ -167,7 +170,7 @@ namespace GreekFlow
                 null, Timeout.Infinite, false);
 
             _trayManager.SettingsChanged += ApplySettings;
-            _trayManager.UpdateRequested += () => { if (_update != null) ShowUpdateDialog(_update); };
+            _trayManager.UpdateRequested += () => { if (_update != null) ShowUpdateDialog(_update, unasked: false); };
             _trayManager.CheckForUpdatesRequested += CheckForUpdatesNow;
             _trayManager.ModeChangeRequested += ChangeMode;
 
@@ -224,7 +227,7 @@ namespace GreekFlow
                 ReleaseInfo? update = await Updater.CheckAsync();
                 Settings.LastUpdateCheck = DateTime.UtcNow;
                 last = DateTimeOffset.UtcNow;
-                if (update != null) OfferUpdate(update, show: update.Version.ToString() != Settings.SkippedVersion);
+                if (update != null) OfferUpdate(update, show: update.Version.ToString() != Settings.SkippedVersion, unasked: true);
             }
             catch
             {
@@ -244,6 +247,8 @@ namespace GreekFlow
         /// <summary>The menu's Check for updates, About → Check for updates, or Check now in the settings window.</summary>
         private static async void CheckForUpdatesNow()
         {
+            // The daily check may be under way: wait for it (a few seconds at most) rather than do nothing.
+            for (int i = 0; _checking && i < 120; i++) await Task.Delay(250);
             if (_checking) return;
             ReleaseInfo? update;
             _checking = true;
@@ -267,27 +272,28 @@ namespace GreekFlow
                 MessageBox.Show(L.UpdateLatest(Updater.Current.ToString()), "GreekReFlow");
                 return;
             }
-            OfferUpdate(update, show: true); // asked for: shown even if this version was skipped before
+            OfferUpdate(update, show: true, unasked: false); // asked for: shown even if this version was skipped before
         }
 
         /// <summary>Puts "Update to …" in the menu and, if <paramref name="show"/>, the update window on screen.</summary>
-        private static void OfferUpdate(ReleaseInfo update, bool show)
+        /// <param name="unasked">From the daily check: the window must not take the keyboard.</param>
+        private static void OfferUpdate(ReleaseInfo update, bool show, bool unasked)
         {
             _update = update;
             _trayManager?.ShowUpdate(update.Version);
-            if (show) ShowUpdateDialog(update);
+            if (show) ShowUpdateDialog(update, unasked);
         }
 
         /// <summary>What's new, and Update, Remind me later or Skip this version.</summary>
-        private static void ShowUpdateDialog(ReleaseInfo update)
+        private static void ShowUpdateDialog(ReleaseInfo update, bool unasked)
         {
             if (_trayManager == null || _updating) return;
             if (_updateDialog is { IsDisposed: false } open)
             {
-                open.Activate();
+                if (!unasked) open.Activate();
                 return;
             }
-            UpdateDialog dialog = new UpdateDialog(update, Updater.Current, _trayManager.AppIcon);
+            UpdateDialog dialog = new UpdateDialog(update, Updater.Current, _trayManager.AppIcon, unasked);
             _updateDialog = dialog;
             dialog.FormClosed += (s, e) =>
             {
@@ -295,6 +301,7 @@ namespace GreekFlow
                 switch (dialog.Choice)
                 {
                     case UpdateChoice.Update:
+                        _update = dialog.Release; // exactly the version the window showed
                         InstallUpdate();
                         break;
                     case UpdateChoice.Skip:
@@ -306,8 +313,8 @@ namespace GreekFlow
                 }
                 dialog.Dispose();
             };
-            dialog.Show();
-            dialog.Activate();
+            dialog.Show(); // unasked: on top but without the keyboard (UpdateDialog.ShowWithoutActivation)
+            if (!unasked) dialog.Activate();
         }
 
         private static async void InstallUpdate()
@@ -531,8 +538,11 @@ namespace GreekFlow
             if (_layoutFixer != null && _doubleShiftOn)
             {
                 bool isShift = key is Keys.ShiftKey or Keys.LShiftKey or Keys.RShiftKey;
-                if (keyDown) _doubleShift.KeyDown(isShift, info.time);
-                else if (_doubleShift.KeyUp(isShift, info.time)) SwapLastWord();
+                // With Ctrl, Alt or Win held, Shift belongs to a shortcut (Alt+Shift, Alt+Shift switches the
+                // keyboard): not a tap. Only asked on Shift's own events, so it costs nothing per letter.
+                bool modifierHeld = isShift && (IsKeyDown(Keys.ControlKey) || IsKeyDown(Keys.Menu) || IsKeyDown(Keys.LWin) || IsKeyDown(Keys.RWin));
+                if (keyDown) _doubleShift.KeyDown(isShift, info.time, modifierHeld);
+                else if (_doubleShift.KeyUp(isShift, info.time, modifierHeld)) SwapLastWord();
             }
             // The settings window is waiting for a new shortcut: every key goes to it untouched.
             if (Hotkey.IsRecording)
