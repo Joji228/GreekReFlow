@@ -291,7 +291,15 @@ namespace GreekFlow.Core.Layouts
                         // In the middle of the other language only if overwhelmingly so ("για" yes, "μεν" no).
                         KeyboardLanguage? likelier = dominance == Dominance.Greek ? KeyboardLanguage.Greek
                             : dominance == Dominance.English ? KeyboardLanguage.English : null;
-                        if (likelier != null && (_context == null || _context == likelier || overwhelming)) { target = likelier; guessed = true; overwhelmingGuess = overwhelming; }
+                        if (likelier != null && (_context == null || _context == likelier || overwhelming))
+                        {
+                            target = likelier;
+                            guessed = true;
+                            // In a line that already has Greek in it ("Θέλω Excel και Word"), a word overwhelmingly
+                            // Greek stays Greek even if English follows; in an English line ("a toy, etc.") it goes back.
+                            overwhelmingGuess = overwhelming && likelier == KeyboardLanguage.Greek
+                                && _history.Exists(w => w.Language == KeyboardLanguage.Greek && !w.Pending);
+                        }
                         else if (_context != null) target = _context;
                         else pending = undecided = true;
                         break;
@@ -324,7 +332,7 @@ namespace GreekFlow.Core.Layouts
 
             // On the Greek keyboard, a Greek word ended with σ (S pressed as in Greeklish, "μαλακασ"): written with ς.
             if (typedIn == KeyboardLanguage.Greek && (target == null || target == KeyboardLanguage.Greek) && heldFor == null
-                && !keep && !_keptWords.Contains(screen) && Retype(keys, KeyboardLanguage.Greek) is string withFinalSigma
+                && !keep && !_keptWords.Contains(screen) && Retype(keys, KeyboardLanguage.Greek, separator) is string withFinalSigma
                 && withFinalSigma != screen && _lexicon.IsGreekWord(TrimEnd(withFinalSigma)))
                 return Convert(word, KeyboardLanguage.Greek, boundary, separator, portable, lineEnds, accentWaiting);
 
@@ -380,12 +388,12 @@ namespace GreekFlow.Core.Layouts
             for (int i = first; i < _history.Count; i++)
             {
                 Word before = _history[i];
-                string? text = i == kept || before.Language == target ? before.Screen : Retype(before.Keys, target);
+                string? text = i == kept || before.Language == target ? before.Screen : Retype(before.Keys, target, before.Separator);
                 if (text == null) { first = i + 1; kept = -1; original.Clear(); converted.Clear(); continue; }
                 original.Append(before.Screen).Append(before.Separator);
                 converted.Append(text).Append(before.Separator);
             }
-            string? wordText = Retype(word.Keys, target);
+            string? wordText = Retype(word.Keys, target, separator);
             if (wordText == null)
             {
                 AddToHistory(word, separator, portable, lineEnds);
@@ -398,7 +406,7 @@ namespace GreekFlow.Core.Layouts
             for (int i = first; i < _history.Count; i++)
             {
                 if (i == kept || _history[i].Language == target) continue;
-                _history[i].Screen = Retype(_history[i].Keys, target)!;
+                _history[i].Screen = Retype(_history[i].Keys, target, _history[i].Separator)!;
                 _history[i].Language = target;
                 _history[i].Pending = _history[i].Undecided = _history[i].Guessed = false;
             }
@@ -524,7 +532,7 @@ namespace GreekFlow.Core.Layouts
                 Word last = _history[^1];
                 KeyboardLanguage other = Other(last.Language);
                 // Back to what was typed is exactly that; to the other language, as a fix would write it.
-                string? swapped = other == last.TypedIn ? Type(last.Keys, other) : Retype(last.Keys, other);
+                string? swapped = other == last.TypedIn ? Type(last.Keys, other) : Retype(last.Keys, other, last.Separator);
                 if (swapped == null || !last.SeparatorPortable) return LayoutAction.PassThrough;
                 if (other == last.TypedIn && UndoAndKeepWords)
                 {
@@ -608,12 +616,15 @@ namespace GreekFlow.Core.Layouts
         /// The keys as the other layout types them, for a fix: in Greek a σ that ends the word becomes ς ("malakas",
         /// typed with S as in Greeklish, comes out μαλακας, not μαλακασ). No Greek word ends in σ.
         /// </summary>
-        private string? Retype(List<PhysicalKey> keys, KeyboardLanguage language)
+        /// <param name="after">What follows the word: before a period, abbreviations keep their σ ("δισ.").</param>
+        private string? Retype(List<PhysicalKey> keys, KeyboardLanguage language, string after = "")
         {
             string? text = Type(keys, language);
             if (language != KeyboardLanguage.Greek || text == null) return text;
             int last = text.Length - 1;
             while (last >= 0 && !char.IsLetter(text[last])) last--;
+            string rest = text[(last + 1)..] + after;
+            if (rest.StartsWith('.')) return text;
             return last >= 1 && text[last] == 'σ' && char.IsLetter(text[last - 1]) ? text[..last] + "ς" + text[(last + 1)..] : text;
         }
 

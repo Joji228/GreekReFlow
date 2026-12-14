@@ -147,7 +147,8 @@ namespace GreekFlow.Core.Layouts
             string? greekWord = greek != null && greek.All(char.IsLetter) ? greek : null;
             if (greekWord == null && latin == null) return (WordKind.Invalid, Dominance.Even);
 
-            string? greekLower = greekWord != null && (LooksTypedInGreek(greekWord) || FinalSigmaSlip(greekWord, latin)) ? Lower(greekWord) : null;
+            bool slip = greekWord != null && !LooksTypedInGreek(greekWord) && FinalSigmaSlip(greekWord, latin);
+            string? greekLower = greekWord != null && (slip || LooksTypedInGreek(greekWord)) ? Lower(greekWord) : null;
 
             // An accent key typed inside a word: no English word is spelled that way ("kal;hm;era", ";h").
             if (accented && greekWord != null) return (WordKind.Greek, Dominance.Greek);
@@ -177,12 +178,16 @@ namespace GreekFlow.Core.Layouts
             // Short English words count only if they are common: "Al", "Mit" and "ua" are names and noise in the list.
             bool isEnglish = englishRank > 0 && englishRank <= MaxEnglishRank(latin!.Length);
 
+            // "malakas", "eis": Greek only with the final S read as ς, so it leans Greek and the words around
+            // decide: Greek at the start of a line or among Greek, left alone among English ("kaffee eis").
+            if (slip && (isGreek || isGreekUnaccented)) return (WordKind.Ambiguous, Dominance.Greek);
             if (isGreekUnaccented)
             {
                 // Greek without its accents and spelled like no English word: on the English keyboard nobody types
-                // accents (malakas, gamwto, skata), so it is Greek. If it is also some English word, however rare
-                // ("bio", "neo", "ai"), the words around decide.
-                if (englishRank == 0) return (WordKind.Greek, Dominance.Greek);
+                // accents (malakas, gamwto, skata), so it leans Greek: Greek at the start of a line or among Greek,
+                // but among English it stays (a name or a foreign word: "Plano", "arabes", "pro forma").
+                // If it is also some English word, however rare ("bio", "neo", "ai"), the words around decide.
+                if (englishRank == 0) return (WordKind.Ambiguous, Dominance.Greek);
                 return (WordKind.Ambiguous, Dominance.Even);
             }
             // Greek, but also a rare English word ("pew", "sta"): which one it is far more likely to be, for the fixer.

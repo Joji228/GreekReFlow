@@ -46,6 +46,10 @@ public class LayoutFixerTests : IClassFixture<LayoutFixture>
     [InlineData("Ο CEO είπε όχι ")]          // office abbreviations stay English
     [InlineData("Έχω VPN θέμα ")]
     [InlineData("Το KPI του μήνα ")]
+    [InlineData("αξία 1 δισ. δολάρια ")]      // an abbreviation keeps its σ before the period
+    [InlineData("I recommend kaffee eis ice creams ")]  // foreign words among English stay
+    [InlineData("I will be in Plano that weekend ")]
+    [InlineData("a feathery birdy toy, etc. ")]
     public void MixedLinesComeOutRightFromEitherKeyboard(string sentence)
     {
         foreach (KeyboardLanguage start in new[] { English, Greek })
