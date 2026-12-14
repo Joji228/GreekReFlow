@@ -42,6 +42,21 @@ namespace GreekFlow
             FormClosed += (s, e) => Hotkey.IsRecording = false;
         }
 
+        /// <summary>
+        /// On a short screen (1366×768, or a big text size) a window taller than the screen stops growing and
+        /// scrolls instead, so its bottom buttons are never out of reach.
+        /// </summary>
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            Rectangle screen = Screen.FromControl(this).WorkingArea;
+            if (Height <= screen.Height) return;
+            AutoSize = false;
+            AutoScroll = true;
+            Size = new Size(Width + SystemInformation.VerticalScrollBarWidth, screen.Height);
+            Location = new Point(Math.Max(screen.Left, Left), screen.Top);
+        }
+
         /// <summary>While the picker waits for a shortcut, every key press in the window is a candidate.</summary>
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
@@ -179,6 +194,40 @@ namespace GreekFlow
             button.FlatAppearance.BorderColor = Theme.Accent;
             button.FlatAppearance.BorderSize = 1;
             return button;
+        }
+
+        /// <summary>A small outlined button for an action inside a section: Change…, Remove, Words kept as typed….</summary>
+        public Button SmallButton(string text, Action onClick)
+        {
+            Button button = new Button
+            {
+                Text = text,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                MinimumSize = LogicalToDeviceUnits(new Size(0, 28)),
+                Padding = Scale(new Padding(8, 0, 8, 0)),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Theme.Surface,
+                ForeColor = Theme.Accent,
+                Font = SmallFont,
+                Margin = Scale(new Padding(0, 0, 8, 0)),
+                Cursor = Cursors.Hand,
+                UseMnemonic = false,
+            };
+            button.FlatAppearance.BorderColor = Theme.Accent;
+            button.FlatAppearance.BorderSize = 1;
+            button.FlatAppearance.MouseOverBackColor = Theme.Hover;
+            button.Click += (s, e) => onClick();
+            return button;
+        }
+
+        /// <summary>Restyles a button as the main action (filled) or a second one (outlined).</summary>
+        public static void SetAccent(Button button, bool filled)
+        {
+            button.BackColor = filled ? Theme.Accent : Theme.Surface;
+            button.ForeColor = filled ? Color.White : Theme.Accent;
+            button.FlatAppearance.BorderColor = Theme.Accent;
+            button.FlatAppearance.BorderSize = filled ? 0 : 1;
         }
 
         /// <summary>A key drawn like a key cap: Shift + Space.</summary>

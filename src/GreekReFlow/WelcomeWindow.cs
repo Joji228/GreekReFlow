@@ -185,7 +185,7 @@ namespace GreekFlow
 
             // Under "Another shortcut": the key cap and "Change".
             FlowLayoutPanel custom = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(LogicalToDeviceUnits(Toggle.TextOffset), LogicalToDeviceUnits(4), 0, 0) };
-            LinkLabel change = Link(L.HotkeyChange, picker.StartRecording, SmallFont);
+            Button change = SmallButton(L.HotkeyChange, picker.StartRecording);
             custom.Controls.Add(picker.Cap);
             custom.Controls.Add(change);
             picker.Note.Margin = new Padding(LogicalToDeviceUnits(Toggle.TextOffset), LogicalToDeviceUnits(4), 0, 0);

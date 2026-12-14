@@ -24,7 +24,8 @@ namespace GreekFlow
         private readonly Control _switchKeyboardDetail, _questionMarkDetail, _columns;
         private readonly Label _modeHeading;
         private readonly ShortcutsGuide _shortcuts;
-        private readonly Button _update;
+        private readonly Button _update, _toggle;
+        private readonly Label _statusDot, _statusTitle, _statusDetail;
         private bool _loading; // filling in the values, not the user clicking
 
         public SettingsWindow(TrayManager tray)
@@ -38,7 +39,8 @@ namespace GreekFlow
             Activated += (s, e) => RefreshValues();
 
             _column = LogicalToDeviceUnits(340);
-            int full = _column * 2 + LogicalToDeviceUnits(32);
+            int rightColumn = LogicalToDeviceUnits(410); // room for the two list buttons side by side
+            int full = _column + rightColumn + LogicalToDeviceUnits(32);
             TableLayoutPanel page = new TableLayoutPanel
             {
                 AutoSize = true,
@@ -78,19 +80,51 @@ namespace GreekFlow
             header.SetRowSpan(language, 2);
             page.Controls.Add(header);
 
-            page.Controls.Add(Line(top: 12, bottom: 10));
+            // On or paused: the first thing to see, with the one button that changes it.
+            TableLayoutPanel status = new TableLayoutPanel
+            {
+                AutoSize = true,
+                ColumnCount = 3,
+                Dock = DockStyle.Fill,
+                BackColor = Theme.Background,
+                Padding = Scale(new Padding(14, 8, 10, 8)),
+                Margin = Scale(new Padding(0, 16, 0, 0)),
+            };
+            status.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            status.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            status.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            _statusDot = new Label { Size = LogicalToDeviceUnits(new Size(12, 12)), Anchor = AnchorStyles.Left, Margin = Scale(new Padding(0, 0, 12, 0)) };
+            _statusDot.Paint += (s, e) =>
+            {
+                e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                using SolidBrush brush = new SolidBrush(_statusDot.ForeColor);
+                e.Graphics.FillEllipse(brush, 0, 0, _statusDot.Width - 1, _statusDot.Height - 1);
+            };
+            status.Controls.Add(_statusDot, 0, 0);
+            TableLayoutPanel statusText = Column();
+            statusText.Anchor = AnchorStyles.Left;
+            int statusWidth = full - LogicalToDeviceUnits(220);
+            _statusTitle = Label("", StrongFont, Theme.Text, statusWidth);
+            _statusDetail = Label("", SmallFont, Theme.MutedText, statusWidth);
+            statusText.Controls.Add(_statusTitle);
+            statusText.Controls.Add(_statusDetail);
+            status.Controls.Add(statusText, 1, 0);
+            _toggle = AccentButton("");
+            _toggle.Anchor = AnchorStyles.Right;
+            _toggle.Click += (s, e) => { _tray.RequestToggle(); RefreshValues(); };
+            status.Controls.Add(_toggle, 2, 0);
+            page.Controls.Add(status);
 
             // The shortcuts, across the whole width.
             TableLayoutPanel shortcuts = Column();
+            shortcuts.Margin = Scale(new Padding(0, 20, 0, 0));
             Heading(shortcuts, L.ShortcutsHeading, first: true, full);
-            // The on/off row also shows whether GreekReFlow is on, and turns it on or off.
-            _shortcuts = new ShortcutsGuide(this, SmallFont, StrongFont, full, _tray.RaiseSettingsChanged, () => _tray.UpdateStatus(_tray.IsOn),
-                () => _tray.IsOn, _tray.RequestToggle);
+            _shortcuts = new ShortcutsGuide(this, SmallFont, StrongFont, full, _tray.RaiseSettingsChanged, () => _tray.UpdateStatus(_tray.IsOn));
             _shortcuts.Panel.Margin = Scale(new Padding(0, 8, 0, 0));
             shortcuts.Controls.Add(_shortcuts.Panel);
             Picker = _shortcuts.Picker;
             page.Controls.Add(shortcuts);
-            page.Controls.Add(Line(top: 12, bottom: 10));
+            page.Controls.Add(Line(top: 16, bottom: 14));
 
             // Left: what it does and how it types. Right: general and the lists.
             TableLayoutPanel left = Column(), right = Column();
@@ -110,15 +144,22 @@ namespace GreekFlow
             _questionMark.Margin = Scale(new Padding(0, 14, 0, 0));
             _questionMark.CheckedChanged += (s, e) => { if (!_loading) { Settings.GreekQuestionMark = _questionMark.Checked; _tray.RaiseSettingsChanged(); } };
 
-            Heading(right, L.GeneralHeading, first: true, _column);
+            Heading(right, L.GeneralHeading, first: true, rightColumn);
             _startup = AddCheck(right, L.StartWithWindows, null, out _, first: true);
             _startup.CheckedChanged += (s, e) => { if (!_loading) _tray.SetStartup(_startup.Checked); };
             _sounds = AddCheck(right, L.Sounds, null, out _, first: false);
             _sounds.CheckedChanged += (s, e) => { if (!_loading) Settings.Sounds = _sounds.Checked; };
-            _autoUpdate = AddCheck(right, L.AutoUpdate, L.AutoUpdateDetail, out _, first: false);
+            _autoUpdate = CheckBox(L.AutoUpdate, first: false);
+            right.Controls.Add(_autoUpdate);
             _autoUpdate.CheckedChanged += (s, e) => { if (!_loading) Settings.CheckForUpdates = _autoUpdate.Checked; };
-            // The answer comes up in front of this window, which stays open.
-            right.Controls.Add(Links(Scale(new Padding(24, 2, 0, 0)), (L.CheckNow, _tray.CheckForUpdates)));
+            // When it looks, and a button to look now, on one line. The answer comes up in front of this window.
+            FlowLayoutPanel when = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(LogicalToDeviceUnits(Toggle.TextOffset), LogicalToDeviceUnits(2), 0, 0) };
+            Label daily = Label(L.AutoUpdateDetail, SmallFont, Theme.MutedText, rightColumn);
+            daily.Anchor = AnchorStyles.Left;
+            daily.Margin = Scale(new Padding(0, 0, 10, 0));
+            when.Controls.Add(daily);
+            when.Controls.Add(SmallButton(L.CheckNow, _tray.CheckForUpdates));
+            right.Controls.Add(when);
 
             // Light, Dark or like Windows: in a panel of their own, so they don't group with the mode options.
             Heading(left, L.LookHeading, first: false, _column);
@@ -135,11 +176,16 @@ namespace GreekFlow
             looks.Margin = Scale(new Padding(0, 8, 0, 0));
             left.Controls.Add(looks);
 
-            Heading(right, L.ListsHeading, first: false, _column);
-            Control lists = Links(Scale(new Padding(0, 6, 0, 0)),
-                (L.KeptWordsLink, _tray.OpenKeptWords),
-                (L.ExcludedAppsLink, _tray.OpenExcludedApps));
-            lists.MaximumSize = new Size(_column, 0);
+            // The two lists: buttons that open them, one under the other.
+            Heading(right, L.ListsHeading, first: false, rightColumn);
+            Label listsNote = Label(L.ListsNote, SmallFont, Theme.MutedText, rightColumn);
+            listsNote.Margin = Scale(new Padding(0, 4, 0, 0));
+            right.Controls.Add(listsNote);
+            FlowLayoutPanel lists = new FlowLayoutPanel { AutoSize = true, WrapContents = true, MaximumSize = new Size(rightColumn + LogicalToDeviceUnits(24), 0), Margin = Scale(new Padding(0, 8, 0, 0)) };
+            lists.Controls.Add(SmallButton(L.KeptWordsLink, _tray.OpenKeptWords));
+            Button apps = SmallButton(L.ExcludedAppsLink, _tray.OpenExcludedApps);
+            apps.Margin = Padding.Empty;
+            lists.Controls.Add(apps);
             right.Controls.Add(lists);
 
             TableLayoutPanel columns = new TableLayoutPanel { AutoSize = true, ColumnCount = 2, Margin = Padding.Empty };
@@ -147,7 +193,7 @@ namespace GreekFlow
             columns.Controls.Add(right, 1, 0);
             _columns = columns;
             page.Controls.Add(columns);
-            page.Controls.Add(Line(top: 12, bottom: 8));
+            page.Controls.Add(Line(top: 16, bottom: 12));
 
             // The welcome guide, How to use and About on the left, Close on the right.
             TableLayoutPanel footer = new TableLayoutPanel { AutoSize = true, ColumnCount = 2, Dock = DockStyle.Fill, Margin = Scale(new Padding(0, 4, 0, 0)) };
@@ -174,6 +220,15 @@ namespace GreekFlow
             _loading = true;
             try
             {
+                // On or paused, at the top.
+                bool on = _tray.IsOn;
+                string? key = Hotkey.IsSet ? Hotkey.ToText(Hotkey.Current) : null;
+                _statusDot.ForeColor = on ? Theme.Accent : Theme.Off;
+                _statusTitle.Text = on ? L.StatusOn : L.StatusOff;
+                _statusDetail.Text = on ? L.StatusOnDetail(key) : L.StatusOffDetail(key);
+                _toggle.Text = on ? L.Pause : L.TurnOn;
+                SetAccent(_toggle, filled: !on); // when paused, turning it on is the thing to do
+
                 Mode mode = Settings.Mode;
                 _keyboardFix.Checked = mode == Mode.KeyboardFix;
                 _greeklish.Checked = mode == Mode.Greeklish;

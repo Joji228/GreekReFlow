@@ -14,9 +14,10 @@ namespace GreekFlow
     /// </summary>
     internal sealed class ShortcutsGuide
     {
+        /// <summary>The keys, as on the key caps here and in How to use. The same in both languages.</summary>
+        public const string DoubleShiftKeys = "Shift × 2", UndoKeys = "Backspace × 2";
+
         private readonly CheckBox _doubleShift, _undo;
-        private readonly CheckBox? _on;
-        private readonly Func<bool>? _isOn;
         private readonly Label _doubleShiftDetail;
         private bool _loading;
 
@@ -26,36 +27,37 @@ namespace GreekFlow
         /// <param name="width">The width it may take.</param>
         /// <param name="settingsChanged">Double Shift or Backspace × 2 was turned on or off.</param>
         /// <param name="hotkeyChanged">The on/off shortcut changed.</param>
-        /// <param name="isOn">Whether GreekReFlow is on, to show it in the on/off row; null to leave that out (before it runs).</param>
-        /// <param name="toggle">Turns GreekReFlow on or off, from that row.</param>
-        public ShortcutsGuide(ThemedForm form, Font small, Font strong, int width, Action settingsChanged, Action hotkeyChanged,
-            Func<bool>? isOn = null, Action? toggle = null)
+        public ShortcutsGuide(ThemedForm form, Font small, Font strong, int width, Action settingsChanged, Action hotkeyChanged)
         {
-            _isOn = isOn;
-            // Key cap | what it does | on or off, at the right.
-            int capColumn = form.LogicalToDeviceUnits(116), stateColumn = form.LogicalToDeviceUnits(104);
+            // Key cap | what it does | at the right, what changes it: the buttons, or an on/off tick. In a narrow
+            // window (the welcome guide) the shortcut's buttons go under its text instead, which keeps its room.
+            bool narrow = width < form.LogicalToDeviceUnits(640);
+            int capColumn = form.LogicalToDeviceUnits(116), stateColumn = form.LogicalToDeviceUnits(narrow ? 104 : 196);
             int textWidth = width - capColumn - stateColumn;
             Panel = new TableLayoutPanel { AutoSize = true, ColumnCount = 3, Margin = Padding.Empty, Anchor = AnchorStyles.Top | AnchorStyles.Left };
             Panel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, capColumn));
             Panel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, textWidth));
             Panel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, stateColumn));
 
-            // On/off: the key cap is the picker's, so it shows the shortcut in use (or "none").
+            // On/off: the key cap is the picker's, so it shows the shortcut in use (or "none"), with the buttons that
+            // change or remove it. Whether GreekReFlow itself is on is shown apart (the settings window's top bar),
+            // so the ticks in this table only ever mean "this shortcut works".
             Picker = new HotkeyPicker(form, small, textWidth);
             Picker.Changed += hotkeyChanged;
             TableLayoutPanel onOff = Cell(form, L.ShortcutToggleTitle, L.ShortcutToggleDetail, small, strong, textWidth, out _);
-            onOff.Controls.Add(Picker.Actions);
-            onOff.Controls.Add(Picker.Note);
-            if (isOn != null && toggle != null)
+            if (narrow)
             {
-                _on = StateBox(form);
-                _on.CheckedChanged += (s, e) =>
-                {
-                    ShowState(_on);
-                    if (!_loading) toggle();
-                };
+                Picker.Actions.Margin = form.Scale(new Padding(0, 6, 0, 0));
+                onOff.Controls.Add(Picker.Actions);
+                onOff.Controls.Add(Picker.Note);
+                AddRow(form, Picker.Cap, onOff, null, first: true);
             }
-            AddRow(form, Picker.Cap, onOff, _on, first: true);
+            else
+            {
+                onOff.Controls.Add(Picker.Note);
+                Picker.Actions.MaximumSize = new Size(stateColumn, 0); // "Reset to Shift+Space" goes under the others
+                AddRow(form, Picker.Cap, onOff, Picker.Actions, first: true);
+            }
 
             TableLayoutPanel swap = Cell(form, L.ShortcutSwapTitle, L.ShortcutSwapDetail, small, strong, textWidth, out _doubleShiftDetail);
             _doubleShift = StateBox(form);
@@ -66,7 +68,7 @@ namespace GreekFlow
                 Settings.DoubleShift = _doubleShift.Checked;
                 settingsChanged();
             };
-            AddRow(form, form.KeyCap("Shift, Shift"), swap, _doubleShift, first: false);
+            AddRow(form, form.KeyCap(DoubleShiftKeys), swap, _doubleShift, first: false);
 
             TableLayoutPanel undo = Cell(form, L.ShortcutUndoTitle, L.ShortcutUndoDetail, small, strong, textWidth, out _);
             _undo = StateBox(form);
@@ -77,7 +79,7 @@ namespace GreekFlow
                 Settings.UndoWithBackspace = _undo.Checked;
                 settingsChanged();
             };
-            AddRow(form, form.KeyCap("Backspace × 2"), undo, _undo, first: false);
+            AddRow(form, form.KeyCap(UndoKeys), undo, _undo, first: false);
 
             Refresh();
         }
@@ -89,11 +91,6 @@ namespace GreekFlow
             try
             {
                 Picker.Show();
-                if (_on != null && _isOn != null)
-                {
-                    _on.Checked = _isOn();
-                    ShowState(_on);
-                }
                 _doubleShift.Checked = Settings.DoubleShift;
                 _undo.Checked = Settings.UndoWithBackspace;
                 // Double Shift only does something when fixing the keyboard language.
@@ -109,11 +106,11 @@ namespace GreekFlow
             }
         }
 
-        private static void ShowState(CheckBox box) => box.Text = box.Checked ? L.StateOn : L.StateOff;
+        private static void ShowState(CheckBox box) => box.Text = box.Checked ? L.ShortcutOn : L.ShortcutOff;
 
         private void AddRow(ThemedForm form, Label cap, Control cell, Control? state, bool first)
         {
-            int top = first ? 0 : 12;
+            int top = first ? 0 : 14;
             cap.Anchor = AnchorStyles.Left | AnchorStyles.Top;
             cap.Margin = form.Scale(new Padding(0, top + 2, 8, 0));
             cell.Margin = form.Scale(new Padding(0, top, 8, 0));
@@ -122,7 +119,7 @@ namespace GreekFlow
             Panel.Controls.Add(cell, 1, row);
             if (state == null) return;
             state.Anchor = AnchorStyles.Left | AnchorStyles.Top;
-            state.Margin = form.Scale(new Padding(0, top + 8, 0, 0));
+            state.Margin = form.Scale(new Padding(0, top + (state is CheckBox ? 8 : 0), 0, 0));
             Panel.Controls.Add(state, 2, row);
         }
 
@@ -136,6 +133,6 @@ namespace GreekFlow
             return cell;
         }
 
-        private static CheckBox StateBox(ThemedForm form) => form.CheckBox(L.StateOff, first: true);
+        private static CheckBox StateBox(ThemedForm form) => form.CheckBox(L.ShortcutOff, first: true);
     }
 }

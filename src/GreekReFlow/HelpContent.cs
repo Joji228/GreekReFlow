@@ -14,8 +14,8 @@ namespace GreekFlow
         {
             string onOff = Hotkey.ToText(Hotkey.Current, spaced: true);
             List<(string Keys, string Action)> shortcuts = new List<(string, string)> { (onOff, L.ShortcutToggleTitle) };
-            if (Settings.UndoWithBackspace) shortcuts.Add(("Backspace × 2", L.ShortcutUndoTitle));
-            if (mode == Mode.KeyboardFix && Settings.DoubleShift) shortcuts.Add(("Shift, Shift", L.ShortcutSwapTitle));
+            if (Settings.UndoWithBackspace) shortcuts.Add((ShortcutsGuide.UndoKeys, L.ShortcutUndoTitle));
+            if (mode == Mode.KeyboardFix && Settings.DoubleShift) shortcuts.Add((ShortcutsGuide.DoubleShiftKeys, L.ShortcutSwapTitle));
             if (mode == Mode.Greeklish) shortcuts.Add(("Alt + Shift", L.HelpGreekKeyboard));
             return new DialogContent(
                 Title: L.HelpTitle,

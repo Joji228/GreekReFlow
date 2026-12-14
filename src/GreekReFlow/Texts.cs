@@ -27,8 +27,6 @@ namespace GreekFlow
         public static string Next => T("Επόμενο", "Next");
         public static string Finish => T("Τέλος", "Finish");
         public static string Loading => T("ΦΟΡΤΩΝΕΙ…", "LOADING…");
-        public static string StateOn => T("Ενεργό", "On");
-        public static string StateOff => T("Ανενεργό", "Off");
 
         // --- Tray menu and tip ---
         public static string TurnOn => T("Ενεργοποίηση", "Turn on");
@@ -85,11 +83,23 @@ namespace GreekFlow
         public static string LookDark => T("Σκούρα", "Dark");
         public static string LookWindows => T("Όπως τα Windows", "Like Windows");
         public static string ListsHeading => T("ΟΙ ΛΙΣΤΕΣ ΣΑΣ", "YOUR LISTS");
+        public static string ListsNote => T("Ανοίγουν στο Σημειωματάριο, ένα στοιχείο ανά γραμμή.", "They open in Notepad, one entry per line.");
         public static string KeptWordsLink => T("Λέξεις που δεν αλλάζουν…", "Words kept as typed…");
         public static string ExcludedAppsLink => T("Προγράμματα χωρίς διόρθωση…", "Apps where it's off…");
         public static string WelcomeGuideLink => T("Οδηγός έναρξης", "Welcome guide");
         public static string HowToUse => T("Οδηγίες χρήσης", "How to use");
         public static string About => T("Σχετικά", "About");
+
+        // --- On or off, at the top of the settings window ---
+        public static string StatusOn => T("Το GreekReFlow είναι ενεργό", "GreekReFlow is on");
+        public static string StatusOff => T("Το GreekReFlow είναι σε παύση", "GreekReFlow is paused");
+        public static string StatusOnDetail(string? hotkey) => hotkey != null
+            ? T($"Διορθώνει ό,τι γράφετε. Παύση εδώ ή με {hotkey}.", $"Fixing what you type. Pause it here or with {hotkey}.")
+            : T("Διορθώνει ό,τι γράφετε. Παύση εδώ ή από το α.", "Fixing what you type. Pause it here or from the α.");
+        public static string StatusOffDetail(string? hotkey) => hotkey != null
+            ? T($"Δεν διορθώνει τίποτα. Ενεργοποίηση εδώ ή με {hotkey}.", $"Not fixing anything. Turn it on here or with {hotkey}.")
+            : T("Δεν διορθώνει τίποτα. Ενεργοποίηση εδώ ή από το α.", "Not fixing anything. Turn it on here or from the α.");
+        public static string Pause => T("Παύση", "Pause");
 
         // --- Shortcuts ---
         public static string ShortcutsHeading => T("ΣΥΝΤΟΜΕΥΣΕΙΣ", "SHORTCUTS");
@@ -99,13 +109,16 @@ namespace GreekFlow
         public static string ShortcutSwapDetail => T("Shift δύο φορές γρήγορα: η λέξη που μόλις γράψατε αλλάζει γλώσσα.", "Shift twice, quickly: the word you just typed changes language.");
         public static string ShortcutSwapOnlyKeyboardFix => T("Μόνο στη διόρθωση γλώσσας πληκτρολογίου.", "Only when fixing the keyboard language.");
         public static string ShortcutUndoTitle => T("Αναίρεση διόρθωσης", "Undo a fix");
-        public static string ShortcutUndoDetail => T("Αμέσως μετά από διόρθωση: επαναφέρει ό,τι γράψατε και κρατά τη λέξη όπως είναι.",
-            "Right after a fix: puts back what you typed and leaves that word alone.");
+        public static string ShortcutUndoDetail => T("Αμέσως μετά από διόρθωση: την αναιρεί, και η λέξη δεν αλλάζει ξανά.",
+            "Right after a fix: undoes it, and that word is left alone from then on.");
 
         // --- The on/off shortcut ---
         public static string HotkeyNone => T("Καμία", "None");
-        public static string HotkeyChange => T("Αλλαγή", "Change");
-        public static string HotkeyRemove => T("Χωρίς συντόμευση", "No shortcut");
+        public static string HotkeyChange => T("Αλλαγή…", "Change…");
+        public static string HotkeySet => T("Ορισμός συντόμευσης…", "Set a shortcut…");
+        public static string HotkeyRemove => T("Αφαίρεση", "Remove");
+        public static string ShortcutOn => T("Ενεργή", "On");
+        public static string ShortcutOff => T("Ανενεργή", "Off");
         public static string HotkeyReset(string standard) => T($"Επαναφορά σε {standard}", $"Reset to {standard}");
         public static string HotkeyPress => T("Πατήστε τη νέα συντόμευση…", "Press the new shortcut…");
         public static string HotkeyHowTo => T("Κρατήστε Ctrl, Alt ή Shift και πατήστε ένα πλήκτρο. Esc για ακύρωση.", "Hold Ctrl, Alt or Shift and press a key. Esc to cancel.");
