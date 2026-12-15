@@ -254,8 +254,14 @@ function WebBoxChecks($label, $count, $cases = $webCases) {
                     [E2E]::Type($step[1])
                     $script:keys += $step[1].Length
                 }
-                Start-Sleep -Milliseconds 1200
-                $title = [E2E]::Title($window) -replace '^WebBox: ', ''
+                # The slow box can be seconds behind the keys: wait until it has shown the same for a second.
+                $title = $null; $same = 0
+                foreach ($wait in 1..60) {
+                    Start-Sleep -Milliseconds 250
+                    $now = [E2E]::Title($window)
+                    if ($now -ceq $title) { if (++$same -ge 4) { break } } else { $title = $now; $same = 0 }
+                }
+                $title = $title -replace '^WebBox: ', ''
                 $erased = [int]($title -replace '\|.*$', '')
                 $text = $title -replace '^\d+\|', ''
                 $layout = [E2E]::Layout($box)
