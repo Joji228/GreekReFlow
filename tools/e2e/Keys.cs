@@ -174,6 +174,49 @@ public static class E2E
         Thread.Sleep(300);
     }
 
+    [DllImport("oleacc.dll")] static extern int AccessibleObjectFromWindow(IntPtr hwnd, uint id, ref Guid iid, [MarshalAs(UnmanagedType.IUnknown)] out object obj);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc proc, IntPtr l);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hWnd);
+
+    /// <summary>"Clicks" a link the way a screen reader does: the default action of its first link. Returns the error, if any.</summary>
+    public static string AccessibleClick(IntPtr control)
+    {
+        try
+        {
+            Guid iid = new Guid("618736E0-3C3D-11CF-810C-00AA00389B71"); // IAccessible
+            object acc;
+            int hr = AccessibleObjectFromWindow(control, 0xFFFFFFFC, ref iid, out acc); // OBJID_CLIENT
+            if (hr != 0 || acc == null) return "no accessible object " + hr;
+            System.Threading.ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try { acc.GetType().InvokeMember("accDoDefaultAction", System.Reflection.BindingFlags.InvokeMethod, null, acc, new object[] { 1 }); }
+                catch { }
+            });
+            Thread.Sleep(300);
+            return "";
+        }
+        catch (Exception e) { return e.GetType().Name + ": " + e.Message; }
+    }
+
+    /// <summary>The visible top-level windows of a process, as "class 'title'", for the log.</summary>
+    public static string WindowsOf(int processId)
+    {
+        StringBuilder list = new StringBuilder();
+        EnumWindows((h, l) =>
+        {
+            uint pid;
+            GetWindowThreadProcessId(h, out pid);
+            if (pid == processId && IsWindowVisible(h))
+            {
+                StringBuilder cls = new StringBuilder(64);
+                GetClassName(h, cls, cls.Capacity);
+                list.Append(cls).Append(" '").Append(Title(h)).Append("'; ");
+            }
+            return true;
+        }, IntPtr.Zero);
+        return list.ToString();
+    }
+
     /// <summary>Presses a dialog button (BM_CLICK), posted so whatever it opens next doesn't block.</summary>
     public static void PressButton(IntPtr button)
     {

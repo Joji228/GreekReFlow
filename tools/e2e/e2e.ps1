@@ -579,20 +579,33 @@ Start-Sleep -Milliseconds 500
 $link = [E2E]::ChildWithText($settings, 'Uninstall…')
 Shot 'uninstall-settings'
 $asked = $false; $cancelKept = $false; $asked2 = $false; $doneShown = $false
+# Opens the confirmation: a click sent to the link; if that doesn't take, the screen reader's way; then a real click.
+function Open-Uninstall {
+    foreach ($how in 'posted click', 'accessible', 'mouse') {
+        [E2E]::SetForegroundWindow($settings) | Out-Null
+        Start-Sleep -Milliseconds 300
+        switch ($how) {
+            'posted click' { [E2E]::PostClick($link) }
+            'accessible' { $err = [E2E]::AccessibleClick($link); if ($err) { $null = Say "  accessible click: $err" } }
+            'mouse' { [E2E]::ClickIn($link, 0.2, 0.5) }
+        }
+        for ($i = 0; $i -lt 10; $i++) {
+            Start-Sleep -Milliseconds 300
+            $b = [E2E]::FindWindow('#32770', 'GreekReFlow')
+            if ($b -ne [IntPtr]::Zero) { $null = Say "  Uninstall opened by: $how"; return $b }
+        }
+        $null = Say "  Uninstall not opened by: $how; app windows: $([E2E]::WindowsOf($u.Id))"
+    }
+    return [IntPtr]::Zero
+}
 if ($link -ne [IntPtr]::Zero) {
-    [E2E]::PostClick($link)
-    Start-Sleep -Seconds 2
-    $box = [E2E]::FindWindow('#32770', 'GreekReFlow')
+    $box = Open-Uninstall
     $asked = $box -ne [IntPtr]::Zero
     Shot 'uninstall-confirm'
     if ($asked) { [E2E]::SetForegroundWindow($box) | Out-Null; Start-Sleep -Milliseconds 300; [E2E]::Tap(0x0D, $false) }   # Enter: No
     Start-Sleep -Seconds 2
     $cancelKept = -not $u.HasExited -and (Test-Path 'HKCU:\Software\GreekReFlow') -and (Test-Path $uExe) -and (Test-Path (Join-Path $appData 'kept-words.txt'))
-    [E2E]::SetForegroundWindow($settings) | Out-Null
-    Start-Sleep -Milliseconds 500
-    [E2E]::PostClick($link)
-    Start-Sleep -Seconds 2
-    $box = [E2E]::FindWindow('#32770', 'GreekReFlow')
+    $box = Open-Uninstall
     $yes = if ($box -ne [IntPtr]::Zero) { [E2E]::ChildWithText($box, '&Yes') } else { [IntPtr]::Zero }
     $asked2 = $yes -ne [IntPtr]::Zero
     if ($asked2) { [E2E]::SetForegroundWindow($box) | Out-Null; Start-Sleep -Milliseconds 300; [E2E]::PressButton($yes) }
@@ -618,6 +631,7 @@ $ok = $asked -and $cancelKept -and $asked2 -and $doneShown -and $othersKept -and
 if ($ok) { $script:passed++ } else { $script:failed++ }
 Say ("{0} Uninstall: link found {1}, asked {2}, Enter kept everything {3}, Yes asked {4}, done shown {5}; removed: {6}; folder around it kept {7}" -f ($(if ($ok) { 'PASS' } else { 'FAIL' })),
     ($link -ne [IntPtr]::Zero), $asked, $cancelKept, $asked2, $doneShown, (($gone.GetEnumerator() | ForEach-Object { "$($_.Key) $($_.Value)" }) -join ', '), $othersKept)
+if (-not $ok -and (Test-Path $errors)) { Say "errors.txt after the uninstall check:"; Get-Content $errors | ForEach-Object { Say "  $_" } }
 Get-Process | Where-Object { $_.ProcessName -like 'GreekReFlow*' } | Stop-Process -Force -ErrorAction SilentlyContinue
 $size = (Get-Item $exe).Length
 $zip = Join-Path $env:TEMP 'GreekReFlow-win-x64.zip'
