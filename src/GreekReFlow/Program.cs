@@ -1120,9 +1120,6 @@ namespace GreekFlow
         [DllImport("user32.dll")]
         private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
 
-        [DllImport("user32.dll")]
-        private static extern IntPtr GetKeyboardLayout(uint idThread);
-
         private const uint EVENT_SYSTEM_FOREGROUND = 0x0003;
         private const uint WINEVENT_OUTOFCONTEXT = 0x0000;
         private delegate void WinEventDelegate(IntPtr hook, uint eventType, IntPtr window, int idObject, int idChild, uint thread, uint time);
@@ -1140,9 +1137,8 @@ namespace GreekFlow
 
         private static bool IsTargetKeyboardLayoutActive()
         {
-            IntPtr foregroundWindow = GetForegroundWindow();
-            uint threadId = GetWindowThreadProcessId(foregroundWindow, out _);
-            IntPtr hkl = GetKeyboardLayout(threadId);
+            // The box being typed in, which in Teams and other WebView2 apps keeps its own keyboard.
+            IntPtr hkl = LayoutKeyboard.ForegroundLayout(out _);
             int langId = (int)((long)hkl & 0xFFFF);
 
             // Any English layout (US, UK, US-International…): the low 10 bits are the primary language.

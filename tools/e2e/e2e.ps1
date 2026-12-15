@@ -207,21 +207,23 @@ function ChromeCheck($name, $prepare, $keys, $expected) {
 # in its title how many characters were erased and what the box holds. "plain" is a text box; "slow" a rich text
 # box that does slow work on every key, like a busy chat app ---
 $webBoxExe = Join-Path (Get-Location) 'webbox\WebBox.exe'
+# Each case: name, steps (keyboard the box is switched to, keys typed), expected text, expected keyboard, and how
+# many characters may be erased (-1: any). A case of one step is written @(,@(...)) so PowerShell keeps it a list.
 $webCases = @(
     # The user switches the box to Greek (Alt+Shift) and types Greek: nothing may be erased or retyped.
-    @('Greek on Greek, nothing retyped', @(@($GR, 'ep ti ginetai den paei poly kala olo ayto to pragma fantazomai re sy den paw poly poly kala ti ginetai ua paei h den ua paei poly ')),
+    @('Greek on Greek, nothing retyped', @(,@($GR, 'ep ti ginetai den paei poly kala olo ayto to pragma fantazomai re sy den paw poly poly kala ti ginetai ua paei h den ua paei poly ')),
         'επ τι γινεται δεν παει πολυ καλα ολο αυτο το πραγμα φανταζομαι ρε συ δεν πας πολυ πολυ καλα τι γινεται θα παει η δεν θα παει πολυ ', '0408', 0),
     # English first, then the user switches the box to Greek and goes on in Greek.
     @('English, then switched to Greek by hand', @(@($EN, 'check this out '), @($GR, 'ti ginetai den paei poly kala ')),
         'check this out τι γινεται δεν παει πολυ καλα ', '0408', 0),
-    @('Greek typed on English is fixed', @(@($EN, 'kalhm;era ti k;aneiwq ua se p;arv thl;efvno ')), 'καλημέρα τι κάνεις; θα σε πάρω τηλέφωνο ', '0408', -1),
-    @('English typed on Greek is fixed', @(@($GR, 'hello world, the meeting is at five ')), 'hello world, the meeting is at five ', '0409', -1),
-    @('Mixed', @(@($EN, 'Ste;ile moy to report m;exri a;yrio. ')), 'Στείλε μου το report μέχρι αύριο. ', '0408', -1),
-    @('English on English, nothing retyped', @(@($EN, 'the meeting is at five, ok? ')), 'the meeting is at five, ok? ', '0409', 0)
+    @('Greek typed on English is fixed', @(,@($EN, 'kalhm;era ti k;aneiwq ua se p;arv thl;efvno ')), 'καλημέρα τι κάνεις; θα σε πάρω τηλέφωνο ', '0408', -1),
+    @('English typed on Greek is fixed', @(,@($GR, 'hello world, the meeting is at five ')), 'hello world, the meeting is at five ', '0409', -1),
+    @('Mixed', @(,@($EN, 'Ste;ile moy to report m;exri a;yrio. ')), 'Στείλε μου το report μέχρι αύριο. ', '0408', -1),
+    @('English on English, nothing retyped', @(,@($EN, 'the meeting is at five, ok? ')), 'the meeting is at five, ok? ', '0409', 0)
 )
 
 # $count: $false for the build compared against, whose results are only reported.
-function WebBoxChecks($label, $count) {
+function WebBoxChecks($label, $count, $cases = $webCases) {
     if (-not (Test-Path $webBoxExe)) { Say 'WebBox not built: the WebView2 checks are skipped'; return }
     foreach ($kind in 'plain', 'slow') {
         $wb = Start-Process $webBoxExe -ArgumentList $kind -PassThru
@@ -240,7 +242,7 @@ function WebBoxChecks($label, $count) {
         Start-Sleep -Seconds 1
         foreach ($delay in 40, 8) {
             [E2E]::KeyDelay = $delay
-            foreach ($c in $webCases) {
+            foreach ($c in $cases) {
                 [E2E]::SetForegroundWindow($window) | Out-Null
                 Start-Sleep -Milliseconds 300
                 [E2E]::CtrlA_Delete()
@@ -329,6 +331,10 @@ Check $pad 'Greeklish 2' $EN 'steile mou to arxeio mexri avrio. ' 'στείλε 
 [E2E]::KeyDelay = 8
 Say "PERF Greeklish: typing: $(TypingCpu $gf $pad ('kalimera sas, sas stelnw thn prosfora gia to project kai tha sas enimeroso avrio gia to meeting. ' * 3))"
 [E2E]::KeyDelay = 40
+# Greeklish mode in a WebView2 box: Greek typed on the Greek keyboard must stay as it is.
+WebBoxChecks 'Greeklish' $true @(
+    @('Greeklish converted', @(,@($EN, 'kalimera sas, ti kaneis ')), 'καλημέρα σας, τι κάνεις ', '0409', -1),
+    @('Greek on Greek, nothing retyped', @(,@($GR, 'ti ginetai den paei poly kala ')), 'τι γινεται δεν παει πολυ καλα ', '0408', 0))
 Say "PERF Greeklish: idle: $(IdleCpu $gf 15)"
 Say "PERF Greeklish: after 15 s idle: $(Memory $gf)"
 Stop-GreekFlow $gf
