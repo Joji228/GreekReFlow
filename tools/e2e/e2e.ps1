@@ -580,7 +580,7 @@ $link = [E2E]::ChildWithText($settings, 'Uninstall…')
 Shot 'uninstall-settings'
 $asked = $false; $cancelKept = $false; $asked2 = $false; $doneShown = $false
 if ($link -ne [IntPtr]::Zero) {
-    [E2E]::Click($link)
+    [E2E]::PostClick($link)
     Start-Sleep -Seconds 2
     $box = [E2E]::FindWindow('#32770', 'GreekReFlow')
     $asked = $box -ne [IntPtr]::Zero
@@ -590,12 +590,12 @@ if ($link -ne [IntPtr]::Zero) {
     $cancelKept = -not $u.HasExited -and (Test-Path 'HKCU:\Software\GreekReFlow') -and (Test-Path $uExe) -and (Test-Path (Join-Path $appData 'kept-words.txt'))
     [E2E]::SetForegroundWindow($settings) | Out-Null
     Start-Sleep -Milliseconds 500
-    [E2E]::Click($link)
+    [E2E]::PostClick($link)
     Start-Sleep -Seconds 2
     $box = [E2E]::FindWindow('#32770', 'GreekReFlow')
     $yes = if ($box -ne [IntPtr]::Zero) { [E2E]::ChildWithText($box, '&Yes') } else { [IntPtr]::Zero }
     $asked2 = $yes -ne [IntPtr]::Zero
-    if ($asked2) { [E2E]::SetForegroundWindow($box) | Out-Null; Start-Sleep -Milliseconds 300; [E2E]::Click($yes) }
+    if ($asked2) { [E2E]::SetForegroundWindow($box) | Out-Null; Start-Sleep -Milliseconds 300; [E2E]::PressButton($yes) }
     Start-Sleep -Seconds 2
     $done = [E2E]::FindWindow('#32770', 'GreekReFlow')
     $doneShown = $done -ne [IntPtr]::Zero

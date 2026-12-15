@@ -160,8 +160,24 @@ public static class E2E
         return found;
     }
 
-    /// <summary>A left click in the middle of a window or control.</summary>
-    public static void Click(IntPtr control) => ClickIn(control, 0.5, 0.5);
+    /// <summary>
+    /// A left click sent to a control itself, near its top left (where a link's text starts), without moving the
+    /// mouse: it works even where the window isn't painted on screen. Posted, so a dialog it opens doesn't block.
+    /// </summary>
+    public static void PostClick(IntPtr control)
+    {
+        IntPtr at = (IntPtr)((8 << 16) | 6);
+        PostMessage(control, 0x0201, (IntPtr)1, at);   // WM_LBUTTONDOWN
+        PostMessage(control, 0x0202, IntPtr.Zero, at); // WM_LBUTTONUP
+        Thread.Sleep(300);
+    }
+
+    /// <summary>Presses a dialog button (BM_CLICK), posted so whatever it opens next doesn't block.</summary>
+    public static void PressButton(IntPtr button)
+    {
+        PostMessage(button, 0x00F5, IntPtr.Zero, IntPtr.Zero);
+        Thread.Sleep(300);
+    }
 
     public static void SetLayout(IntPtr window, string id)
     {
