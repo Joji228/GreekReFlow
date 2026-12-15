@@ -5,6 +5,11 @@ name: Windows end-to-end
 # The report (e2e.txt) and screenshots are saved as the run's "e2e-results" download.
 on:
   workflow_dispatch:
+    inputs:
+      compare:
+        description: 'A tag or commit to compare with in the WebView2 checks (e.g. v1.3.0), or empty'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -23,6 +28,18 @@ jobs:
       # An older Debug build, for the update check: only Debug builds can be pointed at a test release.
       - name: Publish an older Debug build
         run: dotnet publish src/GreekReFlow -c Debug -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:Version=1.2.0 -p:FileVersion=1.2.0.0 -o publish-debug
+      # A window whose typing box runs in another program (WebView2), as in new Teams.
+      - name: Build the WebView2 test window
+        run: dotnet publish tools/e2e/WebBox -c Release -r win-x64 --self-contained false -o webbox
+      - name: Publish the build to compare with
+        if: inputs.compare != ''
+        shell: pwsh
+        env:
+          COMPARE: ${{ inputs.compare }}
+        run: |
+          git fetch --depth=1 origin "$env:COMPARE"
+          git worktree add compare FETCH_HEAD
+          dotnet publish compare/src/GreekReFlow -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish-compare
       - name: Type into Notepad
         shell: pwsh
         run: ./tools/e2e/e2e.ps1

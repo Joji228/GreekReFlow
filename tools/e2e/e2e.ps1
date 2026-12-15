@@ -202,6 +202,81 @@ function ChromeCheck($name, $prepare, $keys, $expected) {
     Say ("{0} {1}: [{2}] -> [{3}] (expected [{4}])" -f ($(if ($ok) { 'PASS' } else { 'FAIL' })), $name, $keys, $text, $expected)
 }
 
+# --- A typing box that runs in another program (WebView2), as in new Teams and new Outlook. The box keeps its own
+# keyboard there: GreekReFlow must read the language from it and switch it, not the window around it. WebBox shows
+# in its title how many characters were erased and what the box holds. "plain" is a text box; "slow" a rich text
+# box that does slow work on every key, like a busy chat app ---
+$webBoxExe = Join-Path (Get-Location) 'webbox\WebBox.exe'
+$webCases = @(
+    # The user switches the box to Greek (Alt+Shift) and types Greek: nothing may be erased or retyped.
+    @('Greek on Greek, nothing retyped', @(@($GR, 'ep ti ginetai den paei poly kala olo ayto to pragma fantazomai re sy den paw poly poly kala ti ginetai ua paei h den ua paei poly ')),
+        'επ τι γινεται δεν παει πολυ καλα ολο αυτο το πραγμα φανταζομαι ρε συ δεν πας πολυ πολυ καλα τι γινεται θα παει η δεν θα παει πολυ ', '0408', 0),
+    # English first, then the user switches the box to Greek and goes on in Greek.
+    @('English, then switched to Greek by hand', @(@($EN, 'check this out '), @($GR, 'ti ginetai den paei poly kala ')),
+        'check this out τι γινεται δεν παει πολυ καλα ', '0408', 0),
+    @('Greek typed on English is fixed', @(@($EN, 'kalhm;era ti k;aneiwq ua se p;arv thl;efvno ')), 'καλημέρα τι κάνεις; θα σε πάρω τηλέφωνο ', '0408', -1),
+    @('English typed on Greek is fixed', @(@($GR, 'hello world, the meeting is at five ')), 'hello world, the meeting is at five ', '0409', -1),
+    @('Mixed', @(@($EN, 'Ste;ile moy to report m;exri a;yrio. ')), 'Στείλε μου το report μέχρι αύριο. ', '0408', -1),
+    @('English on English, nothing retyped', @(@($EN, 'the meeting is at five, ok? ')), 'the meeting is at five, ok? ', '0409', 0)
+)
+
+# $count: $false for the build compared against, whose results are only reported.
+function WebBoxChecks($label, $count) {
+    if (-not (Test-Path $webBoxExe)) { Say 'WebBox not built: the WebView2 checks are skipped'; return }
+    foreach ($kind in 'plain', 'slow') {
+        $wb = Start-Process $webBoxExe -ArgumentList $kind -PassThru
+        $window = [IntPtr]::Zero; $box = [IntPtr]::Zero
+        foreach ($wait in 1..60) {
+            Start-Sleep -Milliseconds 500
+            $wb.Refresh(); $window = $wb.MainWindowHandle
+            if ($window -ne [IntPtr]::Zero) { $box = [E2E]::WebTypingBox($window) }
+            if ($box -ne [IntPtr]::Zero) { break }
+        }
+        if ($box -eq [IntPtr]::Zero) {
+            Say "FAIL $label WebBox ${kind}: no WebView2 typing box after 30 s"; if ($count) { $script:failed++ }
+            $wb.Kill(); continue
+        }
+        GetWindowThreadProcessIdOf $window $box
+        Start-Sleep -Seconds 1
+        foreach ($delay in 40, 8) {
+            [E2E]::KeyDelay = $delay
+            foreach ($c in $webCases) {
+                [E2E]::SetForegroundWindow($window) | Out-Null
+                Start-Sleep -Milliseconds 300
+                [E2E]::CtrlA_Delete()
+                Start-Sleep -Milliseconds 300
+                $before = $null
+                foreach ($step in $c[1]) {
+                    [E2E]::SetLayout($box, $step[0])   # as Alt+Shift does: to the box with the cursor
+                    if ($before -eq $null) { $before = [E2E]::Layout($box) }
+                    [E2E]::Type($step[1])
+                    $script:keys += $step[1].Length
+                }
+                Start-Sleep -Milliseconds 1200
+                $title = [E2E]::Title($window) -replace '^WebBox: ', ''
+                $erased = [int]($title -replace '\|.*$', '')
+                $text = $title -replace '^\d+\|', ''
+                $layout = [E2E]::Layout($box)
+                $ok = ($text -ceq $c[2]) -and ($layout -eq $c[3]) -and ($c[4] -lt 0 -or $erased -eq $c[4])
+                if ($count) { if ($ok) { $script:passed++ } else { $script:failed++ } }
+                Say ("{0} {1} WebBox {2}, {3} ms per key, {4}: -> [{5}] (expected [{6}]); erased {7}; box keyboard {8} -> {9} (expected {10})" -f
+                    ($(if ($ok) { 'PASS' } else { 'FAIL' })), $label, $kind, $delay, $c[0], $text, $c[2], $erased, $before, $layout, $c[3])
+            }
+        }
+        [E2E]::KeyDelay = 40
+        Shot "webbox-$kind-$($label -replace '\W', '')"
+        $wb.Kill()
+    }
+}
+
+# Which programs the WebView2 window and its typing box belong to (they differ: that is what is tested).
+function GetWindowThreadProcessIdOf($window, $box) {
+    $p1 = 0; $p2 = 0
+    [E2E]::GetWindowThreadProcessId($window, [ref]$p1) | Out-Null
+    [E2E]::GetWindowThreadProcessId($box, [ref]$p2) | Out-Null
+    Say ("WebBox window process {0} ({1}), typing box process {2} ({3})" -f $p1, (Get-Process -Id $p1).ProcessName, $p2, (Get-Process -Id $p2).ProcessName)
+}
+
 # --- Keyboard fix mode ---
 Set-GreekFlow 'KeyboardFix'
 $gf = Start-GreekFlow
@@ -240,6 +315,8 @@ if ($chrome) {
     Get-Process chrome -ErrorAction SilentlyContinue | Stop-Process -Force
     Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
 }
+WebBoxChecks 'keyboard fix' $true
+Say "PERF keyboard fix: after the WebView2 checks: $(Memory $gf)"
 Stop-GreekFlow $gf
 
 # --- Greeklish mode, for comparison ---
@@ -392,6 +469,19 @@ if (Test-Path $debugExe) {
     Get-Process GreekReFlow -ErrorAction SilentlyContinue | Stop-Process -Force
     Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
 } else { Say "Update check skipped: no Debug build in publish-debug" }
+
+# --- The same WebView2 checks with an earlier build (publish-compare, if the run was asked for one), for comparison
+# only: its results are reported, not counted ---
+$compareExe = Join-Path (Get-Location) 'publish-compare\GreekReFlow.exe'
+if (Test-Path $compareExe) {
+    Set-GreekFlow 'KeyboardFix'
+    $exeSaved = $exe; $exe = $compareExe
+    $gf = Start-GreekFlow
+    Say "Comparison build: $((Get-Item $compareExe).VersionInfo.ProductVersion)"
+    WebBoxChecks 'BEFORE (comparison build)' $false
+    Stop-GreekFlow $gf
+    $exe = $exeSaved
+}
 
 $errors = Join-Path $env:APPDATA 'GreekReFlow\errors.txt'
 if (Test-Path $errors) { Say "errors.txt:"; Get-Content $errors | ForEach-Object { Say "  $_" } } else { Say "No errors logged" }

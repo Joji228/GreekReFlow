@@ -21,6 +21,10 @@ public static class E2E
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr hWnd, uint msg, IntPtr w, IntPtr l);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);
     [DllImport("user32.dll")] static extern int GetKeyboardLayoutList(int n, IntPtr[] list);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int max);
+    delegate bool EnumProc(IntPtr hWnd, IntPtr l);
+    [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent, EnumProc proc, IntPtr l);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr hWnd, StringBuilder name, int max);
 
     public static int KeyDelay = 40;
 
@@ -91,6 +95,27 @@ public static class E2E
         StringBuilder text = new StringBuilder(length + 1);
         SendMessage(edit, 0x000D, (IntPtr)(length + 1), text); // WM_GETTEXT
         return text.ToString();
+    }
+
+    public static string Title(IntPtr window)
+    {
+        StringBuilder text = new StringBuilder(4096);
+        GetWindowText(window, text, text.Capacity);
+        return text.ToString();
+    }
+
+    /// <summary>The window a WebView2 page types into (it belongs to the WebView2 program, not to the app), or zero.</summary>
+    public static IntPtr WebTypingBox(IntPtr window)
+    {
+        IntPtr found = IntPtr.Zero;
+        EnumChildWindows(window, (h, l) =>
+        {
+            StringBuilder name = new StringBuilder(64);
+            GetClassName(h, name, name.Capacity);
+            if (name.ToString() == "Chrome_RenderWidgetHostHWND") { found = h; return false; }
+            return true;
+        }, IntPtr.Zero);
+        return found;
     }
 
     public static string Layout(IntPtr window)

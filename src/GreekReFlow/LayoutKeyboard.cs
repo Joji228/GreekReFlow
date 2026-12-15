@@ -41,9 +41,42 @@ namespace GreekFlow
         /// <summary>The keyboard layout of the window the user is typing in.</summary>
         public static IntPtr ForegroundLayout(out uint threadId)
         {
-            threadId = GetWindowThreadProcessId(GetForegroundWindow(), out _);
+            TypingWindow(out threadId);
             return GetKeyboardLayout(threadId);
         }
+
+        /// <summary>
+        /// The window keys go to, and its thread: the window in front, or, when its typing box runs in another
+        /// program (new Teams, new Outlook and other apps built on WebView2), that box. The box keeps its own
+        /// keyboard there, so the language is read from it and a switch is sent to it.
+        /// </summary>
+        public static IntPtr TypingWindow(out uint threadId)
+        {
+            IntPtr window = GetForegroundWindow();
+            threadId = GetWindowThreadProcessId(window, out _);
+            GUITHREADINFO info = new GUITHREADINFO { cbSize = Marshal.SizeOf<GUITHREADINFO>() };
+            if (threadId != 0 && GetGUIThreadInfo(threadId, ref info) && info.hwndFocus != IntPtr.Zero)
+            {
+                uint focusThread = GetWindowThreadProcessId(info.hwndFocus, out _);
+                if (focusThread != 0 && focusThread != threadId)
+                {
+                    threadId = focusThread;
+                    return info.hwndFocus;
+                }
+            }
+            return window;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct GUITHREADINFO
+        {
+            public int cbSize, flags;
+            public IntPtr hwndActive, hwndFocus, hwndCapture, hwndMenuOwner, hwndMoveSize, hwndCaret;
+            public int caretLeft, caretTop, caretRight, caretBottom;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern bool GetGUIThreadInfo(uint idThread, ref GUITHREADINFO lpgui);
 
         /// <summary>The first installed layout of that language (as in the language bar), or zero if there is none.</summary>
         public static IntPtr InstalledLayout(KeyboardLanguage language)

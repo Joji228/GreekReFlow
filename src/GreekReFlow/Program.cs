@@ -691,9 +691,8 @@ namespace GreekFlow
                 if (layout == IntPtr.Zero) layout = LayoutKeyboard.InstalledLayout(target);
                 if (layout != IntPtr.Zero)
                 {
-                    IntPtr window = GetForegroundWindow();
+                    IntPtr window = LayoutKeyboard.TypingWindow(out _switchedThread);
                     _switchedTo = target;
-                    _switchedThread = GetWindowThreadProcessId(window, out _);
                     _switchedUntil = Environment.TickCount64 + 500;
                     if (action.SendKeyFirst && _switchTimer != null)
                     {
