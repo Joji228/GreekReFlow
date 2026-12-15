@@ -167,6 +167,8 @@ public static class E2E
     public static void PostClick(IntPtr control)
     {
         IntPtr at = (IntPtr)((8 << 16) | 6);
+        PostMessage(control, 0x0200, IntPtr.Zero, at); // WM_MOUSEMOVE: a link only takes a click it is hovered
+        Thread.Sleep(100);
         PostMessage(control, 0x0201, (IntPtr)1, at);   // WM_LBUTTONDOWN
         PostMessage(control, 0x0202, IntPtr.Zero, at); // WM_LBUTTONUP
         Thread.Sleep(300);
