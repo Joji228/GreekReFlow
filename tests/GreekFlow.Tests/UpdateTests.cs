@@ -74,6 +74,33 @@ public class ReleaseFeedTests
         Assert.Null(Read(Release(prefix: "https://example.com/releases/download/")));
         Assert.Null(Read("{\"message\":\"Not Found\"}"));
     }
+
+    [Fact]
+    public void TheZipNamedWithItsVersionIsPreferred()
+    {
+        // From 1.3.3 a release has both: GreekReFlow-1.3.3-win-x64.zip for people, GreekReFlow-win-x64.zip for 1.3.2 and earlier.
+        string json = Release("v1.3.3").Replace("\"assets\":[",
+            $"\"assets\":[{{\"name\":\"GreekReFlow-1.3.3-win-x64.zip\",\"browser_download_url\":\"{Prefix}v1.3.3/GreekReFlow-1.3.3-win-x64.zip\"}},");
+        Assert.EndsWith("/v1.3.3/GreekReFlow-1.3.3-win-x64.zip", Read(json)!.ZipUrl);
+        Assert.EndsWith("/v1.3.3/GreekReFlow-win-x64.zip", Read(Release("v1.3.3"))!.ZipUrl); // only the old name: still found
+    }
+
+    [Theory]
+    [InlineData("GreekReFlow-1.3.3.exe", true)]
+    [InlineData("greekreflow-10.0.12.EXE", true)]
+    [InlineData("GreekReFlow.exe", false)]
+    [InlineData("GreekReFlow-1.3.3 (1).exe", false)]
+    [InlineData("MyTyping.exe", false)]
+    [InlineData("GreekReFlow-1.3.exe", false)]
+    public void OnlyAnExeNamedWithItsVersionIsRenamedOnUpdate(string name, bool versioned) =>
+        Assert.Equal(versioned, ReleaseFeed.IsVersionedExeName(name));
+
+    [Fact]
+    public void VersionedNames()
+    {
+        Assert.Equal("GreekReFlow-1.3.3-win-x64.zip", ReleaseFeed.VersionedZipName(new Version(1, 3, 3, 0)));
+        Assert.Equal("GreekReFlow-1.4.0.exe", ReleaseFeed.VersionedExeName(new Version(1, 4)));
+    }
 }
 
 public class UpdateScheduleTests

@@ -228,6 +228,21 @@ namespace GreekFlow
         internal void ShowHelp() => InfoDialog.Show(HelpContent.Help(Settings.Mode), appIcon);
         internal void ShowAbout() => InfoDialog.Show(HelpContent.About(CheckForUpdates), appIcon);
 
+        /// <summary>
+        /// Uninstall, after asking: No is the default, so Enter or a stray click can't remove anything. Then everything
+        /// is deleted and the app closes; the exe goes once it has closed.
+        /// </summary>
+        internal void Uninstall(IWin32Window owner)
+        {
+            if (MessageBox.Show(owner, L.UninstallConfirm, "GreekReFlow", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+                return;
+            Uninstaller.RemoveData();
+            MessageBox.Show(owner, L.UninstallDone, "GreekReFlow", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            Uninstaller.RemoveExeAfterExit();
+            notifyIcon.Visible = false;
+            Application.Exit();
+        }
+
         /// <summary>"Keep off in Visual Studio Code": one click to stop GreekFlow in the app the user was just typing in.</summary>
         private void UpdateAppMenuItem()
         {

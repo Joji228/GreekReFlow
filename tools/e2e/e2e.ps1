@@ -407,16 +407,25 @@ if (Test-Path $debugExe) {
     $feed = Join-Path $env:TEMP 'greekreflow-feed'
     Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $feed
     New-Item -ItemType Directory -Force $feed | Out-Null
-    $newZip = Join-Path $feed 'GreekReFlow-win-x64.zip'
-    Compress-Archive -Force $exe $newZip
-    $sums = "{0}  GreekReFlow-win-x64.zip`n{1}  GreekReFlow.exe`n" -f (Get-FileHash $newZip -Algorithm SHA256).Hash.ToLower(), (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
-    [IO.File]::WriteAllText((Join-Path $feed 'SHA256SUMS.txt'), $sums)
     $v = [Version](Get-Item $exe).VersionInfo.FileVersion
     $tag = "v$($v.Major).$($v.Minor).$($v.Build)"
+    $ver = $tag.Substring(1)
+    # As released: GreekReFlow-<ver>-win-x64.zip (GreekReFlow-<ver>/GreekReFlow-<ver>.exe), and the fixed-name zip for old versions.
+    $newZip = Join-Path $feed 'GreekReFlow-win-x64.zip'
+    Compress-Archive -Force $exe $newZip
+    $stage = Join-Path $feed "stage\GreekReFlow-$ver"
+    New-Item -ItemType Directory -Force $stage | Out-Null
+    Copy-Item $exe (Join-Path $stage "GreekReFlow-$ver.exe")
+    $versionedZip = Join-Path $feed "GreekReFlow-$ver-win-x64.zip"
+    Compress-Archive -Force $stage $versionedZip
+    $exeHash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+    $sums = "{0} *GreekReFlow-$ver-win-x64.zip`n{1} *GreekReFlow-$ver.exe`n{2} *GreekReFlow-win-x64.zip`n{1} *GreekReFlow.exe`n" -f (Get-FileHash $versionedZip -Algorithm SHA256).Hash.ToLower(), $exeHash, (Get-FileHash $newZip -Algorithm SHA256).Hash.ToLower()
+    [IO.File]::WriteAllText((Join-Path $feed 'SHA256SUMS.txt'), $sums)
     $release = @{
         tag_name = $tag; draft = $false; prerelease = $false; html_url = 'http://127.0.0.1:8124/'
         body = "### What's new in $tag`n`n- **A test release** made by the end-to-end test.`n`n### SHA-256`n``````n$sums``````"
         assets = @(
+            @{ name = "GreekReFlow-$ver-win-x64.zip"; browser_download_url = "http://127.0.0.1:8124/GreekReFlow-$ver-win-x64.zip" },
             @{ name = 'GreekReFlow-win-x64.zip'; browser_download_url = 'http://127.0.0.1:8124/GreekReFlow-win-x64.zip' },
             @{ name = 'SHA256SUMS.txt'; browser_download_url = 'http://127.0.0.1:8124/SHA256SUMS.txt' })
     }
@@ -479,6 +488,47 @@ if (Test-Path $debugExe) {
     Say ("{0} Update from {1} to a test release {2}: window shown {3}, exe now {4}, new version running {5}" -f ($(if ($ok) { 'PASS' } else { 'FAIL' })),
         $oldVersion, $tag, $shown, $updatedTo, ($running.Count -eq 1))
     Get-Process GreekReFlow -ErrorAction SilentlyContinue | Stop-Process -Force
+
+    # An exe named with its version (as downloaded from 1.3.3 on) takes the new version's name, the old one is
+    # deleted, and "Start with Windows" follows it.
+    $vFolder = Join-Path $env:TEMP 'greekreflow-old-versioned'
+    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $vFolder
+    New-Item -ItemType Directory -Force $vFolder | Out-Null
+    $oldExe2 = Join-Path $vFolder 'GreekReFlow-1.2.0.exe'
+    $newExe2 = Join-Path $vFolder "GreekReFlow-$ver.exe"
+    Copy-Item $debugExe $oldExe2
+    Set-GreekFlow 'KeyboardFix'
+    Set-ItemProperty 'HKCU:\Software\GreekReFlow' CheckForUpdates 1 -Type DWord
+    Remove-ItemProperty -ErrorAction SilentlyContinue 'HKCU:\Software\GreekReFlow' LastUpdateCheck, SkippedVersion
+    $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+    Set-ItemProperty $runKey GreekReFlow "`"$oldExe2`" --startup"
+    $env:GREEKREFLOW_TEST_FEED = 'http://127.0.0.1:8124/latest.json'
+    $old2 = Start-Process $oldExe2 -PassThru
+    $env:GREEKREFLOW_TEST_FEED = $null
+    $dialog = [IntPtr]::Zero
+    for ($i = 0; $i -lt 90 -and $dialog -eq [IntPtr]::Zero; $i++) {
+        Start-Sleep -Seconds 1
+        $dialog = [E2E]::FindWindow([NullString]::Value, 'GreekReFlow update')
+    }
+    if ($dialog -ne [IntPtr]::Zero) {
+        [E2E]::SetForegroundWindow($dialog) | Out-Null
+        Start-Sleep -Milliseconds 500
+        [E2E]::Tap(0x09, $false)   # Tab: Later -> Update
+        Start-Sleep -Milliseconds 200
+        [E2E]::Tap(0x0D, $false)   # Enter: Update
+    }
+    for ($i = 0; $i -lt 60 -and -not (Test-Path $newExe2); $i++) { Start-Sleep -Seconds 1 }
+    Start-Sleep -Seconds 8   # the new version deletes the old exe once that has closed
+    $renamedVersion = if (Test-Path $newExe2) { (Get-Item $newExe2).VersionInfo.FileVersion } else { '' }
+    $oldGone = -not (Test-Path $oldExe2) -and -not (Test-Path "$newExe2.old") -and -not (Test-Path "$newExe2.new")
+    $running2 = @(Get-Process | Where-Object { $_.Path -eq $newExe2 })
+    $startup = (Get-ItemProperty $runKey -ErrorAction SilentlyContinue).GreekReFlow
+    $ok = ($dialog -ne [IntPtr]::Zero) -and $renamedVersion -eq (Get-Item $exe).VersionInfo.FileVersion -and $oldGone -and $running2.Count -eq 1 -and "$startup" -like "*$newExe2*"
+    if ($ok) { $script:passed++ } else { $script:failed++ }
+    Say ("{0} Update of GreekReFlow-1.2.0.exe: window shown {1}, now GreekReFlow-{2}.exe version {3}, old exe gone {4}, running {5}, startup entry [{6}]" -f ($(if ($ok) { 'PASS' } else { 'FAIL' })),
+        ($dialog -ne [IntPtr]::Zero), $ver, $renamedVersion, $oldGone, ($running2.Count -eq 1), $startup)
+    Get-Process | Where-Object { $_.ProcessName -like 'GreekReFlow*' } | Stop-Process -Force
+    Remove-ItemProperty -ErrorAction SilentlyContinue $runKey GreekReFlow
     Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
 } else { Say "Update check skipped: no Debug build in publish-debug" }
 
@@ -497,6 +547,78 @@ if (Test-Path $compareExe) {
 
 $errors = Join-Path $env:APPDATA 'GreekReFlow\errors.txt'
 if (Test-Path $errors) { Say "errors.txt:"; Get-Content $errors | ForEach-Object { Say "  $_" } } else { Say "No errors logged" }
+
+# --- Uninstall, last (it deletes the settings and errors.txt): Settings → Uninstall…. Enter answers No (the
+# default), so nothing happens; Yes removes the settings, lists, startup entry, the exe and its own folder, and
+# leaves the folder around that alone ---
+$v = [Version](Get-Item $exe).VersionInfo.FileVersion
+$ver = "$($v.Major).$($v.Minor).$($v.Build)"
+$uFolder = Join-Path $env:TEMP 'uninstall-test'
+Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $uFolder
+$uApp = Join-Path $uFolder "GreekReFlow-$ver"
+New-Item -ItemType Directory -Force $uApp | Out-Null
+Set-Content (Join-Path $uFolder 'not-ours.txt') 'stays'
+$uExe = Join-Path $uApp "GreekReFlow-$ver.exe"
+Copy-Item $exe $uExe
+Copy-Item LICENSE (Join-Path $uApp 'LICENSE.txt')
+Copy-Item .github/release/README.txt (Join-Path $uApp 'README.txt')
+Set-GreekFlow 'KeyboardFix' $true   # first run: the settings window opens after the welcome guide
+New-Item -ItemType Directory -Force $appData | Out-Null
+Set-Content -Encoding utf8 (Join-Path $appData 'kept-words.txt') 'kal;a'
+$runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+Set-ItemProperty $runKey GreekReFlow "`"$uExe`" --startup"
+$u = Start-Process $uExe -PassThru
+Start-Sleep -Seconds 3
+$welcome = [E2E]::FindWindow([NullString]::Value, 'Welcome to GreekReFlow')
+if ($welcome -ne [IntPtr]::Zero) { [E2E]::SetForegroundWindow($welcome) | Out-Null; Start-Sleep -Milliseconds 300 }
+for ($step = 1; $step -le 4; $step++) { [E2E]::Tap(0x0D, $false); Start-Sleep -Milliseconds 800 }
+Start-Sleep -Seconds 3
+$settings = [E2E]::FindWindow([NullString]::Value, 'GreekReFlow settings')
+[E2E]::SetForegroundWindow($settings) | Out-Null
+Start-Sleep -Milliseconds 500
+$link = [E2E]::ChildWithText($settings, 'Uninstall…')
+Shot 'uninstall-settings'
+$asked = $false; $cancelKept = $false; $asked2 = $false; $doneShown = $false
+if ($link -ne [IntPtr]::Zero) {
+    [E2E]::Click($link)
+    Start-Sleep -Seconds 2
+    $box = [E2E]::FindWindow('#32770', 'GreekReFlow')
+    $asked = $box -ne [IntPtr]::Zero
+    Shot 'uninstall-confirm'
+    if ($asked) { [E2E]::SetForegroundWindow($box) | Out-Null; Start-Sleep -Milliseconds 300; [E2E]::Tap(0x0D, $false) }   # Enter: No
+    Start-Sleep -Seconds 2
+    $cancelKept = -not $u.HasExited -and (Test-Path 'HKCU:\Software\GreekReFlow') -and (Test-Path $uExe) -and (Test-Path (Join-Path $appData 'kept-words.txt'))
+    [E2E]::SetForegroundWindow($settings) | Out-Null
+    Start-Sleep -Milliseconds 500
+    [E2E]::Click($link)
+    Start-Sleep -Seconds 2
+    $box = [E2E]::FindWindow('#32770', 'GreekReFlow')
+    $yes = if ($box -ne [IntPtr]::Zero) { [E2E]::ChildWithText($box, '&Yes') } else { [IntPtr]::Zero }
+    $asked2 = $yes -ne [IntPtr]::Zero
+    if ($asked2) { [E2E]::SetForegroundWindow($box) | Out-Null; Start-Sleep -Milliseconds 300; [E2E]::Click($yes) }
+    Start-Sleep -Seconds 2
+    $done = [E2E]::FindWindow('#32770', 'GreekReFlow')
+    $doneShown = $done -ne [IntPtr]::Zero
+    Shot 'uninstall-done'
+    if ($doneShown) { [E2E]::SetForegroundWindow($done) | Out-Null; Start-Sleep -Milliseconds 300; [E2E]::Tap(0x0D, $false) }   # OK
+}
+for ($i = 0; $i -lt 30 -and (Test-Path $uExe); $i++) { Start-Sleep -Seconds 1 }
+Start-Sleep -Seconds 2
+$u.Refresh()
+$gone = [ordered]@{
+    'closed' = $u.HasExited
+    'exe' = -not (Test-Path $uExe)
+    'its folder' = -not (Test-Path $uApp)
+    'settings' = -not (Test-Path 'HKCU:\Software\GreekReFlow')
+    'startup' = $null -eq (Get-ItemProperty $runKey -ErrorAction SilentlyContinue).GreekReFlow
+    'lists' = -not (Test-Path $appData)
+}
+$othersKept = Test-Path (Join-Path $uFolder 'not-ours.txt')
+$ok = $asked -and $cancelKept -and $asked2 -and $doneShown -and $othersKept -and -not ($gone.Values -contains $false)
+if ($ok) { $script:passed++ } else { $script:failed++ }
+Say ("{0} Uninstall: link found {1}, asked {2}, Enter kept everything {3}, Yes asked {4}, done shown {5}; removed: {6}; folder around it kept {7}" -f ($(if ($ok) { 'PASS' } else { 'FAIL' })),
+    ($link -ne [IntPtr]::Zero), $asked, $cancelKept, $asked2, $doneShown, (($gone.GetEnumerator() | ForEach-Object { "$($_.Key) $($_.Value)" }) -join ', '), $othersKept)
+Get-Process | Where-Object { $_.ProcessName -like 'GreekReFlow*' } | Stop-Process -Force -ErrorAction SilentlyContinue
 $size = (Get-Item $exe).Length
 $zip = Join-Path $env:TEMP 'GreekReFlow-win-x64.zip'
 Compress-Archive -Force -CompressionLevel Optimal $exe $zip

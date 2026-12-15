@@ -47,6 +47,11 @@ jobs:
             echo "::error::The tag $GITHUB_REF_NAME doesn't match <Version>$version</Version> in GreekReFlow.csproj"
             exit 1
           fi
+          # The download button in README.md must point at this release's zip.
+          if ! grep -q "releases/download/$GITHUB_REF_NAME/GreekReFlow-$tag-win-x64.zip" README.md; then
+            echo "::error::README.md's download button doesn't point at GreekReFlow-$tag-win-x64.zip of $GITHUB_REF_NAME"
+            exit 1
+          fi
       - name: Publish single-file executable
         run: dotnet publish src/GreekReFlow -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
       - uses: actions/upload-artifact@v7
@@ -57,13 +62,21 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
         run: |
-          mkdir -p dist/GreekReFlow
-          cp publish/GreekReFlow.exe dist/GreekReFlow/
-          cp LICENSE dist/GreekReFlow/LICENSE.txt
-          cp .github/release/README.txt dist/GreekReFlow/README.txt
+          # The zip people download says its version, and so do the folder and the exe in it:
+          # GreekReFlow-1.3.3-win-x64.zip → GreekReFlow-1.3.3/GreekReFlow-1.3.3.exe.
+          # GreekReFlow-win-x64.zip (GreekReFlow/GreekReFlow.exe) stays too: 1.3.2 and earlier update only from it.
+          v="${GITHUB_REF_NAME#v}"
+          for name in "GreekReFlow-$v" GreekReFlow; do
+            mkdir -p "dist/$name"
+            cp publish/GreekReFlow.exe "dist/$name/$name.exe"
+            cp LICENSE "dist/$name/LICENSE.txt"
+            cp .github/release/README.txt "dist/$name/README.txt"
+          done
           cd dist
+          7z a -tzip -mx=9 "GreekReFlow-$v-win-x64.zip" "GreekReFlow-$v" >/dev/null
           7z a -tzip -mx=9 GreekReFlow-win-x64.zip GreekReFlow >/dev/null
-          sha256sum GreekReFlow-win-x64.zip GreekReFlow/GreekReFlow.exe | sed 's#GreekReFlow/##' > SHA256SUMS.txt
+          sha256sum "GreekReFlow-$v-win-x64.zip" "GreekReFlow-$v/GreekReFlow-$v.exe" GreekReFlow-win-x64.zip GreekReFlow/GreekReFlow.exe \
+            | sed -e "s#GreekReFlow-$v/##" -e 's#GreekReFlow/##' > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -84,4 +97,4 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" --title "GreekReFlow ${GITHUB_REF_NAME#v}" --notes-file dist/notes.md --latest
           fi
-          gh release upload "$GITHUB_REF_NAME" dist/GreekReFlow-win-x64.zip dist/SHA256SUMS.txt --clobber
+          gh release upload "$GITHUB_REF_NAME" "dist/GreekReFlow-${GITHUB_REF_NAME#v}-win-x64.zip" dist/GreekReFlow-win-x64.zip dist/SHA256SUMS.txt --clobber

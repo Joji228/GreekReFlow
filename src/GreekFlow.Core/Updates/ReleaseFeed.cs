@@ -18,8 +18,18 @@ namespace GreekFlow.Core.Updates
     /// </summary>
     public static partial class ReleaseFeed
     {
+        /// <summary>The zip with a fixed name, which 1.3.2 and earlier look for: every release keeps it for them.</summary>
         public const string ZipName = "GreekReFlow-win-x64.zip";
         public const string ChecksumsName = "SHA256SUMS.txt";
+
+        /// <summary>The zip people download, named with its version: GreekReFlow-1.3.3-win-x64.zip.</summary>
+        public static string VersionedZipName(Version version) => $"GreekReFlow-{version.Major}.{version.Minor}.{Math.Max(version.Build, 0)}-win-x64.zip";
+
+        /// <summary>The exe in it, named with its version too: GreekReFlow-1.3.3.exe.</summary>
+        public static string VersionedExeName(Version version) => $"GreekReFlow-{version.Major}.{version.Minor}.{Math.Max(version.Build, 0)}.exe";
+
+        /// <summary>Whether a file name is a versioned exe ("GreekReFlow-1.3.3.exe"), as opposed to "GreekReFlow.exe" or a name of the user's own.</summary>
+        public static bool IsVersionedExeName(string fileName) => VersionedExe().IsMatch(fileName);
 
         /// <param name="release">One release, as GitHub's API gives it (…/releases/latest).</param>
         /// <param name="current">The version running now.</param>
@@ -36,7 +46,8 @@ namespace GreekFlow.Core.Updates
             Version version = new Version(int.Parse(match.Groups[1].Value), int.Parse(match.Groups[2].Value), int.Parse(match.Groups[3].Value));
             if (version <= Normalize(current)) return null;
 
-            string? zip = null, checksums = null;
+            string? zip = null, versionedZip = null, checksums = null;
+            string versionedName = VersionedZipName(version);
             if (release.TryGetProperty("assets", out JsonElement assets) && assets.ValueKind == JsonValueKind.Array)
             {
                 foreach (JsonElement asset in assets.EnumerateArray())
@@ -46,11 +57,13 @@ namespace GreekFlow.Core.Updates
                     // Only files attached to this project's own releases.
                     if (url == null || !url.StartsWith(downloadPrefix, StringComparison.Ordinal)) continue;
                     if (name == ZipName) zip = url;
+                    else if (name == versionedName) versionedZip = url;
                     else if (name == ChecksumsName) checksums = url;
                 }
             }
 
             // Right after a release is published its files are still being built: offer it later.
+            zip = versionedZip ?? zip;
             if (zip == null || checksums == null) return null;
             return new ReleaseInfo(version, CleanNotes(NewSince(Text(release, "body") ?? "", current)), Text(release, "html_url") ?? "", zip, checksums);
         }
@@ -110,6 +123,9 @@ namespace GreekFlow.Core.Updates
 
         [GeneratedRegex(@"^[vV]?(\d{1,4})\.(\d{1,4})\.(\d{1,4})$")]
         private static partial Regex StableTag();
+
+        [GeneratedRegex(@"^GreekReFlow-\d{1,4}\.\d{1,4}\.\d{1,4}\.exe$", RegexOptions.IgnoreCase)]
+        private static partial Regex VersionedExe();
 
         [GeneratedRegex(@"^\s{0,3}#{1,6}\s+")]
         private static partial Regex Heading();

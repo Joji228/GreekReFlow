@@ -89,6 +89,13 @@ namespace GreekFlow
         public static string WelcomeGuideLink => T("Οδηγός έναρξης", "Welcome guide");
         public static string HowToUse => T("Οδηγίες χρήσης", "How to use");
         public static string About => T("Σχετικά", "About");
+        public static string UninstallLink => T("Απεγκατάσταση…", "Uninstall…");
+        public static string UninstallConfirm => T(
+            "Να αφαιρεθεί το GreekReFlow από αυτόν τον υπολογιστή;\n\nΘα κλείσει και θα διαγραφούν όλες οι ρυθμίσεις του, οι λίστες λέξεων και εφαρμογών, η εκκίνηση με τα Windows και το ίδιο το πρόγραμμα. Δεν αναιρείται.",
+            "Remove GreekReFlow from this PC?\n\nIt will close, and all its settings, word and app lists, its Windows startup entry and the program itself will be deleted. This can't be undone.");
+        public static string UninstallDone => T(
+            "Το GreekReFlow αφαιρέθηκε. Κλείνει τώρα και το αρχείο του προγράμματος διαγράφεται σε λίγα δευτερόλεπτα.",
+            "GreekReFlow has been removed. It closes now, and its program file is deleted in a few seconds.");
 
         // --- On or off, at the top of the settings window ---
         public static string StatusOn => T("Το GreekReFlow είναι ενεργό", "GreekReFlow is on");

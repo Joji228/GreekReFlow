@@ -148,6 +148,21 @@ public static class E2E
         Thread.Sleep(300);
     }
 
+    /// <summary>A child window (a link, a button) of the window with exactly this text, or zero.</summary>
+    public static IntPtr ChildWithText(IntPtr window, string text)
+    {
+        IntPtr found = IntPtr.Zero;
+        EnumChildWindows(window, (h, l) =>
+        {
+            if (Title(h) == text) { found = h; return false; }
+            return true;
+        }, IntPtr.Zero);
+        return found;
+    }
+
+    /// <summary>A left click in the middle of a window or control.</summary>
+    public static void Click(IntPtr control) => ClickIn(control, 0.5, 0.5);
+
     public static void SetLayout(IntPtr window, string id)
     {
         IntPtr hkl = LoadKeyboardLayout(id, 0);

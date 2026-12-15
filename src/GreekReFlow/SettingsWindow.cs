@@ -202,12 +202,13 @@ namespace GreekFlow
             page.Controls.Add(columns);
             page.Controls.Add(Line(top: 16, bottom: 12));
 
-            // The welcome guide, How to use and About on the left, Close on the right.
+            // The welcome guide, How to use, About and Uninstall on the left, Close on the right.
             TableLayoutPanel footer = new TableLayoutPanel { AutoSize = true, ColumnCount = 2, Dock = DockStyle.Fill, Margin = Scale(new Padding(0, 4, 0, 0)) };
             footer.Margin = Padding.Empty;
             footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            Control help = Links(Padding.Empty, (L.WelcomeGuideLink, _tray.ShowWelcome), (L.HowToUse, _tray.ShowHelp), (L.About, _tray.ShowAbout));
+            Control help = Links(Padding.Empty, (L.WelcomeGuideLink, _tray.ShowWelcome), (L.HowToUse, _tray.ShowHelp), (L.About, _tray.ShowAbout),
+                (L.UninstallLink, () => _tray.Uninstall(this)));
             help.Anchor = AnchorStyles.Left;
             footer.Controls.Add(help, 0, 0);
             Button close = AccentButton(L.Close);

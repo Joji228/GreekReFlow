@@ -21,14 +21,14 @@ namespace GreekFlow
     /// Finds and installs new versions from the project's GitHub releases.
     /// The check is one plain request for public release information: nothing about the user is sent.
     /// An update is downloaded, checked against the release's SHA-256 checksums, and swapped in for
-    /// this exe, wherever it is, so a portable copy stays portable.
+    /// this exe, wherever it is, so a portable copy stays portable. An exe named with its version
+    /// ("GreekReFlow-1.3.3.exe") takes the new version's name; any other name is kept.
     /// </summary>
     internal static class Updater
     {
         public const string Repository = "Joji228/GreekReFlow";
         public const string ProjectUrl = "https://github.com/" + Repository;
         public const string ReleasesUrl = ProjectUrl + "/releases/latest";
-        private const string ZipName = ReleaseFeed.ZipName;
         private const string ExeName = "GreekReFlow.exe";
 
         /// <summary>Passed to the new copy after an update: it waits for the old one to close.</summary>
@@ -38,7 +38,9 @@ namespace GreekFlow
 
         private static string ExePath => Environment.ProcessPath ?? Application.ExecutablePath;
         private static string OldExePath => ExePath + ".old";
-        private static string NewExePath => ExePath + ".new";
+
+        /// <summary>Where the update was put: this exe's path, or the new version's name next to it.</summary>
+        private static string _installedPath = "";
 
         /// <summary>Where GitHub describes the newest stable release (drafts and pre-releases are never "latest").</summary>
         private const string LatestApiUrl = $"https://api.github.com/repos/{Repository}/releases/latest";
@@ -100,7 +102,7 @@ namespace GreekFlow
             }
             catch (OperationCanceledException) when (limit.IsCancellationRequested)
             {
-                TryDelete(NewExePath);
+                TryDelete(TargetPath(update) + ".new");
                 throw new TimeoutException(L.UpdateErrorTimeout);
             }
         }
@@ -109,12 +111,15 @@ namespace GreekFlow
         {
             using HttpClient client = NewClient(TimeSpan.FromMinutes(10));
             string checksums = await client.GetStringAsync(update.ChecksumsUrl, cancel).ConfigureAwait(false);
-            string zipHash = ExpectedHash(checksums, ZipName);
-            string exeHash = ExpectedHash(checksums, ExeName);
+            string zipName = Path.GetFileName(new Uri(update.ZipUrl).AbsolutePath);
+            string zipHash = ExpectedHash(checksums, zipName);
+            string exeHash = "";
+            string target = TargetPath(update);
+            string newExePath = target + ".new";
 
             string folder = Path.Combine(Path.GetTempPath(), "GreekReFlow-update");
             Directory.CreateDirectory(folder);
-            string zipPath = Path.Combine(folder, ZipName);
+            string zipPath = Path.Combine(folder, zipName);
             try
             {
                 using (Stream download = await client.GetStreamAsync(update.ZipUrl, cancel).ConfigureAwait(false))
@@ -126,9 +131,12 @@ namespace GreekFlow
                 // Unpack next to this exe, so swapping them is a rename on the same drive.
                 using (ZipArchive archive = ZipFile.OpenRead(zipPath))
                 {
-                    ZipArchiveEntry entry = archive.Entries.FirstOrDefault(e => e.Name.Equals(ExeName, StringComparison.OrdinalIgnoreCase))
+                    // "GreekReFlow-1.3.3.exe" in the versioned zip, "GreekReFlow.exe" in the other.
+                    ZipArchiveEntry entry = archive.Entries.FirstOrDefault(e =>
+                            e.Name.Equals(ExeName, StringComparison.OrdinalIgnoreCase) || ReleaseFeed.IsVersionedExeName(e.Name))
                         ?? throw new InvalidDataException(L.UpdateErrorNoExe);
-                    entry.ExtractToFile(NewExePath, overwrite: true);
+                    exeHash = ExpectedHash(checksums, entry.Name);
+                    entry.ExtractToFile(newExePath, overwrite: true);
                 }
             }
             finally
@@ -137,29 +145,41 @@ namespace GreekFlow
                 try { Directory.Delete(folder); } catch { /* not empty or in use: Windows cleans its temp folder */ }
             }
 
-            if (Hash(NewExePath) != exeHash)
+            if (Hash(newExePath) != exeHash)
             {
-                TryDelete(NewExePath);
+                TryDelete(newExePath);
                 throw new InvalidDataException(L.UpdateErrorDamaged);
             }
 
-            // Windows lets a running exe be renamed but not overwritten.
-            File.Move(ExePath, OldExePath, overwrite: true);
+            // Windows lets a running exe be renamed but not overwritten. The old one goes to "<new name>.old",
+            // where the new version looks for it to delete it (see CleanUp).
+            string old = target + ".old";
+            File.Move(ExePath, old, overwrite: true);
             try
             {
-                File.Move(NewExePath, ExePath);
+                File.Move(newExePath, target);
             }
             catch
             {
-                File.Move(OldExePath, ExePath);
+                File.Move(old, ExePath);
                 throw;
             }
+            _installedPath = target;
+        }
+
+        /// <summary>"GreekReFlow-1.3.3.exe" becomes "GreekReFlow-1.3.4.exe"; "GreekReFlow.exe" or a name of the user's own stays.</summary>
+        private static string TargetPath(ReleaseInfo update)
+        {
+            if (!ReleaseFeed.IsVersionedExeName(Path.GetFileName(ExePath))) return ExePath;
+            string renamed = Path.Combine(Path.GetDirectoryName(ExePath) ?? ".", ReleaseFeed.VersionedExeName(update.Version));
+            // Someone already has a file of that name there: keep this exe's name rather than overwrite it.
+            return File.Exists(renamed) && !renamed.Equals(ExePath, StringComparison.OrdinalIgnoreCase) ? ExePath : renamed;
         }
 
         /// <summary>Starts the updated exe. The caller then exits, and the new copy takes over.</summary>
         public static void StartNewVersion(bool startedByWindows)
         {
-            ProcessStartInfo start = new ProcessStartInfo(ExePath) { UseShellExecute = false };
+            ProcessStartInfo start = new ProcessStartInfo(_installedPath.Length > 0 ? _installedPath : ExePath) { UseShellExecute = false };
             start.ArgumentList.Add(UpdatedArgument);
             if (startedByWindows) start.ArgumentList.Add(TrayManager.StartupArgument);
             Process.Start(start)?.Dispose();
@@ -168,14 +188,14 @@ namespace GreekFlow
         /// <summary>After an update, removes the previous exe once its process has closed.</summary>
         public static void CleanUp()
         {
-            if (!File.Exists(OldExePath) && !File.Exists(NewExePath)) return;
+            if (!File.Exists(OldExePath) && !File.Exists(ExePath + ".new")) return;
             Task.Run(async () =>
             {
                 for (int attempt = 0; attempt < 20 && File.Exists(OldExePath); attempt++)
                 {
                     if (!TryDelete(OldExePath)) await Task.Delay(1000);
                 }
-                TryDelete(NewExePath);
+                TryDelete(ExePath + ".new");
             });
         }
 
