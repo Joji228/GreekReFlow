@@ -58,6 +58,11 @@ public class LayoutFixerTests : IClassFixture<LayoutFixture>
     [InlineData("Θα παίξουμε FIFA το βράδυ; ")]
     [InlineData("It's tough to make money ")]          // a contraction first in the line
     [InlineData("I'm sure we'll see what they've done ")]
+    [InlineData("1 cup of arabes ")]                    // a number first is no Greek word: arabes stays
+    [InlineData("Στειλε μου το report μεχρι αυριο. ")]  // without accents: Greek after an English word goes back to Greek
+    [InlineData("Εχω meeting στις πεντε ")]             // Εχω is no English word: it stays Greek before meeting
+    [InlineData("Το laptop δεν ανοιγει ")]
+    [InlineData("Ειδες το νεο post στο Instagram; ")]
     public void MixedLinesComeOutRightFromEitherKeyboard(string sentence)
     {
         foreach (KeyboardLanguage start in new[] { English, Greek })

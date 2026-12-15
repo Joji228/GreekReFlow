@@ -291,7 +291,12 @@ namespace GreekFlow.Core.Layouts
                         // In the middle of the other language only if overwhelmingly so ("για" yes, "μεν" no).
                         KeyboardLanguage? likelier = dominance == Dominance.Greek ? KeyboardLanguage.Greek
                             : dominance == Dominance.English ? KeyboardLanguage.English : null;
-                        if (likelier != null && (_context == null || _context == likelier || overwhelming))
+                        // Greek without accents and no English word at all ("mexri"), in a line that has Greek in it:
+                        // an English word just before ("το report mexri") doesn't make the line English.
+                        bool greekLine = likelier == KeyboardLanguage.Greek && typedIn == KeyboardLanguage.English
+                            && !KnownAsTyped(judged, typedIn)
+                            && _history.Exists(w => w.Language == KeyboardLanguage.Greek && !w.Pending && w.Screen.Any(char.IsLetter));
+                        if (likelier != null && (_context == null || _context == likelier || overwhelming || greekLine))
                         {
                             target = likelier;
                             guessed = true;
@@ -368,7 +373,10 @@ namespace GreekFlow.Core.Layouts
                 if (!before.Pending || before.Language != word.Language || !before.SeparatorPortable || before.Separator.Length == 0) break;
                 // Greek puts its own little words before English ones ("το report", "για demo"): those stay Greek,
                 // unless the sentence starts with them and goes on in plain English ("To be honest", "Me and…").
-                if (target == KeyboardLanguage.English && before.Language == KeyboardLanguage.Greek && !before.Guessed && GreekReading(before.Keys)
+                // A guess goes back with English after it ("San Francisco"), unless it is no English word at all
+                // ("Exv meeting": Εχω meeting).
+                if (target == KeyboardLanguage.English && before.Language == KeyboardLanguage.Greek
+                    && (!before.Guessed || !_lexicon.IsEnglishWord(TrimEnd(EnglishKeyboard.Type(before.Keys)))) && GreekReading(before.Keys)
                     && !(before.Undecided && _lexicon.IsCommonEnglishWord(EnglishKeyboard.Type(word.Keys)))
                     && !EnglishContractionEnd(first - 1))
                     break;
