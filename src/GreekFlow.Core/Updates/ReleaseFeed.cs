@@ -23,7 +23,7 @@ namespace GreekFlow.Core.Updates
         public const string ChecksumsName = "SHA256SUMS.txt";
 
         /// <summary>The zip people download, named with its version: GreekReFlow-1.3.3-win-x64.zip.</summary>
-        public static string VersionedZipName(Version version) => $"GreekReFlow-{version.Major}.{version.Minor}.{Math.Max(version.Build, 0)}-win-x64.zip";
+        public static string VersionedZipName(Version version, string platform = "win-x64") => $"GreekReFlow-{version.Major}.{version.Minor}.{Math.Max(version.Build, 0)}-{platform}.zip";
 
         /// <summary>The exe in it, named with its version too: GreekReFlow-1.3.3.exe.</summary>
         public static string VersionedExeName(Version version) => $"GreekReFlow-{version.Major}.{version.Minor}.{Math.Max(version.Build, 0)}.exe";
@@ -34,8 +34,9 @@ namespace GreekFlow.Core.Updates
         /// <param name="release">One release, as GitHub's API gives it (…/releases/latest).</param>
         /// <param name="current">The version running now.</param>
         /// <param name="downloadPrefix">Where the project's own release files are, e.g. https://github.com/owner/repo/releases/download/.</param>
+        /// <param name="platform">Whose zip to look for: "win-x64" (also the unversioned GreekReFlow-win-x64.zip), or "mac-arm64" / "mac-x64".</param>
         /// <returns>The release, if it is a stable one newer than <paramref name="current"/> with both files; otherwise null.</returns>
-        public static ReleaseInfo? Read(JsonElement release, Version current, string downloadPrefix)
+        public static ReleaseInfo? Read(JsonElement release, Version current, string downloadPrefix, string platform = "win-x64")
         {
             if (release.ValueKind != JsonValueKind.Object) return null;
             if (Flag(release, "draft") || Flag(release, "prerelease")) return null;
@@ -47,7 +48,8 @@ namespace GreekFlow.Core.Updates
             if (version <= Normalize(current)) return null;
 
             string? zip = null, versionedZip = null, checksums = null;
-            string versionedName = VersionedZipName(version);
+            string versionedName = VersionedZipName(version, platform);
+            string? plainName = platform == "win-x64" ? ZipName : null;
             if (release.TryGetProperty("assets", out JsonElement assets) && assets.ValueKind == JsonValueKind.Array)
             {
                 foreach (JsonElement asset in assets.EnumerateArray())
@@ -56,7 +58,7 @@ namespace GreekFlow.Core.Updates
                     string? url = Text(asset, "browser_download_url");
                     // Only files attached to this project's own releases.
                     if (url == null || !url.StartsWith(downloadPrefix, StringComparison.Ordinal)) continue;
-                    if (name == ZipName) zip = url;
+                    if (name == plainName) zip = url;
                     else if (name == versionedName) versionedZip = url;
                     else if (name == ChecksumsName) checksums = url;
                 }

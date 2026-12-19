@@ -51,6 +51,17 @@ public class ReleaseFeedTests
         Assert.Equal("What's new in 1.3.0\n\n• Greek menus", release.Notes); // no Markdown, no checksums
     }
 
+    [Fact]
+    public void MacsGetTheirOwnZip()
+    {
+        string json = Release("v1.4.0").Replace("\"assets\":[",
+            $"\"assets\":[{{\"name\":\"GreekReFlow-1.4.0-mac-arm64.zip\",\"browser_download_url\":\"{Prefix}v1.4.0/GreekReFlow-1.4.0-mac-arm64.zip\"}},");
+        using JsonDocument document = JsonDocument.Parse(json);
+        Assert.EndsWith("/v1.4.0/GreekReFlow-1.4.0-mac-arm64.zip", ReleaseFeed.Read(document.RootElement, Current, Prefix, "mac-arm64")!.ZipUrl);
+        // An Intel Mac finds no zip of its own, so nothing is offered (never the Windows one).
+        Assert.Null(ReleaseFeed.Read(document.RootElement, Current, Prefix, "mac-x64"));
+    }
+
     [Theory]
     [InlineData("v1.2.4")]          // the same version
     [InlineData("v1.2.3")]          // older

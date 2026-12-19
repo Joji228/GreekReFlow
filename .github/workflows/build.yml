@@ -22,9 +22,31 @@ jobs:
       - name: Run tests
         run: dotnet test tests/GreekFlow.Tests --logger "console;verbosity=normal"
 
+  mac:
+    name: macOS build
+    needs: test
+    runs-on: macos-latest
+    env:
+      AVALONIA_TELEMETRY_OPTOUT: 1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      # GreekReFlow.app for Apple silicon and for Intel Macs, signed ad hoc (no Apple certificate yet).
+      - name: Build GreekReFlow.app
+        run: |
+          tools/mac/build-app.sh arm64
+          tools/mac/build-app.sh x64
+          codesign --verify --verbose dist/mac/arm64/GreekReFlow.app
+      - uses: actions/upload-artifact@v7
+        with:
+          name: GreekReFlow-mac
+          path: dist/mac/*.zip
+
   windows:
     name: Windows build
-    needs: test
+    needs: [test, mac] # a release carries the Mac zips too, in the same SHA256SUMS.txt
     runs-on: windows-latest
     permissions:
       contents: write # to attach GreekReFlow.exe to a release
@@ -58,6 +80,11 @@ jobs:
         with:
           name: GreekReFlow
           path: publish/GreekReFlow.exe
+      - uses: actions/download-artifact@v7
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: GreekReFlow-mac
+          path: dist
       - name: Package zip
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
@@ -75,7 +102,12 @@ jobs:
           cd dist
           7z a -tzip -mx=9 "GreekReFlow-$v-win-x64.zip" "GreekReFlow-$v" >/dev/null
           7z a -tzip -mx=9 GreekReFlow-win-x64.zip GreekReFlow >/dev/null
+          # The Mac zips under a name without the version too, so README's Mac buttons can point at
+          # releases/latest/download/GreekReFlow-mac-<arch>.zip and always get the newest one.
+          cp "GreekReFlow-$v-mac-arm64.zip" GreekReFlow-mac-arm64.zip
+          cp "GreekReFlow-$v-mac-x64.zip" GreekReFlow-mac-x64.zip
           sha256sum "GreekReFlow-$v-win-x64.zip" "GreekReFlow-$v/GreekReFlow-$v.exe" GreekReFlow-win-x64.zip GreekReFlow/GreekReFlow.exe \
+            "GreekReFlow-$v-mac-arm64.zip" "GreekReFlow-$v-mac-x64.zip" GreekReFlow-mac-arm64.zip GreekReFlow-mac-x64.zip \
             | sed -e "s#GreekReFlow-$v/##" -e 's#GreekReFlow/##' > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - name: Publish release
@@ -97,4 +129,6 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" --title "GreekReFlow ${GITHUB_REF_NAME#v}" --notes-file dist/notes.md --latest
           fi
-          gh release upload "$GITHUB_REF_NAME" "dist/GreekReFlow-${GITHUB_REF_NAME#v}-win-x64.zip" dist/GreekReFlow-win-x64.zip dist/SHA256SUMS.txt --clobber
+          gh release upload "$GITHUB_REF_NAME" "dist/GreekReFlow-${GITHUB_REF_NAME#v}-win-x64.zip" dist/GreekReFlow-win-x64.zip \
+            "dist/GreekReFlow-${GITHUB_REF_NAME#v}-mac-arm64.zip" "dist/GreekReFlow-${GITHUB_REF_NAME#v}-mac-x64.zip" \
+            dist/GreekReFlow-mac-arm64.zip dist/GreekReFlow-mac-x64.zip dist/SHA256SUMS.txt --clobber

@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- GreekReFlow for macOS: a menu bar app around the same engine as the Windows version (GreekFlow.Core).
+       It talks to macOS directly (event taps, Text Input Sources, AppKit through the Objective-C runtime), so it needs
+       no extra packages. Built into GreekReFlow.app by tools/mac/build-app.sh. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RuntimeIdentifiers>osx-arm64;osx-x64</RuntimeIdentifiers>
+
+    <AssemblyName>GreekReFlow</AssemblyName>
+    <RootNamespace>GreekFlow.Mac</RootNamespace>
+    <Product>GreekReFlow</Product>
+    <Description>Greeklish to Greek, and words typed with the wrong keyboard language fixed, as you type</Description>
+    <Authors>Joji228, building on GreekFlow by Efstathios Tsasakos</Authors>
+    <Copyright>Copyright (c) 2026 Efstathios Tsasakos and contributors. Licensed under GPLv3.</Copyright>
+    <Version>1.3.3.0</Version>
+
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The windows (settings, welcome guide, update, on/off pill). The menu bar α and the keyboard work are AppKit and
+         Core Graphics directly. -->
+    <PackageReference Include="Avalonia" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.24" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../GreekFlow.Core/GreekFlow.Core.csproj" />
+  </ItemGroup>
+
+</Project>
